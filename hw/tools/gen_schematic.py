@@ -639,75 +639,129 @@ def motor_supply():
         "   accuracy of +3V3A (it sets the brake reference), ripple current of the output capacitors.", 30.48, 304.8)
     return s
 
-# TPS26600, PWP 16-pin HTSSOP. Pin numbers from the datasheet pin table (SLVSDG2G). RTN and the pad are the chip's own ground: never tie them to GND.
-mkic("TPS26600", lp=7.62, left=[(["1", "2"], "IN"), ("3", "UVLO"), ("5", "OVP"), ("6", "MODE"), ("7", "SHDN"), ("4", "NC4", "nc"), ("13", "NC13", "nc")],
-     right=[(["15", "16"], "OUT"), None, ("10", "IMON"), ("11", "ILIM"), ("12", "DVDT"), ("14", "FLT")], bottom=[("9", "GND"), (["8", "17"], "RTN")], minhw=12.7)
-def bone_supply():
-    s = Sheet("bone_supply", "BattHub 12 V module - Bone supply, 12 V from the battery bus", base=1600, paper=("A2", 594, 420))
+VOLTS = (("3V3", "23k2 0.1%"), ("5V", "16k9 0.1%"), ("9V", "40k2 0.1%"), ("12V", "30k1 0.1%"), ("18V", "60k4 0.1%"), ("24V", "59k 0.1%"))   # solder jumper, resistor up to it
+def adj_supply():
+    s = Sheet("adj_supply", "BattHub adjustable supply - Converter and voltage jumpers", base=1600, paper=("A2", 594, 420))
     res = lambda val, net2, fp="r0603": ("s", "R", s.ref("R"), val, FP[fp], net2)
     cap = lambda val, net2, fp="c0603": ("s", "C", s.ref("C"), val, FP[fp], net2)
-    G = [("w", 2.54), ("g", "GND")]
+    G = [("w", 2.54), ("g", "GND")]; LOCAL.update(("ADJ_P", "AVCC", "AFB", "NSEL", "OVN", "AOK", "ADJ_OUT"))
     PY, yt, U = 45.72, 91.44, "U1601"; y = SY["LM51770"]
-    nn = {"VIN": "VBUS", "CSA": "SW1", "CSB": "SWL", "HO1": "HO1", "HB1": "HB1", "SW1": "SW1", "LO1": "LO1", "LO2": "LO2", "SW2": "SW2", "HB2": "HB2", "HO2": "HO2", "VOUT": "B12",
-          "EN/UVLO": "BONE_EN", "DTRK": "BVCC", "MODE": "GND", "nFLT": "NC", "VCC": "BVCC", "SYNC": "BVCC", "IMONOUT": "BVCC", "FB": "BFB", "BIAS": "BONE_12V", "ISNSP": "GND", "ISNSN": "GND",
+    nn = {"VIN": "ADJ_IN", "CSA": "SW1", "CSB": "SWL", "HO1": "HO1", "HB1": "HB1", "SW1": "SW1", "LO1": "LO1", "LO2": "LO2", "SW2": "SW2", "HB2": "HB2", "HO2": "HO2", "VOUT": "ADJ_P",
+          "EN/UVLO": "AEN", "DTRK": "DTRK", "MODE": "GND", "nFLT": "NC", "VCC": "AVCC", "SYNC": "AVCC", "IMONOUT": "AILM", "FB": "AFB", "BIAS": "ADJ_P", "ISNSP": "ADJ_P", "ISNSN": "ADJ_OUT",
           "RT": "RT", "SLOPE": "SLOPE", "CFG": "CFG", "SS": "SS", "COMP": "COMP", "AGND": "GND", "PGND": "GND", "PAD": "GND"}
     s.IC("LM51770", U, "LM51770", 187.96, yt + 2.54 + y.ht, nn, "Package_SO:HTSSOP-38-1EP_4.4x9.7mm_P0.5mm_EP3.3x4.7mm")
     c0 = len(s.comps)
     pl, pr = stage_ns(s, U, dict(VIN="VIN", CSA="CSA", CSB="CSB", HO1="HO1", HB1="HB1", SW1="SW1", LO1="LO1", LO2="LO2", SW2="SW2", HB2="HB2", HO2="HO2", ISP="VOUT"),
-                      yt, PY, dict(rcs="10m 1W", rout="", fet="BSC0805LS", l="10u 6A", cin=["4u7 100V"] * 3, cmid=["4u7 100V"] * 2, cout=["4u7 100V"] * 3, ind_sense=True))
+                      yt, PY, dict(rcs="4m 3W", rout="", fet="BSC0805LS", l="10u 10A", cin=["4u7 100V"] * 4, cmid=["4u7 100V"] * 3, cout=["4u7 100V"] * 2 + ["220u 35V"], ind_sense=True))
     for c in s.comps[c0:]:
-        c["nets"] = {k: dict(PIN="VBUS", POUT="B12", PMID="B12").get(v, v) for k, v in c["nets"].items()}
-        if c["value"] == "10m 1W": c["fp"] = FP["r1206"]
-        if c["value"] == "10u 6A": c["fp"] = "Inductor_SMD:L_Bourns_SRP7028A_7.3x6.6mm"
-    s.lane(pl, -1, "VBUS", [("w", 7.62), ("hl", "VBUS", "input")]); s.lane(pr, 1, "B12", [("w", 15.24), loc("B12")])
+        c["nets"] = {k: dict(PIN="ADJ_IN", POUT="ADJ_P", PMID="ADJ_P").get(v, v) for k, v in c["nets"].items()}
+        if c["value"] == "10u 10A": c["fp"] = "Inductor_SMD:L_Bourns_SRP1245A"
+    s.lane(pl, -1, "ADJ_IN", [("w", 7.62), ("hl", "ADJ_IN", "input")])
+    # output: 5 A current-sense resistor, connector
+    (xo, yo), m = s.lane(pr, 1, "ADJ_P", [("w", 10.16), ("m", "l"), ("w", 10.16), res("10m 1W", "ADJ_OUT", "r1206"), ("w", 12.7), ("m", "k"), ("w", 7.62), ("m", "c"), ("w", 17.78), ("m", "t"), ("w", 17.78), ("m", "v"), ("w", 25.4)])
+    s.W(m["l"], (m["l"][0], yo - 7.62)); s.HL("ADJ_P", "passive", m["l"][0], yo - 7.62, 90); s.W(m["k"], (m["k"][0], yo - 7.62)); s.HL("ADJ_OUT", "passive", m["k"][0], yo - 7.62, 90)
+    s.hang(m["c"], "ADJ_OUT", [cap("10u 50V", "GND", "c1210"), ("g", "GND")]); s.hang(m["t"], "ADJ_OUT", [("s", "DR", s.ref("D"), "SMF30A", "Diode_SMD:D_SOD-123F", "GND"), ("g", "GND")])
+    xm, ym = s.hang(m["v"], "ADJ_OUT", [res("100k", "V_MON")]); s.lane((xm, ym), 1, "V_MON", [("w", 12.7), ("hl", "V_MON", "output")]); s.hang((xm, ym), "V_MON", [res("10k", "GND"), ("g", "GND")])
+    s.C("CONN2", s.ref("J"), "ADJ OUT 5A", xo + 5.08, yo, {"1": "ADJ_OUT", "2": "GND"}, "Connector_JST:JST_VH_B2P-VH_1x02_P3.96mm_Vertical"); s.W((xo, yo + 2.54), (xo - 2.54, yo + 2.54), (xo - 2.54, yo + 5.08)); s.PW("GND", xo - 2.54, yo + 5.08)
     L = lambda nm, net, items: s.lane(s.P(U, nm), -1, net, items)
     Rr = lambda nm, net, items: s.lane(s.P(U, nm), 1, net, items)
-    _, m = L("EN/UVLO", "BONE_EN", [("w", 45.72), ("m", "r"), ("w", 10.16), ("hl", "BONE_EN", "input")]); s.hang(m["r"], "BONE_EN", [res("100k", "GND"), ("g", "GND")])
-    L("DTRK", "BVCC", [("w", 5.08), loc("BVCC")]); L("MODE", "GND", G)
-    _, m = Rr("VCC", "BVCC", [("w", 5.08), ("m", "a"), ("w", 2.54), cap("22u", "GND", "c0805")] + G); xa, ya = m["a"]
-    for nm in ("SYNC", "IMONOUT"): s.W(s.P(U, nm), (xa, s.P(U, nm)[1]))
-    s.W((xa, ya), (xa, s.P(U, "SYNC")[1]), (xa, s.P(U, "IMONOUT")[1])); s.lane((xa, s.P(U, "IMONOUT")[1]), 1, "BVCC", [("w", 7.62), loc("BVCC")])
-    Rr("BIAS", "BONE_12V", [("w", 5.08), loc("BONE_12V")])
-    for nm in ("ISNSP", "ISNSN"): Rr(nm, "GND", G)
-    for nm, net, v in (("RT", "RT", "75k"), ("SLOPE", "SLOPE", "49k9"), ("CFG", "CFG", "1k15")): Rr(nm, net, [("w", 2.54), res(v, "GND")] + G)
+    _, m = L("EN/UVLO", "AEN", [("w", 10.16), ("m", "c"), ("w", 17.78), ("m", "d"), ("w", 12.7), res("100k", "ADJ_EN"), ("w", 15.24), ("hl", "ADJ_EN", "input")]); s.hang(m["c"], "AEN", [cap("1u", "GND"), ("g", "GND")], up=True)
+    xd, yd = m["d"]; s.W((xd, yd), (xd, yd - 10.16)); s.lane((xd, yd - 10.16), -1, "AEN", [("w", 12.7), ("s", "D", s.ref("D"), "BAT54", FP["sod123"], "ADJ_EN"), ("w", 15.24), ("hl", "ADJ_EN", "input")])
+    _, m = L("DTRK", "DTRK", [("w", 27.94), res("1k", "V_SET"), ("w", 10.16), ("m", "p"), ("w", 12.7), ("hl", "V_SET", "input")]); s.hang(m["p"], "V_SET", [res("10k", "GND"), ("g", "GND")]); L("MODE", "GND", G)
+    _, m = Rr("VCC", "AVCC", [("w", 5.08), ("m", "a"), ("w", 2.54), cap("22u", "GND", "c0805")] + G); xa, ya = m["a"]
+    s.W(s.P(U, "SYNC"), (xa, s.P(U, "SYNC")[1])); s.W((xa, ya), (xa, s.P(U, "SYNC")[1]))
+    Rr("IMONOUT", "AILM", [("w", 12.7), res("4k99", "AIL1"), cap("100n", "GND")] + G)
+    for nm, net in (("BIAS", "ADJ_P"), ("ISNSP", "ADJ_P"), ("ISNSN", "ADJ_OUT")): Rr(nm, net, [("w", 5.08), loc(net)])
+    for nm, net, v in (("RT", "RT", "75k"), ("SLOPE", "SLOPE", "124k"), ("CFG", "CFG", "5k1")): Rr(nm, net, [("w", 2.54), res(v, "GND")] + G)
     Rr("SS", "SS", [("w", 2.54), cap("100n", "GND")] + G)
-    _, m = Rr("COMP", "COMP", [("w", 2.54), ("m", "c"), ("w", 2.54), res("2k49", "CMP1"), cap("68n", "GND")] + G)
-    xc, yc = m["c"]; s.W((xc, yc), (xc, yc + 10.16)); s.lane((xc, yc + 10.16), 1, "COMP", [("w", 5.08), cap("1n", "GND")] + G)
-    _, m = Rr("FB", "BFB", [("w", 33.02), ("m", "r"), ("w", 12.7), res("110k", "B12"), ("w", 7.62), loc("B12")])
-    s.hang(m["r"], "BFB", [res("10k", "GND"), ("g", "GND")]); bb.gnd_bottom(s, U, ["AGND", "PGND", "PAD"])
-    # 60 V electronic fuse: short-circuit limit, and overvoltage cutoff if the converter fails
-    U2 = "U1602"; y = SY["TPS26600"]; y0 = 220.98
-    s.IC("TPS26600", U2, "TPS26600", 421.64, y0 + y.hh0, {"IN": "B12", "UVLO": "BF_UV", "OVP": "BF_OV", "MODE": "BF_RTN", "SHDN": "NC", "OUT": "BONE_12V", "IMON": "NC", "ILIM": "BF_IL", "DVDT": "BF_DV", "FLT": "OUT_FLT_N", "GND": "GND", "RTN": "BF_RTN"},
-         "Package_SO:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm")
-    rtn = lambda: [("w", 2.54), loc("BF_RTN")]
-    xi, yi = s.P(U2, "IN"); xn = xi - 38.1; yo = s.P(U2, "UVLO")[1]; yv = s.P(U2, "OVP")[1]
-    s.lane((xi, yi), -1, "B12", [("w", 53.34), loc("B12")])
-    s.hang((xn, yi), "B12", [res("102k", "BF_UV")]); s.W((xi, yo), (xn, yo)); s.hang((xn, yo), "BF_UV", [res("3k4", "BF_OV")]); s.W((xi, yv), (xn, yv))
-    xr, yr = s.hang((xn, yv), "BF_OV", [res("10k", "BF_RTN"), ("w", 2.54)]); s.lane((xr, yr), 1, "BF_RTN", rtn())
-    s.lane(s.P(U2, "MODE"), -1, "BF_RTN", rtn())
-    s.lane(s.P(U2, "ILIM"), 1, "BF_IL", [("w", 2.54), res("8k06", "BF_RTN")] + rtn()); s.lane(s.P(U2, "DVDT"), 1, "BF_DV", [("w", 17.78), cap("100n", "BF_RTN")] + rtn())
-    s.lane(s.P(U2, "FLT"), 1, "OUT_FLT_N", [("w", 5.08), ("hl", "OUT_FLT_N", "output")])
-    for nm in ("SHDN", "IMON"): s.NC(*s.P(U2, nm))
-    bb.gnd_bottom(s, U2, ["GND"])
-    xg, yg = s.P(U2, "RTN"); s.W((xg, yg), (xg, yg + 5.08)); s.lane((xg, yg + 5.08), 1, "BF_RTN", rtn())
-    (xo, yo2), m = s.lane(s.P(U2, "OUT"), 1, "BONE_12V", [("w", 12.7), ("m", "l"), ("w", 12.7), ("m", "c"), ("w", 17.78), ("m", "t"), ("w", 22.86)])
-    s.hang(m["c"], "BONE_12V", [cap("22u 25V", "GND", "c1210"), ("g", "GND")], up=True); s.hang(m["t"], "BONE_12V", [("s", "DR", s.ref("D"), "SMF15A", "Diode_SMD:D_SOD-123F", "GND"), ("g", "GND")], up=True)
-    xl, yl = s.hang(m["l"], "BONE_12V", [("w", 25.4)], up=True); s.lane((xl, yl), 1, "BONE_12V", [("w", 5.08), loc("BONE_12V")])
-    s.C("CONN2", s.ref("J"), "BONE 12V", xo + 5.08, yo2, {"1": "BONE_12V", "2": "GND"}, FP["xh2"]); s.W((xo, yo2 + 2.54), (xo - 2.54, yo2 + 2.54), (xo - 2.54, yo2 + 5.08)); s.PW("GND", xo - 2.54, yo2 + 5.08)
+    _, m = Rr("COMP", "COMP", [("w", 2.54), ("m", "c"), ("w", 2.54), res("8k2", "CMP1"), cap("68n", "GND")] + G)
+    xc, yc = m["c"]; s.W((xc, yc), (xc, yc + 10.16)); s.lane((xc, yc + 10.16), 1, "COMP", [("w", 5.08), cap("1n", "GND")] + G); bb.gnd_bottom(s, U, ["AGND", "PGND", "PAD"])
+    # voltage selection: a chain of resistors above FB. A jumper joins its tap to the output and so takes out everything beyond it: the lowest one wins
+    items, net = [("w", 35.56), ("m", "r"), ("w", 17.78), ("m", "d"), ("w", 15.24), ("m", "f"), ("w", 7.62)], "AFB"
+    for k, (title, val) in enumerate(VOLTS): net = "NSEL" if k == 5 else "TV" + title; items += [res(val, net), ("w", 7.62), ("m", title), ("w", 17.78)]
+    _, m = Rr("FB", "AFB", items + [loc("NSEL")]); s.hang(m["r"], "AFB", [res("10k 0.1%", "GND"), ("g", "GND")]); s.hang(m["d"], "AFB", [("s", "D", s.ref("D"), "1N4148WS", "Diode_SMD:D_SOD-323", "+3V3P"), ("u", "+3V3P")], up=True)
+    xf, yf = m["f"]; s.W((xf, yf), (xf, yf + 30.48)); s.lane((xf, yf + 30.48), -1, "AFB", [("w", 5.08), loc("AFB")])
+    y = SY["SJ_OPEN"]
+    for k, (title, _) in enumerate(VOLTS):
+        ref = "JP%d" % (1601 + k); net = "NSEL" if k == 5 else "TV" + title; xj, yj = m[title]; s.W((xj, yj), (xj, yj + 5.08))
+        s.IC("SJ_OPEN", ref, title, xj, yj + 7.62 + y.ht, {"A": net, "B": "ADJ_P"}, "Jumper:SolderJumper-2_P1.3mm_Open_TrianglePad1.0x1.5mm"); xb, yb = s.P(ref, "B"); s.W((xb, yb), (xb, yb + 5.08)); s.lane((xb, yb + 5.08), 1, "ADJ_P", [("w", 7.62), loc("ADJ_P")])
+    # cutoff without firmware: output too high, or no jumper bridged. Latches until the switch is turned off and on
+    y = SY["TLV3201"]; xu, yu = 294.64, 266.7
+    s.IC("TLV3201", "U1602", "TLV3201", xu, yu + y.hh0, {"IN+": "AREF", "IN-": "OVN", "OUT": "AOK", "VCC": "+3V3P", "GND": "GND"}, "Package_TO_SOT_SMD:SOT-23-5"); Q = lambda nm: s.P("U1602", nm)
+    _, m = s.lane(Q("IN+"), -1, "AREF", [("w", 27.94), ("m", "z"), ("w", 12.7), res("3k3", "+3V3P"), ("w", 5.08), ("u", "+3V3P")]); xz, yz = m["z"]
+    s.hang((xz, yz), "AREF", [("s", "DR", s.ref("D"), "LM4041 1.225V", FP["sot23"], "GND"), ("g", "GND")], up=True)
+    _, m = s.lane(Q("IN-"), -1, "OVN", [("w", 25.4), ("m", "d"), ("w", 20.32), ("m", "e"), ("w", 20.32), res("47k", "AFB"), ("w", 5.08), loc("AFB")])
+    xd, yd = s.hang(m["d"], "OVN", [("w", 5.08), ("s", "D", s.ref("D"), "1N4148WS", "Diode_SMD:D_SOD-323", "+3V3P"), ("w", 2.54)]); s.W((xd, yd), (xd - 7.62, yd), (xd - 7.62, yd - 1.27)); s.PW("+3V3P", xd - 7.62, yd - 1.27)
+    xe, ye = m["e"]; s.W((xe, ye), (xe, ye + 25.4)); s.lane((xe, ye + 25.4), -1, "OVN", [("w", 5.08), loc("OVN")])
+    xc, yc = Q("VCC"); s.W((xc, yc), (xc, yc - 5.08)); _, m = s.lane((xc, yc - 5.08), 1, "+3V3P", [("w", 12.7), ("m", "k"), ("w", 12.7), ("u", "+3V3P")]); s.hang(m["k"], "+3V3P", [cap("100n", "GND"), ("g", "GND")], up=True)
+    s.lane(Q("OUT"), 1, "AOK", [("w", 12.7), ("hl", "AOK", "output")]); bb.gnd_bottom(s, "U1602", ["GND"]); LOCAL.discard("AOK")
+    # latch: once AOK is low, Q holds OVN high from the enable signal
+    xq, yq = 414.02, 271.78; s.lane((xq - 5.08, yq), -1, "ADJ_EN", [("w", 10.16), ("hl", "ADJ_EN", "input")])
+    s.C("PFET_H_SD_GT", s.ref("Q"), "BSS84", xq, yq, {"2": "ADJ_EN", "3": "OVL", "1": "AOK"}, FP["sot23"]); s.W((xq, yq - 5.08), (xq, yq - 10.16)); s.lane((xq, yq - 10.16), 1, "AOK", [("w", 10.16), ("hl", "AOK", "output")])
+    s.lane((xq + 5.08, yq), 1, "OVL", [("w", 5.08), res("22k", "OVN"), ("w", 5.08), loc("OVN")])
+    # no jumper bridged, or a cracked one: the end of the chain does not follow the output, and this transistor trips the cutoff
+    xq, yq = 505.46, 271.78; s.lane((xq - 5.08, yq), -1, "ADJ_P", [("w", 10.16), loc("ADJ_P")])
+    s.C("PNP_H_EC_BT", s.ref("Q"), "BC856BW", xq, yq, {"2": "ADJ_P", "3": "NOJ", "1": "NBS"}, "Package_TO_SOT_SMD:SOT-323_SC-70"); s.W((xq, yq - 5.08), (xq, yq - 10.16)); s.lane((xq, yq - 10.16), 1, "NBS", [("w", 5.08), res("100k", "NSEL"), ("w", 5.08), loc("NSEL")])
+    s.lane((xq + 5.08, yq), 1, "NOJ", [("w", 5.08), res("10k", "OVN"), ("w", 5.08), loc("OVN")])
+    # controller in reset or not running: output off, because without a V_SET signal the converter would go to the bridged voltage
+    s.lane((414.02, 299.72), 1, "RQ_ADJ", [("w", 12.7), ("hl", "RQ_ADJ", "output")]); s.hang((414.02, 299.72), "RQ_ADJ", [res("10k", "GND"), ("g", "GND")])
     s.T("NOTES\n"
-        "1. U1601: four-switch buck-boost, the same chip as on the motor module. 6 to 54.6 V in, 12.0 V out, 1 A assumed for the Bone, 1.5 A limit, about 400 kHz.\n"
-        "   It runs straight from the battery bus, so a fault in another module does not touch the Bone, and it holds 12 V while a 3S pack dips to about 6 V.\n"
-        "2. MODE low = power-save mode. BIAS takes the gate-drive power from the 12 V output once it is up, which saves about 0.4 W on a 13S pack.\n"
-        "   It is wired behind U1602, so a failed converter cannot put pack voltage on that pin.\n"
-        "3. If Q1601 fails short, pack voltage gets through to B12. U1602 is rated for 60 V and disconnects the Bone above 13.7 V, without the controller.\n"
-        "   The capacitors before U1602 are 100 V parts for the same reason. On a 3S pack that fault leaves the Bone powered at pack voltage, which it accepts.\n"
-        "4. U1602: connects above 10.3 V, current limit 12 / 8k06 = 1.5 A. A hard short is cut off in about 0.3 us. In a lasting overload it cuts off when hot and\n"
-        "   retries about every 0.5 s, until the controller turns BONE_EN off. RTN and the pad under U1602 are its own ground: never connect them to GND.\n"
-        "   Firmware should ignore OUT_FLT_N for a few ms after BONE_EN goes high: it can pulse low while B12 rises.\n"
-        "5. R1601 (10m) limits the inductor's peak current to 4.3 to 5.8 A, below the 6 A saturation of L1601. Worst case needed: about 3.7 A at 6 V in and 1.5 A out.\n"
-        "6. The Bone takes 9 to 18 V on its DC jack. Its real current is not known yet; 1 A is an assumption, with no servos or motors on it.\n"
-        "7. CHECK: loop compensation and SLOPE by simulation from 6 to 54.6 V, BIAS switch-over at start and during an output short, CFG table,\n"
-        "   IMON and SHDN of U1602 left open, footprint of U1602.", 30.48, 304.8)
+        "1. Four-switch buck-boost, the same chip as on the motor module. 9 to 54.6 V in, 3.3 to 24 V out, 5 A at most and about 60 W: 5 A up to 12 V, 3.3 A at 18 V, 2.5 A at 24 V.\n"
+        "2. Voltage: bridge ONE solder jumper, JP1601 to JP1606, for 3.3, 5, 9, 12, 18 or 24 V. Vout = 1.00 V x (1 + R / 10k), with R the chain from FB up to the first bridged tap:\n"
+        "   3.32, 5.01, 9.03, 12.04, 18.08, 23.98 V. If more than one is bridged, the lowest voltage wins.\n"
+        "3. Start voltage: the bridged voltage, until a lower one is saved in the controller's flash. After that it starts at the saved voltage. The bridged voltage stays the highest possible:\n"
+        "   the duty of V_SET, 150 to 500 kHz, only scales it down, to 3.3 V at the lowest. Adjusting without saving lasts until the next start.\n"
+        "   Without a V_SET signal the converter would go to the bridged voltage. So firmware starts V_SET first and RQ_ADJ after it, and R1625 turns the output off whenever the controller\n"
+        "   resets. Firmware starts at a low duty and reads V_MON to find out which jumper is bridged. A saved voltage counts only for the jumper it was saved with.\n"
+        "4. No jumper bridged: no output. The end of the chain (NSEL) does not follow the output, so Q1606 trips the cutoff as soon as the output starts to rise, below about 4 V.\n"
+        "   A jumper that cracks later does the same.\n"
+        "5. Cutoff, no firmware: above 1.22 x the bridged voltage (4.1, 6.1, 11, 14.8, 22, 29 V) U1602 opens the input switch on the input_switch sheet. It stays off until the switch,\n"
+        "   or the main switch, is turned off and on. The converter itself stops switching at about 1.1 x.\n"
+        "6. Overload: R1601 limits the inductor's peak current to 10.6 to 14.4 A, below the 15.5 A saturation of L1601. R1602 and ISNSP/ISNSN limit the average output current to 5 A.\n"
+        "   CFG 5k1 = current limit and hiccup on: in a short it switches off and retries every 25 ms.\n"
+        "7. The 60 W limit above 12 V is firmware: it reads V_MON and the input current and turns the output off beyond it. Hardware allows up to 5 A at 24 V until the input switch trips.\n"
+        "8. An empty 3S pack (9 V) at 60 W needs about 7.2 A in, 9 A in dips to 7.5 V. The port fuse is 10 A.\n"
+        "9. RT1501 sits next to L1601 and Q1601. Heat, first-order estimate: 4 to 6 W at 60 W. Needs copper on both sides.\n"
+        "10. CHECK: loop compensation, SLOPE and the current-limit loop (4k99, 100n) by simulation at every voltage, ripple current of the 220u, DTRK before and during soft start and at low duty, CFG table,\n"
+        "   height of the output blip with no jumper bridged, footprint of L1601 (SRP1265A).", 30.48, 325.12)
+    return s
+
+def input_switch():
+    s = Sheet("input_switch", "BattHub adjustable supply - Input switch", base=1900, paper=("A2", 594, 420))
+    res = lambda val, net2, fp="r0603": ("s", "R", s.ref("R"), val, FP[fp], net2)
+    cap = lambda val, net2, fp="c0603": ("s", "C", s.ref("C"), val, FP[fp], net2)
+    G = [("w", 2.54), ("g", "GND")]; LOCAL.update(("ASNS", "AG", "AON"))
+    PY, xq = 50.8, 254.0
+    _, m = s.lane((152.4, PY), 1, "VBUS", [("w", 10.16), res("4m 3W", "ASNS", "r2512"), ("w", 20.32), ("m", "l"), ("w", xq - 5.08 - 152.4 - 38.1)]); s.HL("VBUS", "input", 152.4, PY, 180)
+    s.W(m["l"], (m["l"][0], PY - 7.62)); s.HL("ASNS", "passive", m["l"][0], PY - 7.62, 90)
+    s.C("NFET_H_DS", s.ref("Q"), "BSC0805LS", xq, PY, {"3": "ASNS", "2": "ADJ_IN", "1": "AG"}); s.W((xq, PY + 5.08), (xq, PY + 10.16))
+    _, m = s.lane((xq, PY + 10.16), -1, "AG", [("w", 10.16), ("m", "g"), ("w", 10.16), loc("AG")]); s.hang(m["g"], "AG", [("w", 2.54), res("330R", "AGC"), cap("22n 100V", "GND"), ("g", "GND")])
+    s.lane((xq + 5.08, PY), 1, "ADJ_IN", [("w", 25.4), ("hl", "ADJ_IN", "output")])
+    U, y = "U1901", SY["TPS48111"]; y0 = 127.0
+    s.IC("TPS48111", U, "TPS48111L", 215.9, y0 + y.hh0, {"VS": "AVS", "CS+": "ACSP", "CS-": "ASNS", "ISCP": "AISC", "EN/UVLO": "ADJ_EN", "INP": "AON", "INP_G": "GND", "DIODE": "GND",
+         "PU": "APU", "PD": "AG", "BST": "ABST", "SRC": "ADJ_IN", "G": "NC", "FLT_I": "OUT_FLT_N", "FLT_T": "OUT_FLT_N", "TMR": "ATMR", "IWRN": "AIW", "IMON": "AIM", "GND": "GND"}, "BattHub:VSSOP-19_DGX")
+    L = lambda nm, net, items: s.lane(s.P(U, nm), -1, net, items)
+    R = lambda nm, net, items: s.lane(s.P(U, nm), 1, net, items)
+    _, m = L("VS", "AVS", [("w", 20.32), ("m", "c"), ("w", 7.62), res("10R", "VBUS"), ("w", 5.08), ("hl", "VBUS", "input")]); s.hang(m["c"], "AVS", [cap("1u 100V", "GND", "c0805"), ("g", "GND")], up=True)
+    L("CS+", "ACSP", [("w", 2.54), res("100R", "VBUS"), ("w", 5.08), ("hl", "VBUS", "input")]); L("CS-", "ASNS", [("w", 5.08), loc("ASNS")]); L("ISCP", "AISC", [("w", 2.54), res("5k9", "ASNS"), ("w", 5.08), loc("ASNS")])
+    L("EN/UVLO", "ADJ_EN", [("w", 86.36), ("hl", "ADJ_EN", "input")])
+    _, m = L("INP", "AON", [("w", 33.02), ("m", "d"), ("w", 12.7), res("10k", "ADJ_EN"), ("w", 5.08), ("hl", "ADJ_EN", "input")]); xd, yd = m["d"]; s.W((xd, yd), (xd, yd + 25.4))
+    s.lane((xd, yd + 25.4), -1, "AON", [("w", 5.08), ("s", "D", s.ref("D"), "BAT54", FP["sod123"], "AOK"), ("w", 5.08), ("hl", "AOK", "input")])
+    L("INP_G", "GND", G); L("DIODE", "GND", G)
+    R("PU", "APU", [("w", 2.54), res("100k", "AG"), ("w", 5.08), loc("AG")]); R("PD", "AG", [("w", 5.08), loc("AG")]); R("BST", "ABST", [("w", 2.54), cap("220n 25V", "ADJ_IN"), ("w", 5.08), ("hl", "ADJ_IN", "output")]); R("SRC", "ADJ_IN", [("w", 5.08), ("hl", "ADJ_IN", "output")])
+    s.NC(*s.P(U, "G")); _, m = R("FLT_I", "OUT_FLT_N", [("w", 5.08), ("m", "j"), ("w", 10.16), ("hl", "OUT_FLT_N", "output")]); s.W(s.P(U, "FLT_T"), (m["j"][0], s.P(U, "FLT_T")[1]), m["j"])
+    _, m = R("TMR", "ATMR", [("w", 22.86), ("m", "a"), ("w", 15.24), ("m", "b")]); s.hang(m["a"], "ATMR", [cap("1u", "GND"), ("g", "GND")]); s.hang(m["b"], "ATMR", [res("100k", "GND"), ("g", "GND")])
+    R("IWRN", "AIW", [("w", 2.54), res("24k9", "GND")] + G); _, m = R("IMON", "AIM", [("w", 25.4), ("m", "r"), ("w", 12.7), res("10k", "I_MON"), ("w", 5.08), ("m", "c"), ("w", 15.24), ("hl", "I_MON", "output")])
+    s.hang(m["r"], "AIM", [res("5k1", "GND"), ("g", "GND")]); s.hang(m["c"], "I_MON", [cap("10n", "GND"), ("g", "GND")]); bb.gnd_bottom(s, U, ["GND"])
+    s.T("NOTES\n"
+        "1. Switches the pack voltage to the converter on the adj_supply sheet. It sits on the input because the usual output cutoff chips need 3.5 V or more, and this output can be 3.3 V.\n"
+        "2. If a converter transistor fails short, AOK goes low and U1901 opens Q1901 in about 1 us, before pack voltage reaches the load. No firmware is involved.\n"
+        "3. Short circuit inside the converter: opens in about 1.2 us above 25 A (5k9 on ISCP). Overload: above about 12 A for about 15 ms. Both stay off (100k across the timer capacitor)\n"
+        "   until the output's switch is turned off and on. OUT_FLT_N goes low.\n"
+        "4. Turn-on: 100k and 22n raise ADJ_IN at about 4 V per ms, so the input capacitors take less than 0.1 A. The converter starts about 50 ms after ADJ_EN, when that is done.\n"
+        "   ADJ_EN low stops the converter and the input switch at once.\n"
+        "5. I_MON: 0.18 V per amp of input current.\n"
+        "6. CHECK: Kelvin connections to R1901, charge pump load of the 100k, footprint of U1901 (19 pins, no pin 16), L and A suffixes of the TPS48111.", 30.48, 279.4)
     return s
 
 def robot_power():
@@ -972,7 +1026,7 @@ def controller():
 # The plug every module uses: Amass XT30(2+2), two power and two signal contacts.
 mkic("XT30_2P2", prefix="J", right=[("1", "+"), ("2", "-"), ("3", "BUS"), ("4", "RUN")])
 PLUG_M, PLUG_F = "BattHub:AMASS_XT30PW-2+2-M_Horizontal", "BattHub:AMASS_XT30PB-2+2-F_Vertical"
-PORTS = (("USB-C", "10A 58V"), ("USB-C", "10A 58V"), ("LOW VOLTAGE", "7.5A 58V"), ("12 V", "3A 58V"), ("SWITCH", "15A 58V"), ("SPARE", "15A 58V"))
+PORTS = (("USB-C", "10A 58V"), ("USB-C", "10A 58V"), ("LOW VOLTAGE", "7.5A 58V"), ("ADJUSTABLE", "10A 58V"), ("SWITCH", "15A 58V"), ("SPARE", "15A 58V"))
 def module_ports():                                       # core side: six identical ports
     s = Sheet("module_ports", "BattHub core - Module ports", base=1400, paper=("A2", 594, 420))
     res = lambda val, net2, fp="r0603": ("s", "R", s.ref("R"), val, FP[fp], net2)
@@ -1498,7 +1552,7 @@ def root_sheet(subs, left, right, what):
     s = Sheet("root", "BattHub %s - top level" % what, base=900, paper=("A1", 841, 594) if what == "core" else ("A2", 594, 420)); xr = 411.48 if what == "core" else 350.52
     names = {"pack_monitor": "Pack input and cell monitor", "balance_relays": "Balance lead relays", "protector": "Second-level protector", "charger": "Balance charger", "usb_in": "Charge port", "controller": "Controller",
              "ext_supply": "Bench supply and switchover", "wifi": "WiFi processor header", "module_ports": "Module ports", "module_link": "Plug, supply and controller", "switches": "Switches", "output": "USB-C output", "pi_link": "Pi shutdown wires",
-             "robot_power": "5 V supply, fan and lidar", "rail_cutoff": "5 V and 3.3 V cutoff", "switched_outputs": "Spare outputs and screen", "bone_supply": "12 V supply", "claw": "Protected switch", "motor_supply": "Adjustable motor supply", "motor": "Motor output and brake"}
+             "robot_power": "5 V supply, fan and lidar", "rail_cutoff": "5 V and 3.3 V cutoff", "switched_outputs": "Spare outputs and screen", "adj_supply": "Converter and voltage jumpers", "input_switch": "Input switch", "claw": "Protected switch", "motor_supply": "Adjustable motor supply", "motor": "Motor output and brake"}
     nets, sheets, page = {}, [], 2
     for side, x, lst in (("L", 25.4, left), ("R", xr, right)):
         yy, w = 22.86, 50.8
@@ -1530,7 +1584,7 @@ USBC_USE = dict(PB6="BUS", PC13="RUN", PA0="IANA1", PA1="VMON1", PA2="SW1_N", PA
 LV_USE = dict(PB6="BUS", PC13="RUN", PA0="TS_MOD", PA1="ADDR", PA2="SCR_TX", PA3="SCR_RX", PA4="SWF_N", PA5="SWL_N", PA6="SW5A_N", PA7="SW5B_N", PB0="SW3A_N", PB1="SW3B_N", PB2="A5_EN", PB10="RQ_FAN", PB11="RQ_LID", PB12="RQ_5A", PB13="RQ_5B",
               PB14="RQ_3A", PB15="RQ_3B", PA8="EN_SCR", PC6="FLT_5A", PC7="FLT_5B", PA15="FLT_33", PD0="FLT_SCR", PD1="OUT_FLT_N", PB9="LED", PA13="SWDIO", PA14="SWCLK", NRST="NRST")
 SMALL = dict(PB6="BUS", PA12="RUN", PC15="ADDR", PC14="LED", PA13="SWDIO", PA14="SWCLK", NRST="NRST", PA3="TS_MOD")
-V12_USE = dict(SMALL, PB7="SWB_N", PA11="RQ_BONE", PA4="OUT_FLT_N")
+ADJ_USE = dict(SMALL, PB7="SWV_N", PA11="RQ_ADJ", PA4="OUT_FLT_N", PA6="V_SET", PA0="V_MON", PA1="I_MON")
 SW_USE = dict(SMALL, PA2="BR_SNS", PA6="BR_RQ", PB7="SWC_N", PA11="RQ_CLAW", PA7="M_PRE", PB0="M_ON", PA4="M_FAULT", PA0="M_VMON")
 MOT_USE = dict(SMALL, PB7="SWX_N", PA11="RQ_MOT", PA6="M_SET", PA7="M_PRE", PB0="M_ON", PA4="M_FAULT", PA0="M_VMON", PA1="M_IMON", PA2="BR_SNS")
 BOARDS = {
@@ -1548,8 +1602,8 @@ BOARDS = {
               robot_power, rail_cutoff, switched_outputs,
               lambda: switches("low-voltage module", [("FAN", "SWF_N", "RQ_FAN", "FAN_EN", True), ("LIDAR", "SWL_N", "RQ_LID", "LID_EN", True), ("5V A", "SW5A_N", "RQ_5A", "EN_5A", True),
                                                       ("5V B", "SW5B_N", "RQ_5B", "EN_5B", True), ("3V3 A", "SW3A_N", "RQ_3A", "EN_3A", True), ("3V3 B", "SW3B_N", "RQ_3B", "EN_3B", True)], "")), 2),
-    "supply12": ((lambda: module_link("12 V module", "STM32G030F6P6", V12_USE, "6. RT1501 sits next to L1601."), bone_supply,
-              lambda: switches("12 V module", [("12V", "SWB_N", "RQ_BONE", "BONE_EN", True)], "")), 1),
+    "adjustable": ((lambda: module_link("adjustable supply module", "STM32G030F6P6", ADJ_USE, "6. RT1501 sits next to L1601.\n7. V_SET is PA6 (TIM3): a PWM signal that sets the output voltage. It has to run before RQ_ADJ goes high."), adj_supply, input_switch,
+              lambda: switches("adjustable supply module", [("OUTPUT", "SWV_N", "RQ_ADJ", "ADJ_EN", True)], "7. RQ_ADJ is pulled low on the adj_supply sheet, so this output is off until the controller has set its voltage.\n")), 2),
     "switch": ((lambda: module_link("switch module", "STM32G030F6P6", SW_USE, "6. The core tells this module how many cells the pack has, for the lockout in note 6 of the claw sheet.\n7. RT1501 sits next to Q801.\n8. U1501 makes 5 V here, for the brake driver, and U1502 makes 3.3 V.", five=True), claw,
               lambda: switches("switch module", [("CLAW", "SWC_N", "RQ_CLAW", "M_EN", True)], "7. 330R because M_EN also supplies the lockout comparator, about 0.7 mA.\n")), 1),
     "motor": ((lambda: module_link("motor module", "STM32G030F6P6", MOT_USE,

@@ -94,6 +94,10 @@ g, p, b = hfet(True);  add(Sym("NFET_H_SD", "Q", g, p, b))
 g, p, b = hfet(False); add(Sym("NFET_H_DS", "Q", g, p, b))
 g, p, b = hfet(True, ptype=True, gate_top=True); add(Sym("PFET_H_SD_GT", "Q", g, p, b))
 g, p, b = hfet(False, ptype=True, gate_top=True); add(Sym("PFET_H_DS_GT", "Q", g, p, b))
+# PNP transistor, emitter left, base on top: pin 1 = B, 2 = E, 3 = C
+_s = Sym("PNP_H_EC_BT", "Q", [circ(0, 0.635, 2.794), poly((-1.905, 1.905), (1.905, 1.905)), poly((-0.762, 1.905), (-2.54, 0)), poly((0.762, 1.905), (2.54, 0)),
+                              poly((-0.95, 1.7), (-1.9, 1.25), (-1.45, 0.8), (-0.95, 1.7), fill="outline")],
+         [("1", "B", 0, 5.08, 270, 3.175, P), ("2", "E", -5.08, 0, 0, 2.54, P), ("3", "C", 5.08, 0, 180, 2.54, P)], (-2.794, -2.159, 2.794, 3.429)); _s.base = "PFET_H_SD_GT"; add(_s)
 add(Sym("TP_UP", "TP", [circ(0, 3.302, 0.762)], [("1", "~", 0, 0, 90, 2.54, P)], (-0.762, 2.54, 0.762, 4.064)))
 add(Sym("CONN1L", "J", [rect(-2.54, -1.27, 2.54, 1.27, fill="background")],
         [("1", "1", -5.08, 0, 0, 2.54, P)], (-2.54, -1.27, 2.54, 1.27)))
