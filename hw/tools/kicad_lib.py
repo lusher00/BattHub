@@ -93,6 +93,7 @@ def hfet(src_left, ptype=False, gate_top=False):
 g, p, b = hfet(True);  add(Sym("NFET_H_SD", "Q", g, p, b))
 g, p, b = hfet(False); add(Sym("NFET_H_DS", "Q", g, p, b))
 g, p, b = hfet(True, ptype=True, gate_top=True); add(Sym("PFET_H_SD_GT", "Q", g, p, b))
+g, p, b = hfet(False, ptype=True, gate_top=True); add(Sym("PFET_H_DS_GT", "Q", g, p, b))
 add(Sym("TP_UP", "TP", [circ(0, 3.302, 0.762)], [("1", "~", 0, 0, 90, 2.54, P)], (-0.762, 2.54, 0.762, 4.064)))
 add(Sym("CONN1L", "J", [rect(-2.54, -1.27, 2.54, 1.27, fill="background")],
         [("1", "1", -5.08, 0, 0, 2.54, P)], (-2.54, -1.27, 2.54, 1.27)))
@@ -231,8 +232,9 @@ for _nm in ("NFET_H_SD", "NFET_H_DS", "NFET_V_GR", "NFET_V_GL"):
     _b = SY[_nm]
     _s = Sym(_nm + "_P56", "Q", _b.gfx, [(k,) + tuple(p[1:]) for p in _b.pins for k in MAP56[p[0]]], _b.bbox); _s.base = _nm; add(_s)
 FPDPAK = "Package_TO_SOT_SMD:TO-252-2"                 # DPAK: 1 gate, 2 and tab drain, 3 source
-_b = SY["PFET_H_SD_GT"]
-_s = Sym("PFET_H_SD_GT_DPAK", "Q", _b.gfx, [({"1": "1", "2": "3", "3": "2"}[p[0]],) + tuple(p[1:]) for p in _b.pins], _b.bbox); _s.base = "PFET_H_SD_GT"; add(_s)
+for _n in ("PFET_H_SD_GT", "PFET_H_DS_GT"):
+    _b = SY[_n]
+    _s = Sym(_n + "_DPAK", "Q", _b.gfx, [({"1": "1", "2": "3", "3": "2"}[p[0]],) + tuple(p[1:]) for p in _b.pins], _b.bbox); _s.base = _n; add(_s)
 AUTOFP = {"LM51772": "Package_DFN_QFN:QFN-40-1EP_6x6mm_P0.5mm_EP4.6x4.6mm", "BQ25756": "Package_DFN_QFN:QFN-36-1EP_5x6mm_P0.5mm_EP3.6x4.1mm",
           "HUSB238A": "Package_DFN_QFN:QFN-16-1EP_3x3mm_P0.5mm_EP1.45x1.45mm", "LM5165Y": "Package_SON:Texas_DRC0010J",
           "CSA_REF": "Package_TO_SOT_SMD:SOT-363_SC-70-6", "TPS16630": "Package_SO:HTSSOP-20-1EP_4.4x6.5mm_P0.65mm_EP3.4x6.5mm",
@@ -244,7 +246,7 @@ AUTOFP = {"LM51772": "Package_DFN_QFN:QFN-40-1EP_6x6mm_P0.5mm_EP4.6x4.6mm", "BQ2
 LFP = {"6u8 17A": "Inductor_SMD:L_Bourns_SRP1245A", "10u 15A": "Inductor_SMD:L_Coilcraft_XAL1010-XXX", "150u": "Inductor_SMD:L_Bourns_SRN8040TA", "2u2": "Inductor_SMD:L_Coilcraft_XAL4020-XXX"}
 def autofp(sym, value):
     if sym.startswith("NFET_"): return "Package_TO_SOT_SMD:SOT-23" if "LVT" in value else FP56
-    if sym == "PFET_H_SD_GT" and value == "AOD409": return FPDPAK
+    if sym in ("PFET_H_SD_GT", "PFET_H_DS_GT") and value == "AOD409": return FPDPAK
     if sym == "L_H": return LFP.get(value, "")
     if sym == "FUSE_H": return "Fuse:Fuse_1812_4532Metric" if value.startswith("10A") else "BusBar:Fuse_1245_12.5x4.5mm"
     if sym == "TPS25947": return "BusBar:Texas_RPW0010A_VQFN-HR-10_2x2mm"
@@ -262,7 +264,7 @@ class Sheet:
         if not fp and not ref.startswith("#"): fp = autofp(sym, value)
         if fp == FP56 and sym.startswith("NFET_"):
             nets = {k: nets[o] for o, ks in MAP56.items() for k in ks}; sym += "_P56"
-        if fp == FPDPAK and sym == "PFET_H_SD_GT":
+        if fp == FPDPAK and sym in ("PFET_H_SD_GT", "PFET_H_DS_GT"):
             nets = {"1": nets["1"], "3": nets["2"], "2": nets["3"]}; sym += "_DPAK"
         s.comps.append(dict(sym=SY[sym], ref=ref, value=value, x=r4(x), y=r4(y), nets=nets, fp=fp, unit=unit, txt=txt,
                             hide_value=hide_value, hide_ref=hide_ref))
@@ -373,7 +375,7 @@ def text_items(c):
     elif nm == "NFET_V_GR": r = [(x - 3.81, y - 1.27, "r"), (x - 3.81, y + 1.27, "r")]
     elif nm == "NFET_V_GL": r = [(x + 3.81, y - 1.27, "l"), (x + 3.81, y + 1.27, "l")]
     elif nm in ("NFET_H_SD", "NFET_H_DS"): r = [(x, y - 6.35, "c"), (x, y - 3.81, "c")]
-    elif nm == "PFET_H_SD_GT": r = [(x, y + 3.81, "c"), (x, y + 6.35, "c")]
+    elif nm in ("PFET_H_SD_GT", "PFET_H_DS_GT"): r = [(x, y + 3.81, "c"), (x, y + 6.35, "c")]
     elif nm == "TP_UP": r = [(x, y - 5.715, "c"), (x, y - 8.255, "c")]
     elif nm in ("CONN1", "CONN1L"): r = [(x, y - 3.175, "c"), (x, y + 3.175, "c")]
     elif nm == "CONN9U": r = [(x - 3.81, y, "r"), (x, y + 3.175, "c")]

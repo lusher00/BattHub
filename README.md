@@ -1,7 +1,7 @@
 # BattHub
 
 
-One board between a 3S to 13S LiPo pack and the supplies that run from it. It balance charges the pack from USB-C and gives two USB-C PD outputs, a protected battery pass-through, 12 V, 5 V and 3.3 V outputs, and a connection for add-on regulator boards.
+One board between a 3S to 13S LiPo pack and the supplies that run from it. It balance charges the pack from USB-C or a 12 to 28 V supply, which can also run everything with or without the pack. It gives two USB-C PD outputs, a protected battery pass-through, 12 V, 5 V and 3.3 V outputs, a WiFi module header, and a connection for add-on regulator boards.
 
 This is a schematic draft. There is no board layout or firmware, and nothing has been built, simulated or tested.
 

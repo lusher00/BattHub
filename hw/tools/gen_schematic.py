@@ -108,26 +108,26 @@ def pack_monitor():
     W((195.58, 30.48), (204.47, 30.48))
     C("D_H_AK", "D3", "ES1D", 208.28, 30.48, {"2": "PRE_A", "1": "PRE_K"}, FP["sma"])
     W((212.09, 30.48), (219.71, 30.48))
-    C("R_H", "R6", "470R pulse", 223.52, 30.48, {"1": "PRE_K", "2": "VBUS"}, FP["r2512"])
+    C("R_H", "R6", "470R pulse", 223.52, 30.48, {"1": "PRE_K", "2": "VPK"}, FP["r2512"])
     W((227.33, 30.48), (259.08, 30.48), (259.08, 50.8))
     # ---- main FETs
     C("NFET_H_SD_TOLL", "Q1", "IPT015N10N5", 208.28, 50.8, toll({"2": "VBAT", "3": "FET_MID", "1": "CHG_G"}), FPH)
     W((213.36, 50.8), (223.52, 50.8))
-    C("NFET_H_DS_TOLL", "Q2", "IPT015N10N5", 228.6, 50.8, toll({"3": "FET_MID", "2": "VBUS", "1": "DSG_G"}), FPH)
-    W((233.68, 50.8), (269.24, 50.8)); HL("VBUS", "output", 269.24, 50.8, 0)
+    C("NFET_H_DS_TOLL", "Q2", "IPT015N10N5", 228.6, 50.8, toll({"3": "FET_MID", "2": "VPK", "1": "DSG_G"}), FPH)
+    W((233.68, 50.8), (269.24, 50.8)); HL("VPK", "output", 269.24, 50.8, 0)
     C("R_V", "R3", "10M", 200.66, 54.61, {"1": "VBAT", "2": "CHG_G"}, FP["r0603"], txt="L")
     W((200.66, 58.42), (208.28, 58.42))
     W((RX, 115.57), (198.12, 115.57), (198.12, 68.58), (199.39, 68.58))
     C("R_H", "R1", "1k", 203.2, 68.58, {"1": "CHG", "2": "CHG_G"}, FP["r0603"])
     W((207.01, 68.58), (208.28, 68.58), (208.28, 55.88))
-    C("R_V", "R4", "10M", 236.22, 54.61, {"1": "VBUS", "2": "DSG_G"}, FP["r0603"])
+    C("R_V", "R4", "10M", 236.22, 54.61, {"1": "VPK", "2": "DSG_G"}, FP["r0603"])
     W((236.22, 58.42), (228.6, 58.42))
     W((RX, 118.11), (218.44, 118.11), (218.44, 68.58), (219.71, 68.58))
     C("R_H", "R2", "1k", 223.52, 68.58, {"1": "DSG", "2": "DSG_G"}, FP["r0603"])
     W((227.33, 68.58), (228.6, 68.58), (228.6, 55.88))
-    C("R_V", "R7", "10k", 243.84, 60.96, {"1": "VBUS", "2": "PACK_PIN"}, FP["r0603"])
+    C("R_V", "R7", "10k", 243.84, 60.96, {"1": "VPK", "2": "PACK_PIN"}, FP["r0603"])
     W((243.84, 50.8), (243.84, 57.15)); W((243.84, 64.77), (243.84, 120.65), (RX, 120.65))
-    C("R_V", "R8", "10k", 251.46, 60.96, {"1": "VBUS", "2": "LD_PIN"}, FP["r0603"])
+    C("R_V", "R8", "10k", 251.46, 60.96, {"1": "VPK", "2": "LD_PIN"}, FP["r0603"])
     W((251.46, 50.8), (251.46, 57.15)); W((251.46, 64.77), (251.46, 123.19), (RX, 123.19))
     # ---- BAT supply, charge pump
     C("D_V_AT", "D2", "1N4148W", 193.04, 73.66, {"2": "VBAT", "1": "BAT_D"}, FP["sod123"], txt="L")
@@ -160,7 +160,7 @@ def pack_monitor():
     s.W((386.08, 53.34), (381.0, 53.34), (381.0, 71.12)); s.lane((381.0, 71.12), -1, "VBAT", [("w", 20.32), ("hl", "VBAT", "output")])
     W((RX, 168.91), (187.96, 168.91)); HL("RLY_EN", "output", 187.96, 168.91, 0)
     # ---- gate clamps for Q1 and Q2
-    for x0, g, src, ref in ((386.08, "CHG_G", "VBAT", "D4"), (441.96, "DSG_G", "VBUS", "D5")):
+    for x0, g, src, ref in ((386.08, "CHG_G", "VBAT", "D4"), (441.96, "DSG_G", "VPK", "D5")):
         LOCAL.add(g); s.lane((x0, 106.68), -1, g, [("w", 10.16), loc(g)]); xz, yz = s.hang((x0, 106.68), g, [("s", "Z", ref, "15V", FP["sod123"], src)]); s.lane((xz, yz), -1, src, [("w", 10.16), ("hl", src, "passive")])
     for x0, y0, g in ((208.28, 63.5, "CHG_G"), (228.6, 63.5, "DSG_G")): W((x0, y0), (x0 + 3.81, y0)); HL(g, "passive", x0 + 3.81, y0, 0)
     # ---- pack -, sense resistor
@@ -214,7 +214,7 @@ def pack_monitor():
         "14. D4 and D5 clamp the gates of Q1 and Q2: when J5 opens under load the sources fall to 0 V while D2 and C1 still hold U1 at pack voltage.\n"
         "15. If J5 opens during charging, the charger keeps the board alive. Firmware sees no charge current, stops the charger, and the board goes dark.\n"
         "16. RLY_EN is U1's DDSG pin used as an output (1.8 V), because the controller has no spare pin. It is low when U1 shuts down.\n"
-        "17. CHECK: DDSG as output against the enable threshold of U1801, pulse current of D4/D5, motor braking energy on VBUS when J5 opens at speed, J5 heat at 23 A.", 300.0, 235.0)
+        "17. CHECK: DDSG as output against the enable threshold of U1801, pulse current of D4/D5, motor braking energy on VPK when J5 opens at speed, J5 heat at 23 A.", 300.0, 235.0)
     return s
 
 # Omron G6K-2F, two changeover contacts. 1/8 coil, 3 and 6 common, 4 and 5 normally open, 2 and 7 normally closed.
@@ -312,12 +312,12 @@ def charger():
     PY, yt = 60.96, 106.68
     sy = SY["BQ25756"]; ICX, ICY = 236.22, yt + 2.54 + sy.ht
     nets = dict(ACUV="ACUV", VAC="DCIN", ACP="DCIN", ACN="PCS", HIDRV1="HO1", BTST1="HB1", SW1="SW1", LODRV1="LO1", LODRV2="LO2", SW2="SW2", BTST2="HB2", HIDRV2="HO2",
-                SRP="PMID", SRN="VBUS", SCL="SCL", SDA="SDA", INT="CHG_INT", PG="CHG_PG", STAT1="NC", STAT2="NC", ICHG="GND", ILIM_HIZ="GND", CE="CE",
+                SRP="PMID", SRN="VPK", SCL="SCL", SDA="SDA", INT="CHG_INT", PG="CHG_PG", STAT1="NC", STAT2="NC", ICHG="GND", ILIM_HIZ="GND", CE="CE",
                 REGN="REGN", DRV_SUP="REGN", TS="TS", FSW_SYNC="FSW", ACOV="GND", FB="FB", FBG="FBG", PGND="GND", PGND2="GND", PAD="GND")
     s.IC("BQ25756", "U701", "BQ25756", ICX, ICY, nets, FP["qfn36"])
     P = lambda nm: s.P("U701", nm)
     # the stage uses generic net names; map them to this sheet's names by renaming afterwards
-    nmap = dict(PIN="DCIN", POUT="VBUS")
+    nmap = dict(PIN="DCIN", POUT="VPK")
     c0 = len(s.comps)
     pl, pr = bb.stage(s, "U701", dict(VIN="VAC", CSA="ACP", CSB="ACN", HO1="HIDRV1", HB1="BTST1", SW1="SW1", LO1="LODRV1", LO2="LODRV2", SW2="SW2", HB2="BTST2", HO2="HIDRV2", ISP="SRP", ISN="SRN"),
                    yt, PY, dict(rcs="5m", rout="5m", fet="BSC0805LS", l="10u 15A", cin=["1u 50V", "10u 50V", "100u 50V"], cpcs=["10u 50V"] * 3, cmid=["4u7 100V"] * 3, cout=["4u7 100V"] * 3 + ["47u 100V"] * 4, sense_filter="470n"))
@@ -326,9 +326,9 @@ def charger():
         c["nets"] = {k: nmap.get(v_, v_) for k, v_ in c["nets"].items()}
     xa, ya = P("ACUV"); s.W((xa, ya), (xa, ya - 5.08))
     s.C("R_H", s.ref("R"), "1M", xa + 3.81, ya - 5.08, {"1": "ACUV", "2": "DCIN"}, FP["r0603"])
-    s.lane((xa, ya - 5.08), -1, "ACUV", [("w", 2.54), ("s", "R", s.ref("R"), "47k5", FP["r0603"], "GND"), ("w", 2.54), ("g", "GND")])
+    s.lane((xa, ya - 5.08), -1, "ACUV", [("w", 2.54), ("s", "R", s.ref("R"), "130k", FP["r0603"], "GND"), ("w", 2.54), ("g", "GND")])
     # DC input: connector, fuse, TVS
-    _, m = s.lane(pl, -1, "DCIN", [("w", 7.62), ("m", "tvs"), ("w", 12.7), ("s", "F", s.ref("F"), "10A", "", "USB_PWR"), ("w", 5.08), ("hl", "USB_PWR", "input")])
+    _, m = s.lane(pl, -1, "DCIN", [("w", 7.62), ("m", "tvs"), ("w", 12.7), ("s", "F", s.ref("F"), "10A", "", "VEXT"), ("w", 5.08), ("hl", "VEXT", "input")])
     s.hang(m["tvs"], "DCIN", [("s", "DR", s.ref("D"), "SMDJ30A", FP["smc"], "GND"), ("g", "GND")], side="L")
     # left side
     L = lambda nm, items: s.lane(P(nm), -1, nets[nm], items)
@@ -358,7 +358,7 @@ def charger():
     Rr("FSW_SYNC", [("w", 2.54), ("s", "R", s.ref("R"), "133k", FP["r0603"], "GND"), ("w", 2.54), ("g", "GND")])
     Rr("ACOV", [("w", 2.54), ("g", "GND")])
     (xf, y7), m = Rr("FB", [("w", 7.62), ("m", "x1"), ("w", 33.02), ("m", "x2"), ("w", 33.02), ("m", "x3"), ("w", 33.02), ("m", "x4"), ("w", 33.02), ("m", "x5"), ("w", 33.02),
-                            ("s", "R", s.ref("R"), "249k", FP["r0603"], "VBUS"), ("w", 5.08)])
+                            ("s", "R", s.ref("R"), "249k", FP["r0603"], "VPK"), ("w", 5.08)])
     y8 = P("FBG")[1]; x1 = m["x1"][0]
     s.C("R_V", s.ref("R"), "34k8", x1, (y7 + y8) / 2, {"1": "FB", "2": "FBG"}, FP["r0603"])
     s.W((x1, y7), (x1, y7 + 1.27)); s.W((x1, y8 - 1.27), (x1, y8)); s.W(P("FBG"), (x1, y8))
@@ -369,7 +369,7 @@ def charger():
         s.PW("GND", x, y7 + 17.78)
         s.lane((x + 5.08, y7 + 12.7), 1, "CELL_SEL%d" % i, [("w", 2.54), ("hl", "CELL_SEL%d" % i, "input")])
     xV = xf + 10.16
-    s.W(pr, (xV, PY)); s.W((xf, y7), (xf, PY)); s.HL("VBUS", "passive", xV, PY, 0)
+    s.W(pr, (xV, PY)); s.W((xf, y7), (xf, PY)); s.HL("VPK", "passive", xV, PY, 0)
     bb.gnd_bottom(s, "U701", ["PGND", "PGND2", "PAD"])
     s.T("NOTES\n"
         "1. BusBar's charger with 100 V parts on the pack side. Pin numbers from the BQ25756 pin table (SLUSEN5). Pins 32 and 33 are both VAC.\n"
@@ -377,7 +377,8 @@ def charger():
         "   can ask for more than 13S. Fine trim is the VFB_REG register: 1530 to 1545 mV is needed, and it covers 1504 to 1566 mV.\n"
         "3. CHG_EN high enables charging. CE is pulled high (off) by default. OV2_TRIP from the BQ77216 forces CE high through Q706\n"
         "   whatever the controller does.\n"
-        "4. Input power comes from the charge port (USB_PWR, 28 V contract). Hardware undervoltage lockout: 1.1 V x (1M + 47k5) / 47k5 = 24.3 V.\n"
+        "4. Input power comes from VEXT: the USB-C charge port (28 V contract) or the bench supply jack (12 to 28 V). Hardware undervoltage lockout: 1.1 V x (1M + 130k) / 130k = 9.6 V.\n"
+        "   Firmware checks the 28 V contract before it closes the USB-C switch. The output is the pack side of Q1907 (VPK), so all charging current passes the pack FETs.\n"
         "5. ICHG and ILIM_HIZ grounded: limits are set over I2C. The TS divider holds TS in the normal window; the pack thermistor is on the BQ76952.\n"
         "6. D701 with F701 is the overvoltage crowbar on the charger input.\n"
         "7. CHECK: inductor ripple when boosting 28 V to 54.6 V, capacitance left on the pack side at 54.6 V (the BQ25756 asks for 160 uF),\n"
@@ -406,14 +407,17 @@ def usb_in():
     s.lane(Ph("SDA"), 1, "SDA2", [("w", 5.08), ("hl", "SDA2", "bidirectional")]); s.lane(Ph("SCL"), 1, "SCL2", [("w", 5.08), ("hl", "SCL2", "input")])
     s.lane(Ph("INT_N"), 1, "PD_INT", [("w", 5.08), ("hl", "PD_INT", "output")]); s.lane(Ph("FLGIN"), 1, "GND", [("w", 2.54), ("g", "GND")])
     xvb, yth = Ph("VBUS"); s.W((xvb, yth), (xvb, y0))
-    _, m = s.lane((xp, y0), 1, "USB_VBUS", [("w", xvb - xp), ("w", 20.32), ("m", "gs"), ("w", 10.16)])
-    gx = m["gs"][0]; xq = gx + 15.24
-    s.C("PFET_H_SD_GT", s.ref("Q"), "AOD409", xq, y0, {"2": "USB_VBUS", "3": "USB_PWR", "1": "PD_PG"})
-    s.W((gx, y0), (gx, y0 - 10.16), (gx + 3.81, y0 - 10.16)); s.C("R_H", s.ref("R"), "100k", gx + 7.62, y0 - 10.16, {"1": "USB_VBUS", "2": "PD_PG"}, FP["r0603"])
+    _, m = s.lane((xp, y0), 1, "USB_VBUS", [("w", xvb - xp), ("w", 10.16)])
+    xn = xvb + 15.24; s.C("PFET_H_DS_GT", s.ref("Q"), "AOD409", xn, y0, {"3": "USB_VBUS", "2": "USB_MID", "1": "PD_PG"}); LOCAL.add("PD_PG")
+    s.W((xn, y0 - 5.08), (xn, y0 - 27.94)); s.lane((xn, y0 - 27.94), 1, "PD_PG", [("w", 5.08), loc("PD_PG")])
+    _, m = s.lane((xn + 5.08, y0), 1, "USB_MID", [("w", 7.62), ("m", "gs"), ("w", 10.16)]); gx = m["gs"][0]; xq = gx + 15.24
+    s.C("PFET_H_SD_GT", s.ref("Q"), "AOD409", xq, y0, {"2": "USB_MID", "3": "VEXT", "1": "PD_PG"})
+    s.W((gx, y0), (gx, y0 - 10.16), (gx + 3.81, y0 - 10.16)); s.C("R_H", s.ref("R"), "100k", gx + 7.62, y0 - 10.16, {"1": "USB_MID", "2": "PD_PG"}, FP["r0603"])
     s.W((gx + 11.43, y0 - 10.16), (xq, y0 - 10.16))
-    s.W((gx, y0 - 10.16), (gx, y0 - 20.32), (gx + 3.81, y0 - 20.32)); s.C("D_H_KA", s.ref("D"), "10V", gx + 7.62, y0 - 20.32, {"1": "USB_VBUS", "2": "PD_PG"}, FP["sod123"])
+    s.W((gx, y0 - 10.16), (gx, y0 - 20.32), (gx + 3.81, y0 - 20.32)); s.C("D_H_KA", s.ref("D"), "10V", gx + 7.62, y0 - 20.32, {"1": "USB_MID", "2": "PD_PG"}, FP["sod123"])
     s.W((gx + 11.43, y0 - 20.32), (xq, y0 - 20.32)); s.W((xq, y0 - 5.08), (xq, y0 - 20.32))
-    s.lane((xq + 5.08, y0), 1, "USB_PWR", [("w", 5.08), ("hl", "USB_PWR", "output")])
+    s.W((xq, y0 - 20.32), (xq, y0 - 27.94)); s.lane((xq, y0 - 27.94), 1, "PD_PG", [("w", 5.08), loc("PD_PG")])
+    s.lane((xq + 5.08, y0), 1, "VEXT", [("w", 5.08), ("hl", "VEXT", "output")])
     (xk, _), _ = s.lane((xq, y0 - 20.32), 1, "PD_PG", [("w", 5.08), ("s", "R", s.ref("R"), "100k", FP["r0603"], "PD_SW"), ("w", 17.78)])
     s.C("NFET_V_GR", s.ref("Q"), "2N7002", xk, y0 - 15.24, {"3": "PD_SW", "2": "PD_GATE", "1": "USB_CHG_EN"}, FP["sot23"])
     s.W((xk, y0 - 10.16), (xk, Ph("GATE")[1]), Ph("GATE"))
@@ -425,6 +429,7 @@ def usb_in():
     # charger detection: works with the PD chip off
     s.W((xp + 7.62, y0), (xp + 7.62, y0 - 20.32))
     _, m = s.lane((xp + 7.62, y0 - 20.32), 1, "USB_VBUS", [("w", 5.08), ("s", "R", s.ref("R"), "100k", FP["r0603"], "CHG_DET"), ("w", 5.08), ("m", "a"), ("w", 12.7), ("m", "b"), ("w", 7.62), ("hl", "CHG_DET", "output")])
+    s.W((xp + 7.62, y0 - 20.32), (xp + 7.62, y0 - 30.48)); s.lane((xp + 7.62, y0 - 30.48), 1, "USB_VBUS", [("w", 5.08), ("hl", "USB_VBUS", "output")])
     s.hang(m["a"], "CHG_DET", [("s", "R", s.ref("R"), "220k", FP["r0603"], "GND"), ("g", "GND")])
     s.hang(m["b"], "CHG_DET", [("s", "Z", s.ref("D"), "3V3", FP["sod123"], "GND"), ("g", "GND")])
     s.T("NOTES\n"
@@ -433,7 +438,8 @@ def usb_in():
         "   U202 would draw 30 to 45 uA if it stayed powered in standby.\n"
         "3. The power switch passes VBUS to the charger only when U202's GATE and USB_CHG_EN agree. Off by default and at 5 V.\n"
         "4. D+ and D- go to the controller for firmware updates and settings.\n"
-        "5. CHECK: U202 may start from VBUS before +3V3P is on. That is harmless as long as USB_CHG_EN is low.", 30.48, 210.0)
+        "5. Two FETs back to back: a bench supply on VEXT cannot reach the USB-C connector.\n"
+        "6. CHECK: U202 may start from VBUS before +3V3P is on. That is harmless as long as USB_CHG_EN is low.", 30.48, 210.0)
     return s
 
 def loc(nm): LOCAL.add(nm); return ("hl", nm, "passive")
@@ -449,8 +455,8 @@ mkic("TLV3201", left=[("3", "IN+"), ("4", "IN-")], right=[("1", "OUT")], top=[("
 mkic("TCPP02-M18", left=[("3", "VCC"), ("1", "EN"), ("2", "CC1"), ("4", "CC2"), ("16", "SDA"), ("17", "SCL"), ("15", "I2C_ADD"), ("18", "FLGn"), ("5", "IANA")],
      right=[("6", "GATE"), ("7", "SRC"), ("9", "ISENSE"), ("8", "VBUSC"), None, ("13", "CC1C"), ("11", "CC2C"), ("12", "CBIAS")], bottom=[(["10", "14", "19"], "GND")])
 MCU_L = ["17 PA0 CHG_DET output", "3 PC13 SWM_N", "40 PD8 RQ_LID input", "19 PA2 SW1_N output", "48 PC8 SW2_N output", "49 PC9 SWC_N output",
-         "64 PC10 SCR_TX input", "1 PC11 SCR_RX output", "2 PC12 SWL_N output", "25 PC4 X_VMON output", "32 PB12 CHG_INT output", "38 PC6 CHG_PG output",
-         "39 PC7 PD_INT output", "47 PA15 OUT_FLT_N output", "16 PC3 M_FAULT output", "13 PC0 RQ_CLAW input", "14 PC1 A5_EN input", "15 PC2 X_PRE input",
+         "64 PC10 SCR_TX input", "1 PC11 SCR_RX output", "2 PC12 SWL_N output", "25 PC4 X_VMON output", "32 PB12 CHG_INT output", "38 PC6 WF_TX input",
+         "39 PC7 WF_RX output", "47 PA15 OUT_FLT_N output", "16 PC3 M_FAULT output", "13 PC0 RQ_CLAW input", "14 PC1 A5_EN input", "15 PC2 X_PRE input",
          "26 PC5 M_VMON output", "54 PD4 RQ_BONE input", "30 PB10 X_ON input", "31 PB11 USB_CHG_EN input", "57 PB3 CELL_SEL0 input", "58 PB4 CELL_SEL1 input",
          "62 PB8 CELL_SEL2 input", "63 PB9 CELL_SEL3 input", "51 PD1 CFETOFF input", "53 PD3 DFETOFF input", "4 PC14 RST_SHUT input", "5 PC15 TS2_DRV"]
 MCU_R = ["36 PA8 CC1_1 bidirectional", "35 PB15 CC2_1 bidirectional", "50 PD0 CC1_2 bidirectional", "52 PD2 CC2_2 bidirectional", "21 PA4 VSET1 input", "22 PA5 VSET2 input",
@@ -950,7 +956,7 @@ def controller():
     # always-on supply
     ry = SY["LM5165Y"]; s.IC("LM5165Y", "U502", "LM5165Y", 383.54, 276.86 + ry.hh0, dict(VIN="AON_IN", EN="AON_IN", SS="AON_SS", RT="GND", ILIM="GND", SW="AON_SW", VOUT="+3V3A", PGOOD="NC", HYS="NC", GND="GND"))
     Pr = lambda nm: s.P("U502", nm)
-    _, m = s.lane(Pr("VIN"), -1, "AON_IN", [("w", 5.08), ("m", "e"), ("w", 10.16), ("m", "c"), ("w", 7.62), ("s", "R", s.ref("R"), "47R", FP["r0603"], "VBAT"), ("w", 5.08), ("hl", "VBAT", "input")])
+    _, m = s.lane(Pr("VIN"), -1, "AON_IN", [("w", 5.08), ("m", "e"), ("w", 10.16), ("m", "c"), ("w", 7.62), ("s", "R", s.ref("R"), "47R", FP["r0603"], "AON_SRC"), ("w", 5.08), ("hl", "AON_SRC", "input")])
     s.hang(m["c"], "AON_IN", [cap("2u2 100V", "GND", "c1206"), ("g", "GND")], side="L"); s.W(m["e"], (m["e"][0], Pr("EN")[1]), Pr("EN"))
     s.lane(Pr("SS"), -1, "AON_SS", [("w", 2.54), cap("33n", "GND")] + G)
     for nm in ("RT", "ILIM"): s.lane(Pr(nm), -1, "GND", G)
@@ -959,7 +965,7 @@ def controller():
     bb.gnd_bottom(s, "U502", ["GND"])
     s.T("NOTES\n"
         "1. STM32G0B1RCT6, LQFP-64. Pin numbers as in BusBar's symbol, functions from ST's STM32_open_pin_data file. UCPD1 = output 1, UCPD2 = output 2.\n"
-        "2. U502 runs from VBAT whenever the master disconnect is closed, so the controller always sees the charger (CHG_DET) and the main switch. Both are on wake-up pins.\n"
+        "2. U502 runs from the pack (master disconnect closed), the bench supply jack or a USB-C charger, so the controller always sees the charger (CHG_DET) and the main switch. Both are on wake-up pins.\n"
         "3. J505: all twelve switches on one connector, each between its pin and the shared ground on pin 13. Closed = on. They carry only a signal, but the switch_cut sheet turns each output off without firmware. Main switch open: the motors stop at once, the Pi is asked\n"
         "   to shut down, then the loads and the pack FETs go off. Charging still works with\n"
         "   the main switch open: only the charger runs, and every output stays off. Each closed switch draws about 3 uA, also in standby. This is the soft Main: the contact that isolates the pack is J5 on the pack_monitor sheet.\n"
@@ -969,7 +975,7 @@ def controller():
         "6. The BAT54 pulls TS2_WAKE low for a moment to wake the cell monitor after a shutdown.\n"
         "7. BOOT0 is shared with SWCLK (PA14). Firmware updates over the charge port need this checked.\n"
         "8. M_ signals belong to the claw's pass-through, X_ signals to the expansion connection. No pins are spare: the Bone, fan and add-on switches and\n"
-        "   the extra outputs go through U1206 on the switched_outputs sheet. SCR_TX and SCR_RX are USART3, for the screen.\n"
+        "   the extra outputs go through U1206 on the switched_outputs sheet. SCR_TX and SCR_RX are USART3, for the screen. WF_TX and WF_RX are LPUART2, for the WiFi header.\n"
         "9. The 47k resistors and clamps at the switch and Pi connectors keep a wire that touches pack voltage (54.6 V) from reaching a controller pin.\n"
         "10. CHECK: U502 current rating with two VCONN loads, ILIM and HYS connections, PC14/PC15 drive limits.", 30.48, 345.44)
     return s
@@ -1345,13 +1351,158 @@ def main_link():                                           # add-on side: link, 
         "9. CHECK: U1501 at 5 V with 150u and 22u, accuracy of the 3.3 V (it scales the motor voltage and the brake threshold).", 30.48, 304.8)
     return s
 
+# LM74800-Q1, DRR 12-pin WSON. Pin numbers from the datasheet pin table (SNOSDB4). The pad is RTN and must stay floating: never tie it to GND.
+mkic("LM74800", left=[("2", "A"), ("1", "DGATE"), ("12", "C"), ("10", "VS"), ("3", "VSNS"), ("11", "CAP"), ("13", "RTN", "nc")], right=[("8", "HGATE"), ("9", "OUT"), ("4", "SW"), ("5", "OV"), ("6", "EN/UVLO")], bottom=[("7", "GND")], minhw=12.7)
+def ext_supply():                                          # bench supply in, and the switchover between it and the pack
+    s = Sheet("ext_supply", "BattHub - Bench supply input and switchover", base=1900, paper=("A2", 594, 420))
+    res = lambda val, net2, fp="r0603": ("s", "R", s.ref("R"), val, FP[fp], net2)
+    cap = lambda val, net2, fp="c0603": ("s", "C", s.ref("C"), val, FP[fp], net2)
+    G = [("w", 2.54), ("g", "GND")]
+    L = lambda ref, nm, net, items: s.lane(s.P(ref, nm), -1, net, items)
+    R = lambda ref, nm, net, items: s.lane(s.P(ref, nm), 1, net, items)
+    LOCAL.update(("DCJ", "DCM", "DCDG", "DCHG", "DCEN", "DCD", "SSNS", "SCOM", "SG", "Q3_ON", "Q3G"))
+    down = lambda x, y, net: (s.W((x, y + 5.08), (x, y + 10.16)), s.lane((x, y + 10.16), 1, net, [("w", 5.08), loc(net)]))
+    # 1. jack, fuse, ideal diode and load switch
+    PY = 50.8; y = SY["CONN2R"]; s.IC("CONN2R", "J1901", "BENCH SUPPLY 12-28V", 45.72, PY - 2.54 + y.hh0, {"+": "DCIN_J", "-": "GND"}, "Connector_AMASS:AMASS_XT30PW-M_1x02_P2.50mm_Horizontal")
+    xp, yp = s.P("J1901", "+"); s.lane(s.P("J1901", "-"), 1, "GND", G)
+    (x1, _), m = s.lane((xp, yp), 1, "DCIN_J", [("w", 12.7), ("s", "F", "F1901", "15A 58V", "Fuse:Fuseholder_Blade_Mini_Keystone_3568", "DCJ"), ("w", 10.16), ("m", "t"), ("w", 17.78), ("m", "d"), ("w", 15.24), ("m", "l"), ("w", 17.78)])
+    s.hang(m["t"], "DCJ", [("s", "DR", s.ref("D"), "SMDJ33CA", FP["smc"], "GND"), ("g", "GND")]); s.W(m["l"], (m["l"][0], yp - 7.62)); s.HL("DCJ", "passive", m["l"][0], yp - 7.62, 90)
+    s.C("NFET_H_SD", s.ref("Q"), "BSC0805LS", x1 + 5.08, yp, {"2": "DCJ", "3": "DCM", "1": "DCDG"}); down(x1 + 5.08, yp, "DCDG")
+    (x2, _), m = s.lane((x1 + 10.16, yp), 1, "DCM", [("w", 17.78), ("m", "l"), ("w", 17.78)]); s.W(m["l"], (m["l"][0], yp - 7.62)); s.HL("DCM", "passive", m["l"][0], yp - 7.62, 90)
+    s.C("NFET_H_DS", s.ref("Q"), "BSC0805LS", x2 + 5.08, yp, {"3": "DCM", "2": "VEXT", "1": "DCHG"}); down(x2 + 5.08, yp, "DCHG")
+    s.lane((x2 + 10.16, yp), 1, "VEXT", [("w", 25.4), ("hl", "VEXT", "output")])
+    U = "U1901"; y = SY["LM74800"]; s.IC("LM74800", U, "LM74800-Q1", 170.18, 96.52 + y.hh0, {"A": "DCJ", "DGATE": "DCDG", "C": "DCM", "VS": "DCM", "VSNS": "DCM", "CAP": "DCCP", "HGATE": "DCHG", "OUT": "VEXT", "SW": "DCSW", "OV": "DCOV", "EN/UVLO": "DCEN", "GND": "GND"}, "Package_SON:WSON-12-1EP_3x3mm_P0.5mm_EP1.7x2.5mm")
+    for nm, net in (("A", "DCJ"), ("DGATE", "DCDG"), ("C", "DCM"), ("VSNS", "DCM")): L(U, nm, net, [("w", 5.08), loc(net)])
+    _, m = L(U, "VS", "DCM", [("w", 38.1), ("m", "c"), ("w", 7.62), loc("DCM")]); s.hang(m["c"], "DCM", [cap("100n 100V", "GND"), ("g", "GND")])
+    L(U, "CAP", "DCCP", [("w", 2.54), cap("220n 25V", "DCM"), ("w", 5.08), loc("DCM")])
+    _, m = R(U, "HGATE", "DCHG", [("w", 7.62), loc("DCHG")]); R(U, "OUT", "VEXT", [("w", 7.62), ("hl", "VEXT", "output")])
+    _, m = R(U, "SW", "DCSW", [("w", 2.54), res("232k 1%", "DCOV"), ("w", 12.7), ("m", "o")]); xo, yo = m["o"]; ov = s.P(U, "OV"); s.W(ov, (xo, ov[1]), (xo, yo)); s.lane((xo, ov[1]), 1, "DCOV", [("w", 5.08), res("10k 1%", "GND")] + G)
+    _, m = R(U, "EN/UVLO", "DCEN", [("w", 7.62), loc("DCEN")]); bb.gnd_bottom(s, U, ["GND"])
+    # turn-on network: undervoltage, delay, and off while USB-C feeds VEXT or on a cell overvoltage trip
+    ye = 101.6; _, m = s.lane((269.24, ye), 1, "DCM", [res("63k4 1%", "DCEN"), ("w", 7.62), ("m", "r"), ("w", 12.7), ("m", "c"), ("w", 22.86), ("m", "q"), ("w", 45.72), ("m", "z"), ("w", 27.94), loc("DCEN")]); s.lane((269.24, ye), -1, "DCM", [("w", 5.08), loc("DCM")])
+    s.hang(m["r"], "DCEN", [res("10k 1%", "GND"), ("g", "GND")]); s.hang(m["c"], "DCEN", [cap("1u", "GND"), ("g", "GND")])
+    for k, net in (("q", "USB_CHG_EN"), ("z", "OV2_TRIP")):
+        xq, yq = m[k]; s.W((xq, yq), (xq, yq + 5.08)); s.C("NFET_V_GR", s.ref("Q"), "2N7002", xq, yq + 10.16, {"3": "DCEN", "2": "GND", "1": net}, FP["sot23"]); s.PW("GND", xq, yq + 15.24); s.lane((xq + 5.08, yq + 10.16), 1, net, [("w", 5.08), ("hl", net, "input")])
+    # detection and the controller's own supply, from whichever source is there
+    xa, yd = 426.72, 45.72
+    _, m = s.lane((xa, yd), 1, "DCJ", [("s", "D", s.ref("D"), "1N4148W", FP["sod123"], "DCD"), ("w", 5.08), ("m", "w"), ("w", 7.62), res("100k", "DC_DET"), ("w", 5.08), ("m", "r"), ("w", 12.7), ("m", "z"), ("w", 20.32), ("hl", "DC_DET", "output")]); s.lane((xa, yd), -1, "DCJ", [("w", 5.08), loc("DCJ")])
+    s.hang(m["r"], "DC_DET", [res("33k", "GND"), ("g", "GND")]); s.hang(m["z"], "DC_DET", [("s", "Z", s.ref("D"), "3V3", FP["sod123"], "GND"), ("g", "GND")])
+    xw, yw = m["w"]; s.W((xw, yw), (xw, yw + 27.94)); s.lane((xw, yw + 27.94), 1, "DCD", [("w", 7.62), res("100k", "CHG_DET"), ("w", 38.1), ("hl", "CHG_DET", "output")])
+    for i, src in enumerate(("VBAT", "DCJ", "USB_VBUS")):
+        yy = 91.44 + 10.16 * i; s.lane((xa, yy), -1, src, [("w", 5.08), loc(src) if src in LOCAL else ("hl", src, "input")])
+        s.lane((xa, yy), 1, src, [("s", "D", s.ref("D"), "1N4148W", FP["sod123"], "AON_SRC"), ("w", 12.7)])
+    xj = xa + 20.32; s.W((xj, 91.44), (xj, 101.6)); s.W((xj, 101.6), (xj, 111.76)); s.lane((xj, 101.6), 1, "AON_SRC", [("w", 17.78), ("hl", "AON_SRC", "output")])
+    # 2. VEXT to the load bus: shunt, back-to-back FETs, latching driver
+    PY = 187.96; _, m = s.lane((60.96, PY), 1, "VEXT", [("w", 7.62), res("2m 3W", "SSNS", "r2512"), ("w", 15.24), ("m", "l"), ("w", 15.24)]); s.HL("VEXT", "input", 60.96, PY, 180)
+    x1 = 60.96 + 7.62 + 7.62 + 30.48; s.W(m["l"], (m["l"][0], PY - 7.62)); s.HL("SSNS", "passive", m["l"][0], PY - 7.62, 90)
+    s.C("NFET_H_DS", s.ref("Q"), "BSC040N10NS5", x1 + 5.08, PY, {"3": "SSNS", "2": "SCOM", "1": "SG"}); down(x1 + 5.08, PY, "SG")
+    _, m = s.lane((x1 + 10.16, PY), 1, "SCOM", [("w", 15.24), ("m", "l"), ("w", 15.24)]); s.W(m["l"], (m["l"][0], PY - 7.62)); s.HL("SCOM", "passive", m["l"][0], PY - 7.62, 90); x2 = x1 + 40.64
+    s.C("NFET_H_SD", s.ref("Q"), "BSC040N10NS5", x2 + 5.08, PY, {"2": "SCOM", "3": "VBUS", "1": "SG"}); down(x2 + 5.08, PY, "SG")
+    _, m = s.lane((x2 + 10.16, PY), 1, "VBUS", [("w", 20.32), ("m", "t"), ("w", 17.78), ("m", "a"), ("w", 15.24), ("m", "b"), ("w", 12.7), ("m", "f"), ("w", 10.16), ("hl", "VBUS", "output")])
+    s.hang(m["t"], "VBUS", [("s", "DR", s.ref("D"), "SMDJ58A", FP["smc"], "GND"), ("g", "GND")])
+    for k in "ab": s.hang(m[k], "VBUS", [("s", "C", s.ref("C"), "47u 100V", FP["cp10l"], "GND"), ("g", "GND")])
+    s.PW("PWR_FLAG", *m["f"])
+    U = "U1902"; y = SY["TPS48111"]; y0 = 233.68
+    s.IC("TPS48111", U, "TPS48111L", 160.02, y0 + y.hh0, {"VS": "SVS", "CS+": "SCSP", "CS-": "SSNS", "ISCP": "SISC", "EN/UVLO": "SUV", "INP": "DCS_ON", "INP_G": "GND", "DIODE": "GND", "PU": "SPU", "PD": "SG", "BST": "SBST", "SRC": "SCOM", "G": "NC",
+         "FLT_I": "DCS_FLT", "FLT_T": "DCS_FLT", "TMR": "STMR", "IWRN": "SIW", "IMON": "GND", "GND": "GND"}, "BattHub:VSSOP-19_DGX")
+    _, m = L(U, "VS", "SVS", [("w", 20.32), ("m", "c"), ("w", 7.62), res("10R", "VEXT"), ("w", 5.08), ("hl", "VEXT", "input")]); s.hang(m["c"], "SVS", [cap("1u 100V", "GND", "c0805"), ("g", "GND")], up=True)
+    L(U, "CS+", "SCSP", [("w", 2.54), res("100R", "VEXT"), ("w", 5.08), ("hl", "VEXT", "input")]); L(U, "CS-", "SSNS", [("w", 5.08), loc("SSNS")]); L(U, "ISCP", "SISC", [("w", 2.54), res("3k4", "SSNS"), ("w", 5.08), loc("SSNS")])
+    _, m = L(U, "EN/UVLO", "SUV", [("w", 73.66), ("m", "r"), ("w", 5.08), res("63k4 1%", "VEXT"), ("w", 5.08), ("hl", "VEXT", "input")]); s.hang(m["r"], "SUV", [res("10k 1%", "GND"), ("g", "GND")])
+    _, m = L(U, "INP", "DCS_ON", [("w", 48.26), ("m", "r"), ("w", 7.62), ("hl", "DCS_ON", "input")]); s.hang(m["r"], "DCS_ON", [res("100k", "GND"), ("g", "GND")])
+    for nm in ("INP_G", "DIODE"): L(U, nm, "GND", G)
+    _, m = R(U, "PU", "SPU", [("w", 2.54), res("100k", "SG"), ("w", 7.62), ("m", "c"), ("w", 15.24), loc("SG")]); s.hang(m["c"], "SG", [res("1k", "SGC"), cap("18n 100V", "GND"), ("g", "GND")], up=True)
+    R(U, "PD", "SG", [("w", 5.08), loc("SG")]); R(U, "BST", "SBST", [("w", 2.54), cap("220n 25V", "SCOM"), ("w", 5.08), loc("SCOM")]); R(U, "SRC", "SCOM", [("w", 5.08), loc("SCOM")])
+    _, m = R(U, "FLT_I", "DCS_FLT", [("w", 5.08), ("m", "j"), ("w", 10.16), ("hl", "DCS_FLT", "output")]); s.W(s.P(U, "FLT_T"), (m["j"][0], s.P(U, "FLT_T")[1]), m["j"])
+    _, m = R(U, "TMR", "STMR", [("w", 22.86), ("m", "a"), ("w", 15.24), ("m", "b")]); s.hang(m["a"], "STMR", [cap("1u", "GND"), ("g", "GND")]); s.hang(m["b"], "STMR", [res("100k", "GND"), ("g", "GND")])
+    R(U, "IWRN", "SIW", [("w", 2.54), res("40k2", "GND")] + G); R(U, "IMON", "GND", G); bb.gnd_bottom(s, U, ["GND"])
+    # 3. Q1907: pack side to the load bus. Its body diode always lets the pack feed the loads.
+    x0 = 363.22; _, m = s.lane((x0, PY), 1, "VPK", [("w", 20.32), ("m", "l"), ("w", 20.32)]); s.HL("VPK", "input", x0, PY, 180); xq = x0 + 45.72
+    s.C("NFET_H_SD_TOLL", s.ref("Q"), "IPT015N10N5", xq, PY, toll({"2": "VPK", "3": "VBUS", "1": "Q3G"}), FPH); s.lane((xq + 5.08, PY), 1, "VBUS", [("w", 30.48), ("hl", "VBUS", "output")]); down(xq, PY, "Q3G")
+    U = "U1903"; s.IC("TPS48111", U, "TPS48111L", 469.9, y0 + y.hh0, {"VS": "QVS", "CS+": "QVS", "CS-": "QVS", "ISCP": "QVS", "EN/UVLO": "Q3_ON", "INP": "Q3_ON", "INP_G": "GND", "DIODE": "GND", "PU": "QPU", "PD": "Q3G", "BST": "QBST", "SRC": "VPK", "G": "NC",
+         "FLT_I": "NC", "FLT_T": "NC", "TMR": "GND", "IWRN": "GND", "IMON": "GND", "GND": "GND"}, "BattHub:VSSOP-19_DGX")
+    xv = s.P(U, "VS")[0] - 7.62; _, m = L(U, "VS", "QVS", [("w", 7.62), ("w", 7.62), ("m", "c"), ("w", 12.7), res("10R", "VPK"), ("w", 5.08), ("hl", "VPK", "input")]); s.hang(m["c"], "QVS", [cap("1u 100V", "GND", "c0805"), ("g", "GND")], up=True)
+    for nm in ("CS+", "CS-", "ISCP"): s.W(s.P(U, nm), (xv, s.P(U, nm)[1]))
+    ys = [s.P(U, nm)[1] for nm in ("VS", "CS+", "CS-", "ISCP")]
+    for p, q in zip(ys, ys[1:]): s.W((xv, p), (xv, q))
+    for nm in ("INP", "EN/UVLO"): L(U, nm, "Q3_ON", [("w", 15.24), loc("Q3_ON")])
+    for nm in ("INP_G", "DIODE"): L(U, nm, "GND", G)
+    for nm in ("TMR", "IWRN", "IMON"): R(U, nm, "GND", G)
+    R(U, "PU", "QPU", [("w", 2.54), res("10R", "Q3G"), ("w", 5.08), loc("Q3G")]); R(U, "PD", "Q3G", [("w", 5.08), loc("Q3G")]); R(U, "BST", "QBST", [("w", 2.54), cap("220n 25V", "VPK"), ("w", 12.7), ("hl", "VPK", "input")]); R(U, "SRC", "VPK", [("w", 27.94), ("hl", "VPK", "input")]); bb.gnd_bottom(s, U, ["GND"])
+    yi = 134.62; _, m = s.lane((431.8, yi), 1, "+3V3A", [("w", 5.08), res("100k", "Q3_ON"), ("w", 10.16), ("m", "q"), ("w", 40.64), loc("Q3_ON")]); s.W((431.8, yi), (431.8, yi - 5.08)); s.PW("+3V3A", 431.8, yi - 5.08)
+    xq, yq = m["q"]; s.W((xq, yq), (xq, yq + 5.08)); s.C("NFET_V_GR", s.ref("Q"), "2N7002", xq, yq + 10.16, {"3": "Q3_ON", "2": "GND", "1": "DCS_ON"}, FP["sot23"]); s.PW("GND", xq, yq + 15.24); s.lane((xq + 5.08, yq + 10.16), 1, "DCS_ON", [("w", 5.08), ("hl", "DCS_ON", "input")])
+    s.T("NOTES\n"
+        "1. J1901 takes a bench supply, power brick or 12 V car socket: 12 to 28 V, about 10 A. It works with a pack, with the master disconnect open, or with no pack at all.\n"
+        "2. U1901: a reversed lead does nothing, the input turns on above about 9 V (after about 10 ms), and off above about 29.8 V (28.5 to 31.1 V). A pack above that voltage is refused the same way; a smaller one just acts as the supply.\n"
+        "   Nothing on the board can feed back out of the jack. It is held off while the USB-C port feeds VEXT (USB_CHG_EN) and after a cell overvoltage trip (OV2_TRIP).\n"
+        "3. VEXT feeds the charger. DCS_ON also connects it to VBUS, the bus of all loads, and opens Q1907, so the supply can never push current into the pack around the charger.\n"
+        "4. Supply above the pack voltage: DCS_ON = 1. The supply carries the loads and the charger charges the pack at the same time. If the supply sags or is unplugged, the pack carries on\n"
+        "   through Q1907's body diode at once. Firmware then drops DCS_ON within a few ms (DC_DET, pack current above 1 A), because the diode gets hot: about 8 W at 10 A.\n"
+        "5. Supply below the pack voltage: DCS_ON = 0. The loads run from the pack while the charger refills it. Loads above the charging power then slowly drain the pack.\n"
+        "6. No pack, or master open: DCS_ON = 1, all loads run from the supply. The charger and pack FETs stay off. The loads get the supply's voltage: 12 to 16 V suits the 12 V motors.\n"
+        "   The same path works from a 28 V USB-C charger.\n"
+        "7. U1902: short circuit about 30 A, overload about 15 A for about 15 ms, then it latches off until DCS_ON is toggled. 100k and 18n ramp the bus at about 5 V/ms.\n"
+        "8. Motor braking: while DCS_ON = 1 the energy cannot go into the pack or the supply. It only lifts VBUS until the claw's lockout opens at 31.5 V. Set the RoboClaw's maximum\n"
+        "   battery voltage 2 V above the supply and slow the deceleration, or drive hard only from the pack.\n"
+        "9. If the controller resets, DCS_ON falls: the pack takes over. Without a pack the loads lose power until it has started again.\n"
+        "10. The three diodes at AON_SRC start the controller from the pack, this jack or a USB-C charger.\n"
+        "11. The supply's current limit is a saved setting (input limit of the BQ25756 for charging; default 3 A). When the supply sags, the BQ25756 lowers the charging current first.\n"
+        "12. CHECK: U1901 footprint and RTN pad left floating, DGATE/HGATE stability with these FETs, heat of Q1905/Q1906 during the ramp with loads on, TPS48111 with SRC = VS on U1903,\n"
+        "   the cell monitor's behaviour without a pack, 1N4148W leakage into the open jack, DCS_ON handover on the bench at 10 A.", 30.48, 350.52)
+    return s
+
+mkic("CONN8H", prefix="J", lp=7.62, left=[("1", "3V3"), ("2", "GND"), ("3", "TO_WIFI"), ("4", "FROM_WIFI"), ("5", "EN"), ("6", "BOOT"), ("7", "READY"), ("8", "GND2")])
+def wifi():                                                # header for a WiFi processor, and the second port expander
+    s = Sheet("wifi", "BattHub - WiFi processor header", base=2000, paper=("A3", 420, 297))
+    res = lambda val, net2, fp="r0603": ("s", "R", s.ref("R"), val, FP[fp], net2)
+    cap = lambda val, net2, fp="c0603": ("s", "C", s.ref("C"), val, FP[fp], net2)
+    G = [("w", 2.54), ("g", "GND")]
+    L = lambda ref, nm, net, items: s.lane(s.P(ref, nm), -1, net, items)
+    R = lambda ref, nm, net, items: s.lane(s.P(ref, nm), 1, net, items)
+    LOCAL.update(("WF_EN", "WF_EN_M", "WF_BOOT", "WF_RDY", "WF_3V3", "FLT_WF", "EN_WF"))
+    names = ["CHG_PG", "PD_INT", "DC_DET", "DCS_FLT", "FLT_WF", "WF_RDY", "DCS_ON", "EN_WF", "WF_EN", "WF_BOOT"] + ["NC"] * 6
+    pn = ["P0%d" % i for i in range(8)] + ["P1%d" % i for i in range(8)]; nets = dict(zip(pn, names)); nets.update({"SCL": "SCL2", "SDA": "SDA2", "INT": "NC", "A0": "+3V3P", "A1": "GND", "A2": "GND", "VCC": "+3V3P", "GND": "GND"})
+    y = SY["TCA9535"]; U = "U2001"; s.IC("TCA9535", U, "TCA9535PWR", 81.28, 60.96 + y.hh0, nets, "Package_SO:TSSOP-24_4.4x7.8mm_P0.65mm")
+    for p, n_ in zip(pn, names):
+        if n_ != "NC": s.lane(s.P(U, p), 1, n_, [("w", 5.08), loc(n_) if n_ in LOCAL else ("hl", n_, "output" if n_ == "DCS_ON" else "input")])
+    L(U, "SCL", "SCL2", [("w", 5.08), ("hl", "SCL2", "input")]); L(U, "SDA", "SDA2", [("w", 5.08), ("hl", "SDA2", "bidirectional")])
+    L(U, "A0", "+3V3P", [("w", 12.7), ("u", "+3V3P")])
+    for nm in ("A1", "A2"): L(U, nm, "GND", G)
+    xc, yc = s.P(U, "VCC"); s.W((xc, yc), (xc, yc - 5.08)); _, m = s.lane((xc, yc - 5.08), 1, "+3V3P", [("w", 12.7), ("m", "k"), ("w", 12.7), ("u", "+3V3P")]); s.hang(m["k"], "+3V3P", [cap("100n", "GND"), ("g", "GND")], up=True); bb.gnd_bottom(s, U, ["GND"])
+    for i, f in enumerate(("CHG_PG", "PD_INT", "DCS_FLT", "FLT_WF", "WF_RDY")):
+        x0 = 53.34 + 27.94 * i; s.lane((x0, 193.04), -1, f, [("w", 2.54), loc(f) if f in LOCAL else ("hl", f, "input")]); s.hang((x0, 193.04), f, [res("100k", "+3V3P"), ("u", "+3V3P")], up=True)
+    # 3.3 V for the module, with its own limit
+    y = SY["TPS2553F"]; U = "U2002"; s.IC("TPS2553F", U, "TPS2553-1", 246.38, 60.96 + y.hh0, {"IN": "V33S", "EN": "EN_WF", "ILIM": "WF_IL", "OUT": "WF_3V3", "FAULT": "FLT_WF", "GND": "GND"}, FP["sot236"])
+    _, m = L(U, "IN", "V33S", [("w", 12.7), ("m", "c"), ("w", 12.7), ("hl", "V33S", "input")]); s.hang(m["c"], "V33S", [cap("1u", "GND"), ("g", "GND")], up=True)
+    _, m = L(U, "EN", "EN_WF", [("w", 27.94), ("m", "r"), ("w", 7.62), loc("EN_WF")]); s.hang(m["r"], "EN_WF", [res("100k", "GND"), ("g", "GND")])
+    L(U, "ILIM", "WF_IL", [("w", 2.54), res("24k9", "GND")] + G); R(U, "FAULT", "FLT_WF", [("w", 5.08), loc("FLT_WF")]); bb.gnd_bottom(s, U, ["GND"])
+    _, m = R(U, "OUT", "WF_3V3", [("w", 10.16), ("m", "a"), ("w", 12.7), ("m", "b"), ("w", 17.78), loc("WF_3V3")]); s.hang(m["a"], "WF_3V3", [cap("47u 10V", "GND", "c1206"), ("g", "GND")], up=True); s.hang(m["b"], "WF_3V3", [cap("100n", "GND"), ("g", "GND")], up=True)
+    # header
+    y = SY["CONN8H"]; J = "J2001"; s.IC("CONN8H", J, "WIFI", 378.46, 121.92 + y.hh0, {"3V3": "WF_3V3", "GND": "GND", "TO_WIFI": "WFC_TX", "FROM_WIFI": "WFC_RX", "EN": "WF_EN_M", "BOOT": "WFC_BT", "READY": "WFC_RD", "GND2": "GND"}, "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical")
+    L(J, "3V3", "WF_3V3", [("w", 5.08), loc("WF_3V3")]); L(J, "GND", "GND", G); L(J, "GND2", "GND", G)
+    L(J, "TO_WIFI", "WFC_TX", [("w", 12.7), res("1k", "WF_TX"), ("w", 63.5), ("hl", "WF_TX", "input")])
+    _, m = L(J, "FROM_WIFI", "WFC_RX", [("w", 12.7), res("1k", "WF_RX"), ("w", 63.5), ("hl", "WF_RX", "output")])
+    _, m = L(J, "EN", "WF_EN_M", [("w", 12.7), res("1k", "WF_EN"), ("w", 63.5), loc("WF_EN")])
+    L(J, "BOOT", "WFC_BT", [("w", 12.7), res("1k", "WF_BOOT"), ("w", 63.5), loc("WF_BOOT")]); L(J, "READY", "WFC_RD", [("w", 12.7), res("1k", "WF_RDY"), ("w", 63.5), loc("WF_RDY")])
+    for i, (net, rail) in enumerate((("WF_RX", "+3V3P"), ("WF_EN", "WF_3V3"), ("WF_BOOT", "WF_3V3"))):
+        x0 = 254.0 + 35.56 * i; s.lane((x0, 213.36), -1, net, [("w", 2.54), loc(net) if net in LOCAL else ("hl", net, "output")]); xx, yy = s.hang((x0, 213.36), net, [res("10k" if i else "100k", rail)] + ([("u", rail)] if not i else [("w", 2.54)]), up=True)
+        if i: s.lane((xx, yy), 1, rail, [("w", 5.08), loc(rail)])
+    s.T("NOTES\n"
+        "1. J2001 is for any 3.3 V WiFi module or dev board with a serial port, such as an ESP32-S3 or ESP32-C3. Pins 5 and 6 (EN and BOOT) let the controller restart it and load new firmware.\n"
+        "2. The module has its own 3.3 V switch: about 1 A, off after about 7.5 ms of overload. It needs up to about 0.5 A in bursts. The 5 V supply has to be on for it (A5_EN). Do not power it over USB at the same time.\n"
+        "3. The board does everything without the module. The module can only ask: switches, protection and limits stay in the controller, and an open switch always wins.\n"
+        "4. WF_TX and WF_RX are LPUART2 on PC6 and PC7. CHG_PG and PD_INT moved from those pins to U2001 (I2C address 0x21, second bus). Six pins of U2001 are free: firmware sets them as outputs, low.\n"
+        "5. EN and BOOT: firmware only pulls them low or lets go. WF_TX stays low while the module is off.\n"
+        "6. Keep metal, copper and the pack wires away from the module's antenna: place J2001 at a board edge.\n"
+        "7. CHECK: load on the 3.3 V supply with both spare outputs in use (2 A in total), pin order against the module that gets used.", 30.48, 231.14)
+    return s
+
 def root_sheet(subs, left, right, what):
-    s = Sheet("root", "BattHub %s - top level" % what, base=900, paper=("A2", 594, 420))
+    s = Sheet("root", "BattHub %s - top level" % what, base=900, paper=("A1", 841, 594) if what == "main" else ("A2", 594, 420)); xr = 411.48 if what == "main" else 350.52
     names = {"pack_monitor": "Pack input and cell monitor", "balance_relays": "Balance lead relays", "protector": "Second-level protector", "charger": "Balance charger", "usb_in": "Charge port",
              "output1": "USB-C output 1", "output2": "USB-C output 2", "motor_supply": "Adjustable motor supply", "motor": "Motor output and brake", "robot_power": "5 V supply, fan and lidar", "bone_supply": "Bone 12 V supply", "controller": "Controller", "switched_outputs": "Switched outputs and screen", "rail_cutoff": "5 V and 3.3 V cutoff",
-             "switch_cut": "Hardware switch cutoffs", "claw": "Claw pass-through", "expansion": "Expansion connection", "main_link": "Expansion link and controller"}
+             "ext_supply": "Bench supply and switchover", "wifi": "WiFi processor header", "switch_cut": "Hardware switch cutoffs", "claw": "Claw pass-through", "expansion": "Expansion connection", "main_link": "Expansion link and controller"}
     nets, sheets, page = {}, [], 2
-    for side, x, lst in (("L", 25.4, left), ("R", 350.52, right)):
+    for side, x, lst in (("L", 25.4, left), ("R", xr, right)):
         yy, w = 22.86, 50.8
         for nm in lst:
             pins, ulab = [], []
@@ -1371,13 +1522,13 @@ def root_sheet(subs, left, right, what):
         s.W((xt, min(p[1] for p in pts)), (xt, max(p[1] for p in pts)))
         for p in pts: s.W(p, (xt, p[1]))
         xt += 2.54
-    assert xt < 345, xt
-    s.T("Draft. Each vertical line is one net between sheets. GND, VSS, +5V, +3V3A and +3V3P are power symbols and are not drawn here.", 419.1, 30.48)
+    assert xt < xr - 5.5, xt
+    s.T("Draft. Each vertical line is one net between sheets. GND, VSS, +5V, +3V3A and +3V3P are power symbols and are not drawn here.", xr + 68.58, 30.48)
     return s, sheets
 
 def main():
-    build("BattHub-main", "main", (pack_monitor, balance_relays, protector, charger, usb_in, lambda: output(1), lambda: output(2), robot_power, bone_supply, claw, expansion, controller, switch_cut, switched_outputs, rail_cutoff),
-          ["pack_monitor", "balance_relays", "protector", "charger", "usb_in", "output1", "output2", "robot_power", "bone_supply", "expansion"], ["controller", "switch_cut", "switched_outputs", "rail_cutoff", "claw"])
+    build("BattHub-main", "main", (pack_monitor, balance_relays, protector, charger, usb_in, ext_supply, lambda: output(1), lambda: output(2), robot_power, bone_supply, claw, expansion, controller, switch_cut, switched_outputs, rail_cutoff, wifi),
+          ["pack_monitor", "balance_relays", "protector", "charger", "usb_in", "ext_supply", "output1", "output2", "robot_power", "bone_supply", "expansion"], ["controller", "switch_cut", "switched_outputs", "rail_cutoff", "wifi", "claw"])
     build("BattHub-motor", "motor", (main_link, motor_supply, motor), ["main_link", "motor_supply"], ["motor"])
 
 def build(project, what, makers, left, right):
