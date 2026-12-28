@@ -5,9 +5,12 @@ One board between a 3S to 13S LiPo pack and the supplies that run from it. It ba
 
 This is a schematic draft. There is no board layout or firmware, and nothing has been built, simulated or tested.
 
+![BattHub block diagram](docs/block-diagram.png)
+
 | Path | What it is |
 | --- | --- |
 | `docs/requirements.md` | Requirements, limits and open checks |
+| `docs/block-diagram.svg` | The block diagram above, as an editable drawing |
 | `hw/BattHub-draft.pdf` | All schematic pages, main board first |
 | `hw/main/` | KiCad project of the main board |
 | `hw/motor/` | KiCad project of the first add-on, an adjustable motor supply |
