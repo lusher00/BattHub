@@ -392,10 +392,6 @@ FP.update(r1206="Resistor_SMD:R_1206_3216Metric", lqfp64="Package_QFP:LQFP-64_10
 
 # --------------------------------------------------------------------------- robot power: motor feed, 5 V, fan, lidar, Bone
 mkic("TPS2553F", left=[("1", "IN"), ("3", "EN"), ("5", "ILIM")], right=[("6", "OUT"), None, ("4", "FAULT")], bottom=[("2", "GND")])
-# TPS55340, RTE 16-pin WQFN. Pin numbers from the datasheet pin table (SLVSBD4).
-mkic("TPS55340", left=[("2", "VIN"), ("3", "EN"), ("5", "SYNC"), ("9", "FREQ"), ("4", "SS")], right=[(["1", "15", "16"], "SW"), None, ("8", "FB"), None, ("7", "COMP")],
-     bottom=[(["6", "17"], "AGND"), (["11", "12", "13"], "PGND"), (["10", "14"], "NCG")])
-
 # TPS48111-Q1, DGX 19-pin VSSOP (no pin 16). Pin numbers from the datasheet pin table (SLUSEE5).
 mkic("TPS48111", left=[("20", "VS"), ("18", "CS+"), ("17", "CS-"), ("19", "ISCP"), ("1", "EN/UVLO"), ("3", "INP"), ("2", "INP_G"), ("10", "DIODE")],
      right=[("15", "PU"), ("14", "PD"), ("12", "BST"), ("13", "SRC"), ("11", "G"), ("5", "FLT_I"), ("4", "FLT_T"), ("9", "TMR"), ("8", "IWRN"), ("7", "IMON")], bottom=[("6", "GND")])
@@ -574,8 +570,79 @@ def motor_supply():
         "   accuracy of +3V3A (it sets the brake reference), ripple current of the output capacitors.", 30.48, 304.8)
     return s
 
+# TPS26600, PWP 16-pin HTSSOP. Pin numbers from the datasheet pin table (SLVSDG2G). RTN and the pad are the chip's own ground: never tie them to GND.
+mkic("TPS26600", lp=7.62, left=[(["1", "2"], "IN"), ("3", "UVLO"), ("5", "OVP"), ("6", "MODE"), ("7", "SHDN"), ("4", "NC4", "nc"), ("13", "NC13", "nc")],
+     right=[(["15", "16"], "OUT"), None, ("10", "IMON"), ("11", "ILIM"), ("12", "DVDT"), ("14", "FLT")], bottom=[("9", "GND"), (["8", "17"], "RTN")], minhw=12.7)
+def bone_supply():
+    s = Sheet("bone_supply", "BattHub - Bone supply, 12 V from the battery bus", base=1600, paper=("A2", 594, 420))
+    res = lambda val, net2, fp="r0603": ("s", "R", s.ref("R"), val, FP[fp], net2)
+    cap = lambda val, net2, fp="c0603": ("s", "C", s.ref("C"), val, FP[fp], net2)
+    G = [("w", 2.54), ("g", "GND")]
+    PY, yt, U = 45.72, 91.44, "U1601"; y = SY["LM51770"]
+    nn = {"VIN": "VBUS", "CSA": "SW1", "CSB": "SWL", "HO1": "HO1", "HB1": "HB1", "SW1": "SW1", "LO1": "LO1", "LO2": "LO2", "SW2": "SW2", "HB2": "HB2", "HO2": "HO2", "VOUT": "B12",
+          "EN/UVLO": "BONE_EN", "DTRK": "BVCC", "MODE": "GND", "nFLT": "NC", "VCC": "BVCC", "SYNC": "BVCC", "IMONOUT": "BVCC", "FB": "BFB", "BIAS": "BONE_12V", "ISNSP": "GND", "ISNSN": "GND",
+          "RT": "RT", "SLOPE": "SLOPE", "CFG": "CFG", "SS": "SS", "COMP": "COMP", "AGND": "GND", "PGND": "GND", "PAD": "GND"}
+    s.IC("LM51770", U, "LM51770", 187.96, yt + 2.54 + y.ht, nn, "Package_SO:HTSSOP-38-1EP_4.4x9.7mm_P0.5mm_EP3.3x4.7mm")
+    c0 = len(s.comps)
+    pl, pr = stage_ns(s, U, dict(VIN="VIN", CSA="CSA", CSB="CSB", HO1="HO1", HB1="HB1", SW1="SW1", LO1="LO1", LO2="LO2", SW2="SW2", HB2="HB2", HO2="HO2", ISP="VOUT"),
+                      yt, PY, dict(rcs="10m 1W", rout="", fet="BSC0805LS", l="10u 6A", cin=["4u7 100V"] * 3, cmid=["4u7 100V"] * 2, cout=["4u7 100V"] * 3, ind_sense=True))
+    for c in s.comps[c0:]:
+        c["nets"] = {k: dict(PIN="VBUS", POUT="B12", PMID="B12").get(v, v) for k, v in c["nets"].items()}
+        if c["value"] == "10m 1W": c["fp"] = FP["r1206"]
+        if c["value"] == "10u 6A": c["fp"] = "Inductor_SMD:L_Bourns_SRP7028A_7.3x6.6mm"
+    s.lane(pl, -1, "VBUS", [("w", 7.62), ("hl", "VBUS", "input")]); s.lane(pr, 1, "B12", [("w", 15.24), loc("B12")])
+    L = lambda nm, net, items: s.lane(s.P(U, nm), -1, net, items)
+    Rr = lambda nm, net, items: s.lane(s.P(U, nm), 1, net, items)
+    _, m = L("EN/UVLO", "BONE_EN", [("w", 45.72), ("m", "r"), ("w", 10.16), ("hl", "BONE_EN", "input")]); s.hang(m["r"], "BONE_EN", [res("100k", "GND"), ("g", "GND")])
+    L("DTRK", "BVCC", [("w", 5.08), loc("BVCC")]); L("MODE", "GND", G)
+    _, m = Rr("VCC", "BVCC", [("w", 5.08), ("m", "a"), ("w", 2.54), cap("22u", "GND", "c0805")] + G); xa, ya = m["a"]
+    for nm in ("SYNC", "IMONOUT"): s.W(s.P(U, nm), (xa, s.P(U, nm)[1]))
+    s.W((xa, ya), (xa, s.P(U, "SYNC")[1]), (xa, s.P(U, "IMONOUT")[1])); s.lane((xa, s.P(U, "IMONOUT")[1]), 1, "BVCC", [("w", 7.62), loc("BVCC")])
+    Rr("BIAS", "BONE_12V", [("w", 5.08), loc("BONE_12V")])
+    for nm in ("ISNSP", "ISNSN"): Rr(nm, "GND", G)
+    for nm, net, v in (("RT", "RT", "75k"), ("SLOPE", "SLOPE", "49k9"), ("CFG", "CFG", "1k15")): Rr(nm, net, [("w", 2.54), res(v, "GND")] + G)
+    Rr("SS", "SS", [("w", 2.54), cap("100n", "GND")] + G)
+    _, m = Rr("COMP", "COMP", [("w", 2.54), ("m", "c"), ("w", 2.54), res("2k49", "CMP1"), cap("68n", "GND")] + G)
+    xc, yc = m["c"]; s.W((xc, yc), (xc, yc + 10.16)); s.lane((xc, yc + 10.16), 1, "COMP", [("w", 5.08), cap("1n", "GND")] + G)
+    _, m = Rr("FB", "BFB", [("w", 33.02), ("m", "r"), ("w", 12.7), res("110k", "B12"), ("w", 7.62), loc("B12")])
+    s.hang(m["r"], "BFB", [res("10k", "GND"), ("g", "GND")]); bb.gnd_bottom(s, U, ["AGND", "PGND", "PAD"])
+    # 60 V electronic fuse: short-circuit limit, and overvoltage cutoff if the converter fails
+    U2 = "U1602"; y = SY["TPS26600"]; y0 = 220.98
+    s.IC("TPS26600", U2, "TPS26600", 421.64, y0 + y.hh0, {"IN": "B12", "UVLO": "BF_UV", "OVP": "BF_OV", "MODE": "BF_RTN", "SHDN": "NC", "OUT": "BONE_12V", "IMON": "NC", "ILIM": "BF_IL", "DVDT": "BF_DV", "FLT": "OUT_FLT_N", "GND": "GND", "RTN": "BF_RTN"},
+         "Package_SO:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm")
+    rtn = lambda: [("w", 2.54), loc("BF_RTN")]
+    xi, yi = s.P(U2, "IN"); xn = xi - 38.1; yo = s.P(U2, "UVLO")[1]; yv = s.P(U2, "OVP")[1]
+    s.lane((xi, yi), -1, "B12", [("w", 53.34), loc("B12")])
+    s.hang((xn, yi), "B12", [res("102k", "BF_UV")]); s.W((xi, yo), (xn, yo)); s.hang((xn, yo), "BF_UV", [res("3k4", "BF_OV")]); s.W((xi, yv), (xn, yv))
+    xr, yr = s.hang((xn, yv), "BF_OV", [res("10k", "BF_RTN"), ("w", 2.54)]); s.lane((xr, yr), 1, "BF_RTN", rtn())
+    s.lane(s.P(U2, "MODE"), -1, "BF_RTN", rtn())
+    s.lane(s.P(U2, "ILIM"), 1, "BF_IL", [("w", 2.54), res("8k06", "BF_RTN")] + rtn()); s.lane(s.P(U2, "DVDT"), 1, "BF_DV", [("w", 17.78), cap("100n", "BF_RTN")] + rtn())
+    s.lane(s.P(U2, "FLT"), 1, "OUT_FLT_N", [("w", 5.08), ("hl", "OUT_FLT_N", "output")])
+    for nm in ("SHDN", "IMON"): s.NC(*s.P(U2, nm))
+    bb.gnd_bottom(s, U2, ["GND"])
+    xg, yg = s.P(U2, "RTN"); s.W((xg, yg), (xg, yg + 5.08)); s.lane((xg, yg + 5.08), 1, "BF_RTN", rtn())
+    (xo, yo2), m = s.lane(s.P(U2, "OUT"), 1, "BONE_12V", [("w", 12.7), ("m", "l"), ("w", 12.7), ("m", "c"), ("w", 17.78), ("m", "t"), ("w", 22.86)])
+    s.hang(m["c"], "BONE_12V", [cap("22u 25V", "GND", "c1210"), ("g", "GND")], up=True); s.hang(m["t"], "BONE_12V", [("s", "DR", s.ref("D"), "SMF15A", "Diode_SMD:D_SOD-123F", "GND"), ("g", "GND")], up=True)
+    xl, yl = s.hang(m["l"], "BONE_12V", [("w", 25.4)], up=True); s.lane((xl, yl), 1, "BONE_12V", [("w", 5.08), loc("BONE_12V")])
+    s.C("CONN2", s.ref("J"), "BONE 12V", xo + 5.08, yo2, {"1": "BONE_12V", "2": "GND"}, FP["xh2"]); s.W((xo, yo2 + 2.54), (xo - 2.54, yo2 + 2.54), (xo - 2.54, yo2 + 5.08)); s.PW("GND", xo - 2.54, yo2 + 5.08)
+    s.T("NOTES\n"
+        "1. U1601: four-switch buck-boost, the same chip as on the motor add-on. 6 to 54.6 V in, 12.0 V out, 1 A assumed for the Bone, 1.5 A limit, about 400 kHz.\n"
+        "   It runs straight from the battery bus, so a fault on the 5 V supply does not touch the Bone, and it holds 12 V while a 3S pack dips to about 6 V.\n"
+        "2. MODE low = power-save mode. BIAS takes the gate-drive power from the 12 V output once it is up, which saves about 0.4 W on a 13S pack.\n"
+        "   It is wired behind U1602, so a failed converter cannot put pack voltage on that pin.\n"
+        "3. If Q1601 fails short, pack voltage gets through to B12. U1602 is rated for 60 V and disconnects the Bone above 13.7 V, without the controller.\n"
+        "   The capacitors before U1602 are 100 V parts for the same reason. On a 3S pack that fault leaves the Bone powered at pack voltage, which it accepts.\n"
+        "4. U1602: connects above 10.3 V, current limit 12 / 8k06 = 1.5 A. A hard short is cut off in about 0.3 us. In a lasting overload it cuts off when hot and\n"
+        "   retries about every 0.5 s, until the controller turns BONE_EN off. RTN and the pad under U1602 are its own ground: never connect them to GND.\n"
+        "   Firmware should ignore OUT_FLT_N for a few ms after BONE_EN goes high: it can pulse low while B12 rises.\n"
+        "5. R1601 (10m) limits the inductor's peak current to 4.3 to 5.8 A, below the 6 A saturation of L1601. Worst case needed: about 3.7 A at 6 V in and 1.5 A out.\n"
+        "6. The Bone takes 9 to 18 V on its DC jack. Its real current is not known yet; 1 A is an assumption, with no servos or motors on it.\n"
+        "7. CHECK: loop compensation and SLOPE by simulation from 6 to 54.6 V, BIAS switch-over at start and during an output short, CFG table,\n"
+        "   IMON and SHDN of U1602 left open, footprint of U1602.", 30.48, 304.8)
+    return s
+
 def robot_power():
-    s = Sheet("robot_power", "BattHub - 5 V supply, fan, lidar and Bone supply", base=1000, paper=("A2", 594, 420))
+    s = Sheet("robot_power", "BattHub - 5 V supply, fan and lidar", base=1000, paper=("A2", 594, 420))
     L = lambda ref, nm, net, items: s.lane(s.P(ref, nm), -1, net, items)
     R = lambda ref, nm, net, items: s.lane(s.P(ref, nm), 1, net, items)
     res = lambda val, net2, fp="r0603": ("s", "R", s.ref("R"), val, FP[fp], net2)
@@ -617,49 +684,13 @@ def robot_power():
         (xo, yo), m = R(u, "OUT", out, [("w", 10.16), ("m", "c"), ("w", 20.32)]); s.hang(m["c"], out, [cap("22u", "GND", "c0805"), ("g", "GND")], up=True)
         s.C("CONN2", s.ref("J"), title, xo + 5.08, yo, {"1": out, "2": "GND"}, FP["xh2"]); s.W((xo, yo + 2.54), (xo - 2.54, yo + 2.54), (xo - 2.54, yo + 5.08)); s.PW("GND", xo - 2.54, yo + 5.08)
         R(u, "FAULT", "OUT_FLT_N", [("w", 5.08), ("hl", "OUT_FLT_N", "output")]); bb.gnd_bottom(s, u, ["GND"])
-    # 5 V to 12 V boost for the Bone
-    U4 = "U1004"; y = SY["TPS55340"]; y0 = 243.84
-    s.IC("TPS55340", U4, "TPS55340", 160.02, y0 + y.hh0, {"VIN": "+5V", "EN": "BONE_EN", "SYNC": "GND", "FREQ": "BFQ", "SS": "BSS", "SW": "BSW", "FB": "BFB", "COMP": "BCMP", "AGND": "GND", "PGND": "GND", "NCG": "GND"},
-         "Package_DFN_QFN:Texas_RTE0016D_WQFN-16-1EP_3x3mm_P0.5mm_EP0.8x0.8mm_ThermalVias")
-    _, m = L(U4, "VIN", "+5V", [("w", 7.62), ("m", "v"), ("w", 12.7), ("m", "c"), ("w", 12.7), ("m", "d"), ("w", 10.16), ("u", "+5V")])
-    s.hang(m["c"], "+5V", [cap("100n", "GND"), ("g", "GND")], up=True); s.hang(m["d"], "+5V", [cap("22u 25V", "GND", "c1210"), ("g", "GND")], up=True)
-    yT = y0 - 20.32; xv = m["v"][0]; xw = s.P(U4, "SW")[0] + 7.62
-    s.W(m["v"], (xv, yT)); mid = (xw - xv - 10.16) / 2
-    _, m = s.lane((xv, yT), 1, "+5V", [("w", mid), ("s", "L", s.ref("L"), "4u7 8A", "Inductor_SMD:L_Coilcraft_XAL7070-XXX", "BSW"), ("w", mid), ("m", "s"), ("w", 7.62), ("s", "D", s.ref("D"), "B340A", FP["sma"], "BST12"),
-                                    ("w", 17.78), ("m", "f"), ("w", 15.24), ("m", "c0"), ("w", 15.24), ("m", "c1"), ("w", 15.24), ("m", "c2"), ("w", 15.24), loc("BST12")])
-    s.W(m["s"], (xw, y0), s.P(U4, "SW"))
-    for i in range(3): s.hang(m["c%d" % i], "BST12", [cap("10u 25V", "GND", "c1210"), ("g", "GND")])
-    xf, yf = m["f"]; yfb = s.P(U4, "FB")[1]
-    s.hang((xf, yf), "BST12", [("w", yfb - yf - 10.16), res("87k6", "BFB"), ("w", 2.54)]); s.W(s.P(U4, "FB"), (xf, yfb)); s.hang((xf, yfb), "BFB", [res("10k", "GND"), ("g", "GND")])
-    _, m = L(U4, "EN", "BONE_EN", [("w", 45.72), ("m", "r"), ("w", 10.16), ("hl", "BONE_EN", "input")]); s.hang(m["r"], "BONE_EN", [res("100k", "GND"), ("g", "GND")])
-    L(U4, "SYNC", "GND", G); L(U4, "FREQ", "BFQ", [("w", 2.54), res("78k7", "GND")] + G); L(U4, "SS", "BSS", [("w", 2.54), cap("47n", "GND")] + G)
-    R(U4, "COMP", "BCMP", [("w", 2.54), res("2k55", "BCMR"), ("w", 2.54), cap("100n", "GND")] + G)
-    bb.gnd_bottom(s, U4, ["AGND", "PGND", "NCG"])
-    U5 = "U1005"; y = SY["TPS25947"]
-    s.IC("TPS25947", U5, "TPS259470A", 426.72, y0 + y.hh0, {"IN": "BST12", "EN/UVLO": "BF_EN", "OVLO": "BF_OV", "ITIMER": "BF_IT", "DVDT": "BF_DV", "OUT": "BONE_12V", "ILM": "BF_IL", "FLT": "OUT_FLT_N", "GND": "GND"})
-    xi, yi = s.P(U5, "IN"); xn = xi - 38.1; ye = s.P(U5, "EN/UVLO")[1]; yo = s.P(U5, "OVLO")[1]
-    s.lane((xi, yi), -1, "BST12", [("w", 53.34), loc("BST12")])
-    s.hang((xn, yi), "BST12", [("w", (ye - yi - 7.62) / 2), res("102k", "BF_EN"), ("w", (ye - yi - 7.62) / 2)], side="L"); s.W((xi, ye), (xn, ye))
-    s.hang((xn, ye), "BF_EN", [res("3k4", "BF_OV")]); s.W((xi, yo), (xn, yo)); s.hang((xn, yo), "BF_OV", [res("10k", "GND"), ("g", "GND")])
-    L(U5, "ITIMER", "BF_IT", [("w", 2.54), cap("2n2", "GND")] + G); L(U5, "DVDT", "BF_DV", [("w", 15.24), cap("3n3", "GND")] + G)
-    (xo, yo2), m = R(U5, "OUT", "BONE_12V", [("w", 15.24), ("m", "c"), ("w", 17.78), ("m", "t"), ("w", 22.86)])
-    s.hang(m["c"], "BONE_12V", [cap("22u 25V", "GND", "c1210"), ("g", "GND")], up=True); s.hang(m["t"], "BONE_12V", [("s", "DR", s.ref("D"), "SMF15A", "Diode_SMD:D_SOD-123F", "GND"), ("g", "GND")], up=True)
-    s.C("CONN2", s.ref("J"), "BONE 12V", xo + 5.08, yo2, {"1": "BONE_12V", "2": "GND"}, FP["xh2"]); s.W((xo, yo2 + 2.54), (xo - 2.54, yo2 + 2.54), (xo - 2.54, yo2 + 5.08)); s.PW("GND", xo - 2.54, yo2 + 5.08)
-    R(U5, "ILM", "BF_IL", [("w", 2.54), res("2k21", "GND")] + G); R(U5, "FLT", "OUT_FLT_N", [("w", 5.08), ("hl", "OUT_FLT_N", "output")])
-    bb.gnd_bottom(s, U5, ["GND"])
     s.T("NOTES\n"
-        "1. U1001: LM70880 buck, 5 V at up to 8 A from the protected bus. Worst case 7.7 A: four 5 V outputs at 1.04 A, the screen at 0.8 A and the Bone at 1 A (2.7 A here).\n"
+        "1. U1001: LM70880 buck, 5 V at up to 8 A from the protected bus. Worst case 5 A: four 5 V outputs at 1.04 A and the screen at 0.8 A.\n"
         "   Same circuit and pin numbers as the USB-C outputs, with a fixed feedback divider (4.98 V).\n"
         "   It replaces the 5 V that used to come back from the Raspberry Pi. It is off until A5_EN is high. V5RAW reaches +5V through the cutoff on the rail_cutoff sheet.\n"
         "2. U1002, U1003: current-limited switches for the fan and the lidar, about 1.0 A each. They hold that current into a short, and the controller then turns the output off.\n"
-        "3. U1004: TPS55340 boost, 5 V to 12 V at about 1 A, 600 kHz. It runs from +5V, so the Bone's supply stays up while the pack dips to about 6 V.\n"
-        "4. A boost converter that is off still passes its input through L1002 and D1001. U1005 blocks that: it connects the Bone only above 10.3 V,\n"
-        "   and cuts off above 13.9 V. Its current limit is 3334 / 2k21 = 1.5 A. A hard short is\n"
-        "   cut off in about 0.5 us, and it retries every 110 ms until the controller turns BONE_EN off.\n"
-        "5. OUT_FLT_N is shared with the USB-C outputs. The controller tells the sources apart by switching them one at a time.\n"
-        "6. The Bone takes 9 to 18 V on its DC jack. Its real current is not known yet; 1 A is an assumption, with no servos or motors on it.\n"
-        "7. CHECK: loop compensation of both converters (values are from TI's examples for other voltages), L1002 ripple and saturation, fan and lidar current,\n"
-        "   footprints of U1001 and U1005.", 30.48, 345.44)
+        "3. OUT_FLT_N is shared with the other outputs. The controller tells the sources apart by switching them one at a time.\n"
+        "4. CHECK: loop compensation (values are from TI's example for another voltage), fan and lidar current, footprint of U1001.", 30.48, 223.52)
     return s
 
 def output(k):
@@ -1214,7 +1245,7 @@ def main_link():                                           # add-on side: link, 
 def root_sheet(subs, left, right, what):
     s = Sheet("root", "BattHub %s - top level" % what, base=900, paper=("A2", 594, 420))
     names = {"pack_monitor": "Pack input and cell monitor", "protector": "Second-level protector", "charger": "Balance charger", "usb_in": "Charge port",
-             "output1": "USB-C output 1", "output2": "USB-C output 2", "motor_supply": "Adjustable motor supply", "motor": "Motor output and brake", "robot_power": "Robot 5 V and Bone supply", "controller": "Controller", "switched_outputs": "Switched outputs and screen", "rail_cutoff": "5 V and 3.3 V cutoff",
+             "output1": "USB-C output 1", "output2": "USB-C output 2", "motor_supply": "Adjustable motor supply", "motor": "Motor output and brake", "robot_power": "5 V supply, fan and lidar", "bone_supply": "Bone 12 V supply", "controller": "Controller", "switched_outputs": "Switched outputs and screen", "rail_cutoff": "5 V and 3.3 V cutoff",
              "claw": "Claw pass-through", "expansion": "Expansion connection", "main_link": "Expansion link and controller"}
     nets, sheets, page = {}, [], 2
     for side, x, lst in (("L", 25.4, left), ("R", 289.56, right)):
@@ -1242,8 +1273,8 @@ def root_sheet(subs, left, right, what):
     return s, sheets
 
 def main():
-    build("BattHub-main", "main", (pack_monitor, protector, charger, usb_in, lambda: output(1), lambda: output(2), robot_power, claw, expansion, controller, switched_outputs, rail_cutoff),
-          ["pack_monitor", "protector", "charger", "usb_in", "output1", "output2", "robot_power"], ["controller", "switched_outputs", "rail_cutoff", "claw", "expansion"])
+    build("BattHub-main", "main", (pack_monitor, protector, charger, usb_in, lambda: output(1), lambda: output(2), robot_power, bone_supply, claw, expansion, controller, switched_outputs, rail_cutoff),
+          ["pack_monitor", "protector", "charger", "usb_in", "output1", "output2", "robot_power", "bone_supply"], ["controller", "switched_outputs", "rail_cutoff", "claw", "expansion"])
     build("BattHub-motor", "motor", (main_link, motor_supply, motor), ["main_link", "motor_supply"], ["motor"])
 
 def build(project, what, makers, left, right):

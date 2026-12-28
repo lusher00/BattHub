@@ -12,7 +12,7 @@ BattHub would replace the fuse, main switch, both USB-C modules and the 5 V feed
 | --- | --- | --- |
 | Fuse and main switch | Electronic cutoff, a plug-in backup fuse, and a main switch input that carries only a signal | Pack path sized for about 23 A continuous and 38 A peak, up from 7 A. The worst case is a nearly empty 3S pack |
 | Switch to the claw | Switched battery pass-through, 15 A, with a lockout above 31.5 V | New protected switch. Regulated motor power is an add-on board |
-| Switch to the bone | Its own regulated 12 V, about 1 A, switched | New small boost converter, fed from the 5 V supply |
+| Switch to the bone | Its own regulated 12 V, about 1 A, switched | Its own step-up/step-down converter, straight from the battery |
 | Switch to the Pi’s USB-C module | Output 1 | None |
 | Switch to the router’s USB-C module | Output 2 | None |
 | 5 V rail fed from the Pi | 5 V, 8 A converter on the board | New |
@@ -20,7 +20,7 @@ BattHub would replace the fuse, main switch, both USB-C modules and the 5 V feed
 
 All seven switches become small signal inputs. The four spare outputs and the add-on power add five more, so twelve switches share one 13-pin connector. The existing switches can stay but no longer carry load current. The controller goes from 48 to 64 pins and gets a 16-line port expander.
 
-**Size:** about 120 x 95 mm for the main board. The optional motor add-on is about 95 x 55 mm, plus its brake resistor. See Size and heat. BusBar is 184 cm². Areas are estimates.
+**Size:** about 120 x 98 mm for the main board. The optional motor add-on is about 95 x 55 mm, plus its brake resistor. See Size and heat. BusBar is 184 cm². Areas are estimates.
 
 ### Claw: switched battery pass-through
 
@@ -115,7 +115,7 @@ The supply only passes current one way, so braking energy never reaches the pack
 
 ### Separate supply for the Bone
 
-The Bone takes 9 to 18 V. Its supply runs from the 5 V converter, which keeps working with the pack down to about 6 V. The balance-bot log shows a 3S pack dipping from 10.5 to 7.6 V under motor load, which a step-down supply alone would pass on to the Bone. BattHub’s own low-voltage cutoff needs a delay longer than those dips.
+The Bone takes 9 to 18 V. It gets its own converter straight from the battery, which steps up or down and holds 12 V with the pack down to about 6 V. A fault on the 5 V supply does not reach it. The balance-bot log shows a 3S pack dipping from 10.5 to 7.6 V under motor load, which a step-down supply alone would pass on to the Bone. BattHub’s own low-voltage cutoff needs a delay longer than those dips.
 
 ### Switched 5 V and 3.3 V outputs
 
@@ -129,9 +129,20 @@ The request includes some switched 5 V and 3.3 V circuits for sensors or dev boa
 
 - **Connectors:** both types are keyed. They differ so that a 3.3 V lead cannot go into a 5 V output. Voltage and polarity get printed beside each one.
 - **Switches:** every output has its own switch input, except the screen, which follows the master switch.
-- **5 V supply:** now 8 A instead of 4 A. The worst case adds up to 7.7 A, including 2.7 A for the Bone’s 12 V at 1 A.
+- **5 V supply:** now 8 A instead of 4 A. The worst case adds up to 5 A, because the Bone no longer draws from it.
 - **3.3 V supply:** its own 2 A converter, separate from the controller’s 3.3 V, so a fault out there cannot take the controller down.
 - **On a 3S or 4S pack:** everything at full load at once would pass the 23 A the pack path is sized for. Firmware lowers the motor power first.
+
+### Switches and digital control
+
+Asked: whether a physical switch per circuit or digital control is smarter, and that everything has to work without a screen or a network. Proposed: both. The controller turns every output on and off, and a switch is only a signal to it, so any number of the twelve can be fitted.
+
+- **Without a screen or network:** each output has a saved setting: on with the main switch, off, or follow its switch. The board starts from those settings.
+- **Digital control:** a computer or a screen on the data link can also turn outputs on and off. Nothing depends on it.
+- **Off always wins:** if an output is set to follow a switch, no software can turn it on while that switch is off.
+- **Suggested switches:** main and claw. The rest can be digital.
+- **Changing the settings:** from a laptop on the charge port, or over the data link.
+- **The screen:** a separate, general-purpose device. BattHub only gives it 5 V and an optional data link.
 
 ### Screen
 
@@ -162,7 +173,7 @@ The rule: a short must not blow up the board. Every output now has its own cutof
 | 5 V or 3.3 V converter fails shorted | Hardware cutoff above 5.8 V or 3.7 V. The loads see a peak of about 6.5 V or 4.4 V | 2 to 3 µs, calculated | The whole board normally turns off; needs repair |
 | Claw, add-on power or motor add-on output, dead short | TPS48111 opens the FET at about 60 A | 1.2 µs | Stays off until its switch is turned off and on |
 | The same three, overload | TPS48111, above about 36 A for the claw and add-on power, and 24 A on the motor add-on | About 15 ms | Same |
-| Bone 12 V | TPS259470A, limited to 1.5 A | 0.5 µs for a dead short | Retries every 110 ms |
+| Bone 12 V | TPS26600, limited to 1.5 A. If the converter fails, it disconnects the Bone above 13.7 V | About 0.3 µs for a dead short | Retries about every 0.5 s |
 | Fan and lidar | TPS2553 holds the current at about 1 A | 2 µs | Controller turns it off; switch off and on to retry |
 | Spare 5 V, spare 3.3 V and screen supply | TPS2553-1 holds the current at about 1 A (screen 0.8 A), then turns off | 2 µs to limit, about 7.5 ms to turn off | Stays off until its switch is turned off and on; the controller resets the screen |
 | Switch and Pi wires touching ground | Nothing needed; a switch wire reads as “on” |  | When the short is removed |
@@ -176,7 +187,7 @@ Four limits remain:
 - **Pack leads:** nothing on the board can protect the wires between the pack and the board. Keep a fuse in the lead at the pack.
 - **Fuse rating:** the plug-in fuse is rated to break 1000 A at 58 V. A strong pack can deliver more, which is another reason for the fuse at the pack.
 - **Balance and thermistor leads:** a short between two balance wires shorts a cell through thin wire, as with any balance lead. The thermistor input has no protection against pack voltage.
-- **5 V supply:** it covers every 5 V output in overload while the Bone draws 1 A. If the Bone were in overload too, all 5 V outputs could drop.
+- **5 V supply:** it covers every 5 V output in overload at once.
 
 Short tests for the first board. Start from a current-limited supply, then repeat with a fused pack at 3S, 7S and 13S. On 8S and up, check first that the claw output refuses to turn on. Step 7 is for the motor add-on, at 12 V and 30 V.
 
@@ -300,10 +311,10 @@ BattHub is a main board plus optional add-on boards. The limit is the opening th
 
 | Board | Size | Parts | Height | Carries |
 | --- | --- | --- | --- | --- |
-| Main | About 120 x 95 mm | Both sides | About 20 mm | Everything the robot needs, including the claw pass-through |
+| Main | About 120 x 98 mm | Both sides | About 20 mm | Everything the robot needs, including the claw pass-through |
 | Motor add-on, optional | About 95 x 55 mm | One side, back flat against the chassis | About 15 mm | Motor supply, output switch and brake |
 
-Both go in end first with room to spare. An add-on can sit beside the main board, or stacked at about 40 mm. Every feature fits. The main board needs 96 to 114 cm², out of the 114 cm² that 120 x 95 mm gives, so it has little spare room. The pass-through adds about 6 cm² and the expansion connection about 10 cm², including their connectors. Nothing has been placed yet.
+Both go in end first with room to spare. An add-on can sit beside the main board, or stacked at about 40 mm. Every feature fits. The main board needs 101 to 119 cm², out of the 118 cm² that 120 x 98 mm gives, so it has little spare room. The pass-through adds about 6 cm² and the expansion connection about 10 cm², including their connectors. Nothing has been placed yet.
 
 ### What would shrink the main board further
 
@@ -329,7 +340,7 @@ Part areas from the earlier single-board version, before the pass-through and ex
 | Spare 5 V and 3.3 V outputs, screen | 10 cm² |
 | Controller and switch connectors | 10 cm² |
 | Balancing, 13 cells | 9 cm² |
-| 5 V supply, fan, lidar, Bone | 8 cm² |
+| 5 V supply, fan, lidar, Bone 12 V | 11 cm² |
 | Motor output switch and brake | 7 cm² |
 | 5 V and 3.3 V cutoff | 5 cm² |
 | Charge port and second protector | 5 cm² |
@@ -347,7 +358,7 @@ This board was chosen for a 4S robot that runs a Raspberry Pi and a 5 V pocket r
 | Pi 5 at 5 V, 5 A | Yes on paper, from the 5 V output; its connector needs changing | Output 1 | An output designed for it |
 | Router at 5 V | Adjustable output set to 5.0 V, up to 3 A | Output 2 | Second output |
 | Charge with both connected | Yes, it has its own charge port | Yes, it has its own charge port | Only with a separate charge port |
-| Estimated board area | 184 cm² (230 x 80 mm) | About 115 cm² with parts on both sides, with the claw pass-through, Bone, fan and lidar outputs | 40 to 55 cm², plus the charge port |
+| Estimated board area | 184 cm² (230 x 80 mm) | About 118 cm² with parts on both sides, with the claw pass-through, Bone, fan and lidar outputs | 40 to 55 cm², plus the charge port |
 
 A Pi 5 [asks only for 5 V](https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-009856-WP-1-USB%20Power%20delivery%20on%20Raspberry%20Pi%205.pdf). If it is not offered 5 A, it still runs, but limits its USB ports to 600 mA in total instead of 1.6 A.
 
