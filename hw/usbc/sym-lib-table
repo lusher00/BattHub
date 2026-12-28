@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "BattHub-usbc")(type "KiCad")(uri "${KIPRJMOD}/BattHub-usbc.kicad_sym")(options "")(descr ""))
+)

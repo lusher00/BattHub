@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "BattHub-switch")(type "KiCad")(uri "${KIPRJMOD}/BattHub-switch.kicad_sym")(options "")(descr ""))
+)
