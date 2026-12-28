@@ -20,7 +20,7 @@ BattHub would replace the fuse, main switch, both USB-C modules and the 5 V feed
 
 All seven switches become small signal inputs. The four spare outputs and the add-on power add five more, so twelve switches share one 13-pin connector. The existing switches can stay but no longer carry load current. The controller goes from 48 to 64 pins and gets a 16-line port expander.
 
-**Size:** about 120 x 103 mm for the main board. The optional motor add-on is about 95 x 55 mm, plus its brake resistor. See Size and heat. BusBar is 184 cm². Areas are estimates.
+**Size:** about 130 x 102 mm for the main board. The optional motor add-on is about 95 x 55 mm, plus its brake resistor. See Size and heat. BusBar is 184 cm². Areas are estimates.
 
 ### Claw: switched battery pass-through
 
@@ -137,7 +137,8 @@ The request includes some switched 5 V and 3.3 V circuits for sensors or dev boa
 
 Decided: the master is a real disconnect, and every other switch turns its output off in hardware, without software. The controller can also switch each output digitally, but only while that output’s switch is on. Everything works without a screen or a network.
 
-- **Master disconnect:** a panel switch wired with two heavy wires, in the path from the battery to every output. When it is open, there is a real gap. The charger sits on the battery side, so the pack still charges with it open. It needs a DC switch rated for at least the fuse’s current at the pack’s full voltage; 32 V DC is enough up to 7S. The first robot needs no more than 10 A: fit a 15 A fuse (Littelfuse 0997015, same holder) and a 15 A or larger switch, and limit the total to 10 A in firmware. With the 30 A fuse, use a 30 A switch.
+- **Master disconnect:** a panel switch wired with two heavy wires, right behind the main fuse. When it is open, the whole board is cut off from the battery, and relays open the balance leads too, so nothing can drain the pack. It has to be closed to charge. It needs a DC switch rated for at least the fuse’s current at the pack’s full voltage; 32 V DC is enough up to 7S. The first robot needs no more than 10 A: fit a 15 A fuse (Littelfuse 0997015, same holder) and a 15 A or larger switch, and limit the total to 10 A in firmware. With the 30 A fuse, use a 30 A switch.
+- **Balance leads:** each one runs through a small relay contact that opens by itself without power. A 4S pack needs 2 of the 7 relays, a 13S pack all of them. They use about 0.1 W each while the board runs. Below 13S, solder links join the unused inputs; never plug a bigger pack into a board with links.
 - **Small main switch:** turns everything off in order and lets the Pi shut down first. Use it before opening the disconnect, which cuts the Pi at once.
 - **Without a screen or network:** each output has a saved setting, on or off, and the board starts from it.
 - **Digital control:** a computer or a screen on the data link can also turn outputs on and off. Nothing depends on it.
@@ -260,20 +261,20 @@ At 140 W in and 95 % efficiency, the charge current is:
 
 ## Switching instead of unplugging
 
-With the main switch off and no charger, the board stays in standby at about 0.1 mA, also with the disconnect open, so the pack can stay connected in storage.
+For storage, open the master disconnect: the board then draws nothing, and the pack only loses its own self-discharge. With the disconnect closed, the small main switch off and no charger, the board stays in standby at about 0.1 mA.
 
 | Event | What the board does |
 | --- | --- |
 | Switch closed | Starts that output |
 | Switch opened | Turns that output off and discharges it, so the load sees the same thing as a pulled cable. Output 1 first asks the Pi to shut down, and waits up to 30 s |
-| Charger plugged in, any state | Wakes, checks the cells and charges. No button or other step |
+| Charger plugged in, master disconnect closed | Wakes, checks the cells and charges. No button or other step |
 | Charger removed | The outputs carry on. With the main switch off, it returns to standby |
 | Pack reaches 3.0 V per cell | Turns the outputs off and drops to its lowest current |
 | Empty pack is recharged | Outputs whose switch is still on come back by themselves |
 | Overload or short on an output | Turns that output off and retries. Turning the switch off and on also clears it |
 | Controller hangs | A watchdog restarts it |
 
-The estimated drain on the pack is:
+The estimated drain on the pack with the master disconnect closed is:
 
 | State | 4S | 13S |
 | --- | --- | --- |
@@ -284,11 +285,11 @@ The 47 uF input capacitor could add up to 47 µA by a typical leakage rating. Ev
 
 Three limits remain:
 
-- **An empty pack still needs charging soon.** Below 2.5 V per cell the charger refuses the pack, and it would have to come out. From 3.0 V that takes roughly two to six months on a 5 Ah pack.
+- **An empty pack still needs charging soon, unless the master disconnect is open.** Below 2.5 V per cell the charger refuses the pack, and it would have to come out. From 3.0 V that takes roughly two to six months on a 5 Ah pack.
 - **The Pi needs one or two extra wires.** One tells it to shut down before output 1 turns off, because a sudden cut can corrupt its SD card. An optional second one tells the board that the Pi has halted, so power goes off sooner. Without them, power is simply cut after 30 s.
 - **The main fuse plugs in.** It is a 30 A MINI blade fuse rated for 58 V, Littelfuse 0997030, in a holder at the board edge. It should only blow if the board itself fails. An ordinary 32 V car fuse also fits, but is only safe up to 7S. The 10 A fuse at the charge port stays soldered; it blows only if a faulty charger puts out too much voltage.
 
-The always-on supply runs all the time here. On BusBar the cell monitor switches it, and that would leave the controller unable to see a charger or a switch after a shutdown. Keeping it on costs about 6 µA.
+The always-on supply runs whenever the master disconnect is closed. On BusBar the cell monitor switches it, and that would leave the controller unable to see a charger or a switch after a shutdown. Keeping it on costs about 6 µA.
 
 ## Parts
 
@@ -314,10 +315,10 @@ BattHub is a main board plus optional add-on boards. The limit is the opening th
 
 | Board | Size | Parts | Height | Carries |
 | --- | --- | --- | --- | --- |
-| Main | About 120 x 103 mm | Both sides | About 20 mm | Everything the robot needs, including the claw pass-through |
+| Main | About 130 x 102 mm | Both sides | About 20 mm | Everything the robot needs, including the claw pass-through |
 | Motor add-on, optional | About 95 x 55 mm | One side, back flat against the chassis | About 15 mm | Motor supply, output switch and brake |
 
-Both go in end first with room to spare. An add-on can sit beside the main board, or stacked at about 40 mm. Every feature fits. The main board needs 106 to 125 cm², out of the 124 cm² that 120 x 103 mm gives, so it has little spare room. The pass-through adds about 6 cm² and the expansion connection about 10 cm², including their connectors. Nothing has been placed yet.
+Both go in end first with room to spare. An add-on can sit beside the main board, or stacked at about 40 mm. Every feature fits. The main board needs 111 to 133 cm², out of the 133 cm² that 130 x 102 mm gives, so it has little spare room. The pass-through adds about 6 cm² and the expansion connection about 10 cm², including their connectors. Nothing has been placed yet.
 
 ### What would shrink the main board further
 
@@ -336,7 +337,7 @@ Part areas from the earlier single-board version, before the pass-through and ex
 
 | Block | Parts area |
 | --- | --- |
-| Pack input, cell monitor, disconnect plug | 21 cm² |
+| Pack input, cell monitor, disconnect plug, balance relays | 28 cm² |
 | Charger | 15 cm² |
 | Two USB-C outputs | 14 cm² |
 | Motor supply | 11 cm² |
@@ -361,7 +362,7 @@ This board was chosen for a 4S robot that runs a Raspberry Pi and a 5 V pocket r
 | Pi 5 at 5 V, 5 A | Yes on paper, from the 5 V output; its connector needs changing | Output 1 | An output designed for it |
 | Router at 5 V | Adjustable output set to 5.0 V, up to 3 A | Output 2 | Second output |
 | Charge with both connected | Yes, it has its own charge port | Yes, it has its own charge port | Only with a separate charge port |
-| Estimated board area | 184 cm² (230 x 80 mm) | About 124 cm² with parts on both sides, with the claw pass-through, Bone, fan and lidar outputs | 40 to 55 cm², plus the charge port |
+| Estimated board area | 184 cm² (230 x 80 mm) | About 133 cm² with parts on both sides, with the claw pass-through, Bone, fan and lidar outputs | 40 to 55 cm², plus the charge port |
 
 A Pi 5 [asks only for 5 V](https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-009856-WP-1-USB%20Power%20delivery%20on%20Raspberry%20Pi%205.pdf). If it is not offered 5 A, it still runs, but limits its USB ports to 600 mA in total instead of 1.6 A.
 

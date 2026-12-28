@@ -63,8 +63,7 @@ def pack_monitor():
     TURN = {k: 116.84 + 2.54 * ((k - 9) if k >= 9 else (8 - k)) for k in range(N + 1)}
     for k in range(N + 1):
         y = Y[k]; tap, vcn = "TAP%d" % k, "VCN%d" % k
-        s.C("CONN14U", "J4", "BAL 13S", 30.48, y, {str(k + 1): tap}, FP["xh14"], unit=k + 1, hide_value=(k != 0))
-        s.W((35.56, y), (86.36, y))
+        s.W((48.26, y), (86.36, y))
         s.W((48.26, y), (48.26, y - 7.62)); s.HL(tap, "passive", 48.26, y - 7.62, 90)
         s.C("R_H", "R%d" % (140 + k), "100R", 90.17, y, {"1": tap, "2": vcn}, FP["r0603"])
         s.W((93.98, y), (TURN[k], y), (TURN[k], PINY[k]), (XP, PINY[k]))
@@ -86,7 +85,7 @@ def pack_monitor():
     icn = {num: "VCN%d" % (13 if v == 16 else min(v, 12)) for num, v in zip(VC, range(16, -1, -1))}
     icn.update({"39": "PDSG", "17": "VSS", "46": "CP1", "47": "BAT", "45": "CHG", "43": "DSG", "42": "PACK_PIN", "41": "LD_PIN", "40": "NC_PCHG",
                 "38": "VSS", "37": "VSS", "36": "VSS", "35": "NC_REG1", "34": "NC_REG2", "24": "REG18", "21": "TS1", "22": "TS2_WAKE", "23": "TS3",
-                "25": "ALERT", "26": "SCL", "27": "SDA", "28": "NC_HDQ", "29": "CFETOFF", "30": "DFETOFF", "31": "TS_CONV", "32": "BUS_SNS",
+                "25": "ALERT", "26": "SCL", "27": "SDA", "28": "NC_HDQ", "29": "CFETOFF", "30": "DFETOFF", "31": "TS_CONV", "32": "RLY_EN",
                 "33": "RST_SHUT", "20": "SRN", "18": "SRP"})
     C("BQ76952", "U1", "BQ76952", 157.48, ICY, icn, FP["tqfp48"])
     for y in (125.73, 135.89, 138.43, 158.75): t.NC(RX, y)
@@ -94,8 +93,8 @@ def pack_monitor():
     # ---- pack + input, fuse, TVS
     _y = SY["CONN2R"]; s.IC("CONN2R", "J1", "PACK XT60", DX + 151.13 - 2.54 - _y.hw, 50.8 + _y.hh0, {"+": "PACK_IN", "-": "PACK_NEG"}, "Connector_AMASS:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal")
     LOCAL.add("PACK_NEG"); W((151.13, 60.96), (151.13, 68.58)); HL("PACK_NEG", "passive", 151.13, 68.58, 270)
-    C("FUSE_H", "F1", "30A 58V", 154.94, 50.8, {"1": "PACK_IN", "2": "VBAT"}, "Fuse:Fuseholder_Blade_Mini_Keystone_3568")
-    W((158.75, 50.8), (203.2, 50.8))
+    C("FUSE_H", "F1", "30A 58V", 154.94, 40.64, {"1": "PACK_IN", "2": "PFU"}, "Fuse:Fuseholder_Blade_Mini_Keystone_3568")
+    W((151.13, 50.8), (151.13, 40.64)); W((158.75, 40.64), (161.29, 40.64)); LOCAL.add("PFU"); HL("PFU", "passive", 161.29, 40.64, 0); W((165.1, 50.8), (203.2, 50.8))
     C("D_V_KT", "D1", "SMDJ58A", 165.1, 60.96, {"1": "VBAT", "2": "VSS"}, FP["smc"], txt="L")
     C("C_V", "C5", "47u 100V", 177.8, 60.96, {"1": "VBAT", "2": "VSS"}, FP["cp10l"])
     W((177.8, 50.8), (177.8, 57.15)); W((177.8, 64.77), (177.8, 67.31)); PW("VSS", 177.8, 67.31)
@@ -109,26 +108,26 @@ def pack_monitor():
     W((195.58, 30.48), (204.47, 30.48))
     C("D_H_AK", "D3", "ES1D", 208.28, 30.48, {"2": "PRE_A", "1": "PRE_K"}, FP["sma"])
     W((212.09, 30.48), (219.71, 30.48))
-    C("R_H", "R6", "470R pulse", 223.52, 30.48, {"1": "PRE_K", "2": "PBUS"}, FP["r2512"])
+    C("R_H", "R6", "470R pulse", 223.52, 30.48, {"1": "PRE_K", "2": "VBUS"}, FP["r2512"])
     W((227.33, 30.48), (259.08, 30.48), (259.08, 50.8))
     # ---- main FETs
     C("NFET_H_SD_TOLL", "Q1", "IPT015N10N5", 208.28, 50.8, toll({"2": "VBAT", "3": "FET_MID", "1": "CHG_G"}), FPH)
     W((213.36, 50.8), (223.52, 50.8))
-    C("NFET_H_DS_TOLL", "Q2", "IPT015N10N5", 228.6, 50.8, toll({"3": "FET_MID", "2": "PBUS", "1": "DSG_G"}), FPH)
-    W((233.68, 50.8), (269.24, 50.8)); HL("PBUS", "output", 269.24, 50.8, 0)
+    C("NFET_H_DS_TOLL", "Q2", "IPT015N10N5", 228.6, 50.8, toll({"3": "FET_MID", "2": "VBUS", "1": "DSG_G"}), FPH)
+    W((233.68, 50.8), (269.24, 50.8)); HL("VBUS", "output", 269.24, 50.8, 0)
     C("R_V", "R3", "10M", 200.66, 54.61, {"1": "VBAT", "2": "CHG_G"}, FP["r0603"], txt="L")
     W((200.66, 58.42), (208.28, 58.42))
     W((RX, 115.57), (198.12, 115.57), (198.12, 68.58), (199.39, 68.58))
-    C("R_H", "R1", "100R", 203.2, 68.58, {"1": "CHG", "2": "CHG_G"}, FP["r0603"])
+    C("R_H", "R1", "1k", 203.2, 68.58, {"1": "CHG", "2": "CHG_G"}, FP["r0603"])
     W((207.01, 68.58), (208.28, 68.58), (208.28, 55.88))
-    C("R_V", "R4", "10M", 236.22, 54.61, {"1": "PBUS", "2": "DSG_G"}, FP["r0603"])
+    C("R_V", "R4", "10M", 236.22, 54.61, {"1": "VBUS", "2": "DSG_G"}, FP["r0603"])
     W((236.22, 58.42), (228.6, 58.42))
     W((RX, 118.11), (218.44, 118.11), (218.44, 68.58), (219.71, 68.58))
     C("R_H", "R2", "1k", 223.52, 68.58, {"1": "DSG", "2": "DSG_G"}, FP["r0603"])
     W((227.33, 68.58), (228.6, 68.58), (228.6, 55.88))
-    C("R_V", "R7", "10k", 243.84, 60.96, {"1": "PBUS", "2": "PACK_PIN"}, FP["r0603"])
+    C("R_V", "R7", "10k", 243.84, 60.96, {"1": "VBUS", "2": "PACK_PIN"}, FP["r0603"])
     W((243.84, 50.8), (243.84, 57.15)); W((243.84, 64.77), (243.84, 120.65), (RX, 120.65))
-    C("R_V", "R8", "10k", 251.46, 60.96, {"1": "PBUS", "2": "LD_PIN"}, FP["r0603"])
+    C("R_V", "R8", "10k", 251.46, 60.96, {"1": "VBUS", "2": "LD_PIN"}, FP["r0603"])
     W((251.46, 50.8), (251.46, 57.15)); W((251.46, 64.77), (251.46, 123.19), (RX, 123.19))
     # ---- BAT supply, charge pump
     C("D_V_AT", "D2", "1N4148W", 193.04, 73.66, {"2": "VBAT", "1": "BAT_D"}, FP["sod123"], txt="L")
@@ -155,14 +154,15 @@ def pack_monitor():
     for nm, shape, y in (("TS2_WAKE", "input", 146.05), ("ALERT", "output", 151.13), ("SCL", "input", 153.67), ("SDA", "bidirectional", 156.21),
                          ("CFETOFF", "input", 161.29), ("DFETOFF", "input", 163.83), ("RST_SHUT", "input", 171.45)):
         W((RX, y), (187.96, y)); HL(nm, shape, 187.96, y, 0)
-    # ---- master disconnect: a real contact on two heavy wires, between the pack FETs with the charger and every load
-    LOCAL.add("BUS_SNS"); W((RX, 168.91), (187.96, 168.91)); HL("BUS_SNS", "passive", 187.96, 168.91, 0)
-    s.lane((386.08, 50.8), -1, "PBUS", [("w", 25.4), ("hl", "PBUS", "output")])
-    s.C("CONN2", "J5", "MASTER DISCONNECT", 391.16, 50.8, {"1": "PBUS", "2": "VBUS"}, "Connector_AMASS:AMASS_XT60PW-F_1x02_P7.20mm_Horizontal")
-    s.W((386.08, 53.34), (381.0, 53.34), (381.0, 71.12)); _, mb = s.lane((381.0, 71.12), 1, "VBUS", [("w", 25.4), ("m", "f"), ("w", 12.7), ("m", "d"), ("w", 25.4), ("hl", "VBUS", "output")]); s.PW("PWR_FLAG", *mb["f"])
-    xb, yb_ = s.hang(mb["d"], "VBUS", [("s", "R", "R13", "4M7", FP["r0603"], "BUS_SNS")])
-    s.hang((xb, yb_), "BUS_SNS", [("s", "R", "R14", "150k", FP["r0603"], "VSS"), ("g", "VSS")])
-    _, mb = s.lane((xb, yb_), 1, "BUS_SNS", [("w", 15.24), ("m", "c"), ("w", 10.16), loc("BUS_SNS")]); s.hang(mb["c"], "BUS_SNS", [("s", "C", "C6", "100n", FP["c0603"], "VSS"), ("g", "VSS")])
+    # ---- master disconnect: a real contact on two heavy wires, right behind the fuse, in front of everything on the board
+    s.lane((386.08, 50.8), -1, "PFU", [("w", 25.4), loc("PFU")])
+    s.C("CONN2", "J5", "MASTER DISCONNECT", 391.16, 50.8, {"1": "PFU", "2": "VBAT"}, "Connector_AMASS:AMASS_XT60PW-F_1x02_P7.20mm_Horizontal")
+    s.W((386.08, 53.34), (381.0, 53.34), (381.0, 71.12)); s.lane((381.0, 71.12), -1, "VBAT", [("w", 20.32), ("hl", "VBAT", "output")])
+    W((RX, 168.91), (187.96, 168.91)); HL("RLY_EN", "output", 187.96, 168.91, 0)
+    # ---- gate clamps for Q1 and Q2
+    for x0, g, src, ref in ((386.08, "CHG_G", "VBAT", "D4"), (441.96, "DSG_G", "VBUS", "D5")):
+        LOCAL.add(g); s.lane((x0, 106.68), -1, g, [("w", 10.16), loc(g)]); xz, yz = s.hang((x0, 106.68), g, [("s", "Z", ref, "15V", FP["sod123"], src)]); s.lane((xz, yz), -1, src, [("w", 10.16), ("hl", src, "passive")])
+    for x0, y0, g in ((208.28, 63.5, "CHG_G"), (228.6, 63.5, "DSG_G")): W((x0, y0), (x0 + 3.81, y0)); HL(g, "passive", x0 + 3.81, y0, 0)
     # ---- pack -, sense resistor
     HL("PACK_NEG", "passive", 170.18, 228.6, 180)
     W((170.18, 228.6), (180.34, 228.6))
@@ -195,24 +195,79 @@ def pack_monitor():
         "5. C5 and D1 damp and clamp the plug-in spike of a 13S pack. C5 must have an ESR of 1 ohm or less. R12 with C1 filters the BAT pin.\n"
         "6. R60/R61 are 2M2/10M, not BusBar's 100k/1M: at 54.6 V, 100k into the 12 V zener would draw about 0.4 mA from the pack all the time.\n"
         "7. TS2_WAKE: the controller pulls this line to VSS for a short time to wake U1 from SHUTDOWN. It must not hold it low: U1 then cannot shut down.\n"
-        "8. The always-on regulator is not switched by U1 as on BusBar. It runs from VBAT all the time (about 10 uA), so that the controller always\n"
+        "8. The always-on regulator is not switched by U1 as on BusBar. It runs from VBAT whenever J5 is closed (about 10 uA), so that the controller always\n"
         "   sees the charger and the two switch inputs. Nothing on this board needs the pack to be unplugged to start again.\n"
-        "9. CHECK before layout: FUSE/BREG/REGIN tied to VSS when unused, PDSG gate drive of Q3, gate-source protection for Q1/Q2/Q3,\n"
+        "9. CHECK before layout: FUSE/BREG/REGIN tied to VSS when unused, PDSG gate drive of Q3, gate-source protection for Q3,\n"
         "   pulse rating of R6, heat of F1 and its holder at 23 A, C2 value for the gate charge of Q1 and Q2, trip delays long enough for motor dips on 3S (7.6 V seen).\n"
         "10. Shorts: every output has its own cutoff. U1 is the second line: set its short-circuit trip to 100 mV (100 A in R9) with a delay above 50 us, so the\n"
         "   output cutoffs act first. When U1 trips, every output drops, and the controller stays on. F1 is the last resort if Q1, Q2 or the board itself fails.\n"
         "   F1 is a plug-in MINI blade fuse, Littelfuse 0997030 (30 A, breaks 1000 A at 58 V), in a Keystone 3568 holder at the board edge. Above 7S never fit an\n"
         "   ordinary 32 V blade fuse: it fits the holder but may not break the arc. A strong pack can deliver more than 1000 A, and nothing here protects the pack\n"
         "   leads: keep a fuse in the lead at the pack.\n"
-        "11. J5 = master disconnect. The switch is a loop: PBUS goes out on pin 1 and comes back on pin 2 as VBUS, which feeds every output. Contact open = no output has\n"
-        "   a path to the pack, whatever the electronics do. The cell monitor, the controller (about 0.1 mA in standby) and the charger stay on the pack side, so the\n"
-        "   pack still charges with the disconnect open. Switch and wire: 30 A or more, DC, rated for the pack's full voltage. A 32 V DC switch is enough up to 7S.\n"
-        "   Without a switch, plug in a wired link. Both pins are live: J5 is female. Do not swap its plug with J1401's.\n"
-        "12. R13/R14 tell the controller about the contact: U1 reads BUS_SNS on DDSG as an analog input (1.69 V at 54.6 V). Contact opened: firmware turns Q1 and Q2 off,\n"
-        "   so the next closing is dry. It then tests with the predischarge path twice a second, fills the bus through R6 and turns the FETs on.\n"
-        "   Closing during charging makes a small spark: the loads' input capacitors are about 80 uF together.\n"
+        "11. J5 = master disconnect: a panel switch on two heavy wires, right behind the fuse. Open = nothing on this board has a path to pack plus. The relays on the\n"
+        "   balance_relays sheet then drop out and open the balance leads too, so the pack drains only by its own self-discharge. Charging needs the disconnect closed.\n"
+        "   Switch: DC, rated for the fuse current at the pack's full voltage. A 32 V DC switch is enough up to 7S. Without a switch, plug in a wired link.\n"
+        "   Pin 1 is always live: J5 is female. Its plug must not be swapped with J1401's.\n"
+        "12. Closing J5 only charges C5: Q1, Q2 and the relays are off until the controller has started. It closes the relays (RLY_EN), checks every cell,\n"
+        "   then fills the bus through R6 and turns Q1 and Q2 on. Before that U1 must not act on the missing cell voltages.\n"
         "13. Opening J5 cuts the Pi at once. For a clean shutdown turn the small Main switch off first.\n"
-        "14. CHECK: DDSG as ADCIN input, no motor braking energy left on VBUS when the contact opens at speed (it has no way back to the pack), J5 heat at 23 A.", 300.0, 235.0)
+        "14. D4 and D5 clamp the gates of Q1 and Q2: when J5 opens under load the sources fall to 0 V while D2 and C1 still hold U1 at pack voltage.\n"
+        "15. If J5 opens during charging, the charger keeps the board alive. Firmware sees no charge current, stops the charger, and the board goes dark.\n"
+        "16. RLY_EN is U1's DDSG pin used as an output (1.8 V), because the controller has no spare pin. It is low when U1 shuts down.\n"
+        "17. CHECK: DDSG as output against the enable threshold of U1801, pulse current of D4/D5, motor braking energy on VBUS when J5 opens at speed, J5 heat at 23 A.", 300.0, 235.0)
+    return s
+
+# Omron G6K-2F, two changeover contacts. 1/8 coil, 3 and 6 common, 4 and 5 normally open, 2 and 7 normally closed.
+mkic("G6K2F", prefix="K", lp=7.62, left=[("3", "COM1"), ("6", "COM2"), ("1", "COIL+"), ("8", "COIL-")], right=[("4", "NO1"), ("5", "NO2"), ("2", "NC1", "nc"), ("7", "NC2", "nc")], minhw=12.7)
+mkic("CONN14B", prefix="J", lp=5.08, left=[(str(k + 1), "B%d" % k) for k in range(N + 1)])
+RELAYS = [(1, 2), (3, 13), (4, 5), (6, 7), (8, 9), (10, 11), (12, None)]    # taps switched by K1801-K1807: the first two are all a 4S pack needs
+def balance_relays():
+    s = Sheet("balance_relays", "BattHub - Relays that disconnect the balance leads", base=1800, paper=("A2", 594, 420))
+    res = lambda val, net2, fp="r0603": ("s", "R", s.ref("R"), val, FP[fp], net2)
+    cap = lambda val, net2, fp="c0603": ("s", "C", s.ref("C"), val, FP[fp], net2)
+    G = [("w", 2.54), ("g", "GND")]
+    bal = lambda k: "TAP0" if k == 0 else "BAL%d" % k
+    y = SY["CONN14B"]; s.IC("CONN14B", "J4", "BAL 13S", 81.28, 45.72 + y.hh0, {"B%d" % k: bal(k) for k in range(N + 1)}, FP["xh14"])
+    for k in range(N + 1): s.lane(s.P("J4", "B%d" % k), -1, bal(k), [("w", 5.08), ("hl", "TAP0", "passive") if k == 0 else loc(bal(k))])
+    y = SY["G6K2F"]
+    for i, (a, b) in enumerate(RELAYS):
+        ref = "K%d" % (1801 + i); x0, y0 = 208.28 + 121.92 * (i % 3), 45.72 + 55.88 * (i // 3)
+        s.IC("G6K2F", ref, "G6K-2F DC5", x0, y0 + y.hh0, {"COM1": bal(a), "NO1": "TAP%d" % a, "COM2": bal(b) if b else "NC", "NO2": "TAP%d" % b if b else "NC", "COIL+": "RLY_5V", "COIL-": "GND"}, "Relay_SMD:Relay_DPDT_Omron_G6K-2F")
+        for p, q, k in (("COM1", "NO1", a), ("COM2", "NO2", b)):
+            if k: s.lane(s.P(ref, p), -1, bal(k), [("w", 5.08), loc(bal(k))]); s.lane(s.P(ref, q), 1, "TAP%d" % k, [("w", 5.08), ("hl", "TAP%d" % k, "passive")])
+            else: s.NC(*s.P(ref, p)); s.NC(*s.P(ref, q))
+        s.lane(s.P(ref, "COIL+"), -1, "RLY_5V", [("w", 5.08), loc("RLY_5V")]); s.lane(s.P(ref, "COIL-"), -1, "GND", G)
+    # coil supply: on = every fitted relay closed
+    U = "U1801"; y = SY["LMR38020"]; y0 = 213.36
+    s.IC("LMR38020", U, "LMR38020S", 185.42, y0 + y.hh0, {"VIN": "VBAT", "EN": "RLY_EN", "RT": "RTR", "BOOT": "BTR", "SW": "SWR", "FB": "FBR", "PG": "NC", "GND": "GND"}, "Package_SO:TI_SO-PowerPAD-8_ThermalVias")
+    L = lambda nm, net, items: s.lane(s.P(U, nm), -1, net, items)
+    _, m = L("VIN", "VBAT", [("w", 15.24), ("m", "a"), ("w", 15.24), ("m", "b"), ("w", 15.24), ("hl", "VBAT", "input")])
+    s.hang(m["a"], "VBAT", [cap("100n 100V", "GND"), ("g", "GND")], up=True); s.hang(m["b"], "VBAT", [cap("4u7 100V", "GND", "c1210"), ("g", "GND")], up=True)
+    _, m = L("EN", "RLY_EN", [("w", 45.72), ("m", "r"), ("w", 10.16), ("hl", "RLY_EN", "input")]); s.hang(m["r"], "RLY_EN", [res("100k", "GND"), ("g", "GND")])
+    L("RT", "RTR", [("w", 2.54), res("64k9", "GND")] + G)
+    xs, ys = s.P(U, "SW"); xb = xs + 15.24; yb = s.P(U, "BOOT")[1]
+    s.lane((xs, yb), 1, "BTR", [("w", 3.81), cap("100n", "SWR"), ("w", 3.81)]); s.W((xb, yb), (xb, ys)); s.W((xs, ys), (xb, ys))
+    _, m = s.lane((xb, ys), 1, "SWR", [("w", 2.54), ("s", "L", s.ref("L"), "47u 0.6A", "Inductor_SMD:L_Bourns_SRN4018", "RLY_5V"), ("w", 5.08), ("m", "f"), ("w", 15.24), ("m", "o"), ("w", 15.24), ("m", "d"), ("w", 10.16), loc("RLY_5V")])
+    s.hang(m["o"], "RLY_5V", [cap("22u 10V", "GND", "c0805"), ("g", "GND")], up=True); s.hang(m["d"], "RLY_5V", [("s", "DR", s.ref("D"), "B5819W", FP["sod123"], "GND"), ("g", "GND")], up=True)
+    xf = m["f"][0]; yf = s.P(U, "FB")[1]; s.hang(m["f"], "RLY_5V", [res("100k", "FBR"), ("w", yf - ys - 7.62)])
+    s.W(s.P(U, "FB"), (xf, yf)); s.hang((xf, yf), "FBR", [res("24k9", "GND"), ("g", "GND")]); s.NC(*s.P(U, "PG")); bb.gnd_bottom(s, U, ["GND"])
+    # links for packs under 13S
+    for i, k in enumerate(range(2, 12)):
+        x0, y0 = 360.68 + 101.6 * (i % 2), 208.28 + 12.7 * (i // 2)
+        s.lane((x0, y0), -1, "TAP%d" % k, [("w", 5.08), ("hl", "TAP%d" % k, "passive")]); s.lane((x0, y0), 1, "TAP%d" % k, [res("0R DNP", "TAP%d" % (k + 1)), ("w", 5.08), ("hl", "TAP%d" % (k + 1), "passive")])
+    s.T("NOTES\n"
+        "1. The balance leads reach the board only through normally open contacts. With the master disconnect open there is no coil supply, so every contact opens\n"
+        "   and nothing on the board touches the cells. TAP0 stays connected: it is the same point as pack minus, and alone it cannot carry a current.\n"
+        "2. U1801 makes 5.0 V for the coils from VBAT, so the relays can close before the pack FETs do. Each coil takes about 21 mA: 0.2 W for two relays, 0.7 W for seven.\n"
+        "   RLY_EN comes from the cell monitor. In standby and with an empty pack the relays are open as well, and firmware closes them now and then to check the cells.\n"
+        "3. Relays to fit: 13S all seven. 4S only K1801 and K1802. 3S the same two.\n"
+        "4. Links, only for packs under 13S and only between inputs whose relay contact is not fitted or not wired: they join the unused inputs to the highest used one below.\n"
+        "   4S: fit all links from TAP3 to TAP12 (nine). 3S: also TAP2 to TAP3. As built none is fitted.\n"
+        "   DANGER: a link between two inputs that both reach the pack shorts a cell. Never plug a bigger pack into a board with links.\n"
+        "5. 4S wiring at J4: pin 1 pack minus, pins 2 to 4 cells 1 to 3, pin 14 pack plus.\n"
+        "6. The contacts bounce and close in any order, like plugging in a balance plug. The filter capacitors between taps must be 100 V parts for that reason.\n"
+        "7. The bleed current (about 190 mA) goes through the contacts, rated 1 A at 30 V DC. Firmware stops bleeding before it opens them.\n"
+        "8. CHECK: G6K-2F pinout against the datasheet, coil voltage at high temperature, U1801 values at 5 V, U1 and U601 with one contact stuck open.", 30.48, 304.8)
     return s
 
 def protector():
@@ -257,12 +312,12 @@ def charger():
     PY, yt = 60.96, 106.68
     sy = SY["BQ25756"]; ICX, ICY = 236.22, yt + 2.54 + sy.ht
     nets = dict(ACUV="ACUV", VAC="DCIN", ACP="DCIN", ACN="PCS", HIDRV1="HO1", BTST1="HB1", SW1="SW1", LODRV1="LO1", LODRV2="LO2", SW2="SW2", BTST2="HB2", HIDRV2="HO2",
-                SRP="PMID", SRN="PBUS", SCL="SCL", SDA="SDA", INT="CHG_INT", PG="CHG_PG", STAT1="NC", STAT2="NC", ICHG="GND", ILIM_HIZ="GND", CE="CE",
+                SRP="PMID", SRN="VBUS", SCL="SCL", SDA="SDA", INT="CHG_INT", PG="CHG_PG", STAT1="NC", STAT2="NC", ICHG="GND", ILIM_HIZ="GND", CE="CE",
                 REGN="REGN", DRV_SUP="REGN", TS="TS", FSW_SYNC="FSW", ACOV="GND", FB="FB", FBG="FBG", PGND="GND", PGND2="GND", PAD="GND")
     s.IC("BQ25756", "U701", "BQ25756", ICX, ICY, nets, FP["qfn36"])
     P = lambda nm: s.P("U701", nm)
     # the stage uses generic net names; map them to this sheet's names by renaming afterwards
-    nmap = dict(PIN="DCIN", POUT="PBUS")
+    nmap = dict(PIN="DCIN", POUT="VBUS")
     c0 = len(s.comps)
     pl, pr = bb.stage(s, "U701", dict(VIN="VAC", CSA="ACP", CSB="ACN", HO1="HIDRV1", HB1="BTST1", SW1="SW1", LO1="LODRV1", LO2="LODRV2", SW2="SW2", HB2="BTST2", HO2="HIDRV2", ISP="SRP", ISN="SRN"),
                    yt, PY, dict(rcs="5m", rout="5m", fet="BSC0805LS", l="10u 15A", cin=["1u 50V", "10u 50V", "100u 50V"], cpcs=["10u 50V"] * 3, cmid=["4u7 100V"] * 3, cout=["4u7 100V"] * 3 + ["47u 100V"] * 4, sense_filter="470n"))
@@ -303,7 +358,7 @@ def charger():
     Rr("FSW_SYNC", [("w", 2.54), ("s", "R", s.ref("R"), "133k", FP["r0603"], "GND"), ("w", 2.54), ("g", "GND")])
     Rr("ACOV", [("w", 2.54), ("g", "GND")])
     (xf, y7), m = Rr("FB", [("w", 7.62), ("m", "x1"), ("w", 33.02), ("m", "x2"), ("w", 33.02), ("m", "x3"), ("w", 33.02), ("m", "x4"), ("w", 33.02), ("m", "x5"), ("w", 33.02),
-                            ("s", "R", s.ref("R"), "249k", FP["r0603"], "PBUS"), ("w", 5.08)])
+                            ("s", "R", s.ref("R"), "249k", FP["r0603"], "VBUS"), ("w", 5.08)])
     y8 = P("FBG")[1]; x1 = m["x1"][0]
     s.C("R_V", s.ref("R"), "34k8", x1, (y7 + y8) / 2, {"1": "FB", "2": "FBG"}, FP["r0603"])
     s.W((x1, y7), (x1, y7 + 1.27)); s.W((x1, y8 - 1.27), (x1, y8)); s.W(P("FBG"), (x1, y8))
@@ -314,7 +369,7 @@ def charger():
         s.PW("GND", x, y7 + 17.78)
         s.lane((x + 5.08, y7 + 12.7), 1, "CELL_SEL%d" % i, [("w", 2.54), ("hl", "CELL_SEL%d" % i, "input")])
     xV = xf + 10.16
-    s.W(pr, (xV, PY)); s.W((xf, y7), (xf, PY)); s.HL("PBUS", "passive", xV, PY, 0)
+    s.W(pr, (xV, PY)); s.W((xf, y7), (xf, PY)); s.HL("VBUS", "passive", xV, PY, 0)
     bb.gnd_bottom(s, "U701", ["PGND", "PGND2", "PAD"])
     s.T("NOTES\n"
         "1. BusBar's charger with 100 V parts on the pack side. Pin numbers from the BQ25756 pin table (SLUSEN5). Pins 32 and 33 are both VAC.\n"
@@ -904,10 +959,10 @@ def controller():
     bb.gnd_bottom(s, "U502", ["GND"])
     s.T("NOTES\n"
         "1. STM32G0B1RCT6, LQFP-64. Pin numbers as in BusBar's symbol, functions from ST's STM32_open_pin_data file. UCPD1 = output 1, UCPD2 = output 2.\n"
-        "2. U502 always runs from VBAT, so the controller always sees the charger (CHG_DET) and the main switch. Both are on wake-up pins.\n"
+        "2. U502 runs from VBAT whenever the master disconnect is closed, so the controller always sees the charger (CHG_DET) and the main switch. Both are on wake-up pins.\n"
         "3. J505: all twelve switches on one connector, each between its pin and the shared ground on pin 13. Closed = on. They carry only a signal, but the switch_cut sheet turns each output off without firmware. Main switch open: the motors stop at once, the Pi is asked\n"
         "   to shut down, then the loads and the pack FETs go off. Charging still works with\n"
-        "   the main switch open: only the charger runs, and every output stays off. Each closed switch draws about 3 uA, also in standby. This is the soft Main: the contact that cuts everything is J5 on the pack_monitor sheet.\n"
+        "   the main switch open: only the charger runs, and every output stays off. Each closed switch draws about 3 uA, also in standby. This is the soft Main: the contact that isolates the pack is J5 on the pack_monitor sheet.\n"
         "4. J503, for output 1: pin 1 pulls low to ask the Pi to shut down (Pi: dtoverlay=gpio-shutdown). Pin 2 is optional: high when the Pi has halted\n"
         "   (dtoverlay=gpio-poweroff). Power is cut when pin 2 goes high, or 30 s after the request. The same request is sent before a low-battery cutoff.\n"
         "5. +3V3P powers the PD chips on the charge port and both outputs, their I2C bus and VCONN. It is off in standby.\n"
@@ -1292,7 +1347,7 @@ def main_link():                                           # add-on side: link, 
 
 def root_sheet(subs, left, right, what):
     s = Sheet("root", "BattHub %s - top level" % what, base=900, paper=("A2", 594, 420))
-    names = {"pack_monitor": "Pack input and cell monitor", "protector": "Second-level protector", "charger": "Balance charger", "usb_in": "Charge port",
+    names = {"pack_monitor": "Pack input and cell monitor", "balance_relays": "Balance lead relays", "protector": "Second-level protector", "charger": "Balance charger", "usb_in": "Charge port",
              "output1": "USB-C output 1", "output2": "USB-C output 2", "motor_supply": "Adjustable motor supply", "motor": "Motor output and brake", "robot_power": "5 V supply, fan and lidar", "bone_supply": "Bone 12 V supply", "controller": "Controller", "switched_outputs": "Switched outputs and screen", "rail_cutoff": "5 V and 3.3 V cutoff",
              "switch_cut": "Hardware switch cutoffs", "claw": "Claw pass-through", "expansion": "Expansion connection", "main_link": "Expansion link and controller"}
     nets, sheets, page = {}, [], 2
@@ -1321,8 +1376,8 @@ def root_sheet(subs, left, right, what):
     return s, sheets
 
 def main():
-    build("BattHub-main", "main", (pack_monitor, protector, charger, usb_in, lambda: output(1), lambda: output(2), robot_power, bone_supply, claw, expansion, controller, switch_cut, switched_outputs, rail_cutoff),
-          ["pack_monitor", "protector", "charger", "usb_in", "output1", "output2", "robot_power", "bone_supply", "expansion"], ["controller", "switch_cut", "switched_outputs", "rail_cutoff", "claw"])
+    build("BattHub-main", "main", (pack_monitor, balance_relays, protector, charger, usb_in, lambda: output(1), lambda: output(2), robot_power, bone_supply, claw, expansion, controller, switch_cut, switched_outputs, rail_cutoff),
+          ["pack_monitor", "balance_relays", "protector", "charger", "usb_in", "output1", "output2", "robot_power", "bone_supply", "expansion"], ["controller", "switch_cut", "switched_outputs", "rail_cutoff", "claw"])
     build("BattHub-motor", "motor", (main_link, motor_supply, motor), ["main_link", "motor_supply"], ["motor"])
 
 def build(project, what, makers, left, right):
