@@ -166,7 +166,7 @@ Decided: the master is a real disconnect, and every other switch turns its outpu
 - **Balance leads:** each one runs through a small relay contact that opens by itself without power. A 4S pack needs 2 of the 7 relays, a 13S pack all of them. They use about 0.1 W each while the board runs. Below 13S, solder links join the unused inputs; never plug a bigger pack into a board with links.
 - **Small main switch:** drops the run wire, so the modules turn off at once in hardware, and the modules of the Pi and the Bone let them shut down first. Then the core opens the pack switch, and all modules lose power. Use it before opening the disconnect, which cuts both at once.
 - **Without a screen or network:** each output has a saved setting, on or off, and the board starts from it.
-- **Digital control:** a computer or a screen on the data link can also turn outputs on and off. Nothing depends on it.
+- **Digital control:** a computer or a screen on the data link can also turn every output on and off while its switch is on. Nothing depends on it. An output turned off this way comes back by command, or when its switch is turned off and on. After a restart the digital “off” is forgotten, unless it was saved as that output’s setting.
 - **Off always wins:** an open switch, or a broken switch wire, holds its output off. No software can override it.
 - **The Pi’s and the Bone’s switches are the exception:** they ask the computer to shut down first and cut the power within 30 seconds, or at once if no computer is plugged into the module’s data plug. A solder jumper makes them cut at once in hardware like the others.
 - **No switch fitted:** bridge that output’s solder jumper, and it is controlled digitally only.
