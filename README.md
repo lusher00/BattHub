@@ -16,7 +16,7 @@ This is a schematic draft. There is no board layout or firmware, and nothing has
 | `hw/motor/` | KiCad project of the first add-on, an adjustable motor supply |
 | `hw/tools/` | Python generator for both schematics |
 
-The generator writes both KiCad projects and checks every net against the intended connections. It overwrites edits made to the schematics in KiCad:
+The generator writes both KiCad projects and checks every net against the intended connections. It also checks the drawing rule: every pin gets its own wire, leaving in the direction of the pin, and no two pins touch. It overwrites edits made to the schematics in KiCad:
 
 ```
 python3 hw/tools/gen_schematic.py hw

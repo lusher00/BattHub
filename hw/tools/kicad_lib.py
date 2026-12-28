@@ -147,7 +147,7 @@ add(Sym("CONN2R", "J", [rect(-2.54, -6.35, 2.54, 1.27, fill="background")],
 add(Sym("CONN5UL", "J", None, None, (-2.54, -1.27, 2.54, 1.27), show_nums=True,
         units=[([rect(-2.54, -1.27, 2.54, 1.27, fill="background")], [(str(i), str(i), -5.08, 0, 0, 2.54, P)]) for i in range(1, 6)]))
 
-import math
+import copy, math
 def mkic(name, prefix="U", left=(), right=(), top=(), bottom=(), lp=10.16, tp=7.62, minhw=0.0):
     """Box symbol. Entries: None (gap) or (num, name[, 'nc']); num may be a list for stacked pins."""
     rows = max(len(left), len(right), 1)
@@ -324,8 +324,8 @@ class Sheet:
                 txt = (cx - 0.3, y - 2.54, "r", cx + 0.3, y - 2.54, "l") if opt == "A" else "auto"
                 s.C(sym, ref, val, cx, y, nets, fp, txt=txt)
                 x += d * 2 * half; net = net2
-            elif k == "g": s.W((x, y), (x, y + 2.54)); s.PW(it[1], x, y + 2.54)
-            elif k == "u": s.W((x, y), (x, y - 2.54)); s.PW(it[1], x, y - 2.54)
+            elif k == "g": s.W((x, y), (x, y + 1.27)); s.PW(it[1], x, y + 1.27)
+            elif k == "u": s.W((x, y), (x, y - 1.27)); s.PW(it[1], x, y - 1.27)
             elif k == "hl": s.HL(it[1], it[2], x, y, 0 if d > 0 else 180, net)
             elif k == "m": marks[it[1]] = (r4(x), r4(y))
             else: raise ValueError(k)
@@ -349,7 +349,9 @@ class Sheet:
                     nets = {"2": a_net, "1": k_net}
                 s.C(sym, ref, val, x, y + d * 3.81, nets, fp, txt=("L" if side == "L" else "auto"))
                 y += d * 7.62; net = net2
-            elif k == "g": s.PW(it[1], x, y)
+            elif k == "g":
+                if up: s.W((x, y), (x, y - 5.08), (x - 2.54, y - 5.08), (x - 2.54, y - 3.81)); s.PW(it[1], x - 2.54, y - 3.81)     # ground always points down
+                else: s.PW(it[1], x, y)
             elif k == "u": s.PW(it[1], x, y)
             else: raise ValueError(k)
         return (r4(x), r4(y))
@@ -399,8 +401,94 @@ def on_seg(p, a, b):
     if a[1] == b[1] == p[1]: return min(a[0], b[0]) < p[0] < max(a[0], b[0])
     return False
 
+STUB = 1.27
+INWARD = {0: (1, 0), 180: (-1, 0), 90: (0, 1), 270: (0, -1)}     # from a pin's tip towards its body, symbol axes (y up)
+def _short(sy):
+    """Copy of a symbol whose pins end STUB closer to the body, so that a wire can leave every pin straight."""
+    if hasattr(sy, "short"): return sy.short
+    def conv(gfx, pins, bbox):
+        if sy.name in ("R_H", "R_V", "FUSE_H"):
+            a, b = (1.651, 0.889) if sy.name != "R_V" else (0.889, 1.651)
+            gfx = [rect(-a, -b, a, b)] + ([poly((-a, 0), (a, 0))] if sy.name == "FUSE_H" else [])
+        elif sy.name == "L_H": gfx = gfx[2:]
+        box = len(gfx) == 1 and gfx[0].startswith("(rectangle") and not sy.name.startswith("R_")
+        if box:                                              # box symbols: pull the box in, keep the pin length
+            x1, y1, x2, y2 = bbox; a = set(p[4] for p in pins)
+            bbox = (x1 + STUB * (0 in a), y1 + STUB * (90 in a), x2 - STUB * (180 in a), y2 - STUB * (270 in a))
+            gfx = [rect(*bbox, fill="background")]
+        out, groups = [], {}
+        for p in pins: groups.setdefault((p[2], p[3]), []).append(p)
+        for (x, y), ps in groups.items():
+            ix, iy = INWARD[ps[0][4]]; tx, ty = abs(iy), abs(ix)      # t: along the edge of the body
+            used = [((q_[2] - x) * tx + (q_[3] - y) * ty) for q_ in pins if q_[4] == ps[0][4]] + [o for g, o in ex.get((ps[0][4], x if ix else y), [])]
+            lo, hi = (bbox[0] - x, bbox[2] - x) if tx else (bbox[1] - y, bbox[3] - y)
+            mine = []
+            for i, p in enumerate(ps):
+                off = 0
+                if i:                                        # several pads on one net: a pin of its own for each
+                    order = [d * k * 2.54 for k in range(1, 7) for d in ((1, -1) if tx else (-1, 1))]
+                    off = next((o for o in order if lo + 1.2 <= o <= hi - 1.2 and all(abs(o - u) > 2.5 and not (u and 0 < u / o < 1 and u not in mine) for u in used)), None)
+                    assert off is not None, ("no room for a separate pin", sy.name, p[0], p[1])
+                    used.append(off); mine.append(off)
+                ln = p[5] if box or not p[5] or sy.name == "L_H" else (0.889 if p[5] == 1.27 else p[5] - STUB)
+                out.append(((x + tx * off + ix * STUB, y + ty * off + iy * STUB), (x + tx * off, y + ty * off), p, ln))
+        return gfx, out, bbox
+    ex = {}
+    new = copy.copy(sy); new.tips = {}
+    def pack(out, u):
+        new.tips[u] = [(p[0], a, b, (p[2], p[3]), p[6]) for a, b, p, _ in out]
+        return [(p[0], p[1], a[0], a[1], p[4], ln) + tuple(p[6:]) for a, b, p, ln in out]
+    if sy.units:
+        new.units = []
+        for u, (g, ps) in enumerate(sy.units, 1):
+            g, out, bx = conv(g, ps, sy.bbox); new.units.append((g, pack(out, u)))
+        new.bbox = bx
+    else:
+        g, out, bx = conv(sy.gfx, sy.pins, sy.bbox); new.gfx, new.pins, new.bbox = g, pack(out, 1), bx
+    sy.short = new; new.short = new
+    return new
+
+def add_stubs(s):
+    """Drawing rule: a wire leaves every pin in the pin's own direction, and no two pins touch."""
+    ncs, flags = [], set(s.ncs); moved = set()
+    for c in s.comps:
+        if c["sym"].power:                                   # power symbols move away from the net by one stub
+            p = c["sym"].pins[0]; ix, iy = INWARD[p[4]]; old = (c["x"], c["y"])
+            c["x"], c["y"] = r4(c["x"] + ix * STUB), r4(c["y"] - iy * STUB); s.W((c["x"], c["y"]), old); continue
+        c["sym"] = _short(c["sym"]); ties = {}
+        for num, tip, foot, joint, et in c["sym"].tips[c["unit"]]:
+            at = lambda q_: (r4(c["x"] + q_[0]), r4(c["y"] - q_[1]))
+            if at(joint) in flags: ncs.append(at(tip)); moved.add(at(joint)); continue
+            if et == "no_connect": continue
+            s.W(at(tip), at(foot)); ties.setdefault(at(joint), set()).add(at(foot))
+        for j, feet in ties.items():
+            for k in (0, 1):
+                line = sorted(f for f in feet | {j} if f[k] == j[k])
+                if len(line) > 1: s.W(*line)
+    s.ncs = [f for f in s.ncs if (r4(f[0]), r4(f[1])) not in moved] + ncs
+
+def pin_rule(s, segs):
+    """Every connected pin: one wire, leaving straight out of the pin, and nothing else at its tip."""
+    errs, at, tips = [], {}, {}
+    for a, b in segs: at.setdefault(a, []).append(b); at.setdefault(b, []).append(a)
+    labels = {(l["x"], l["y"]) for l in s.labels}
+    for c in s.comps:
+        for p in c["sym"].unit_pins(c["unit"]):
+            if p[6] == "no_connect": continue
+            t = pin_pos(c, p); nm = "%s.%s" % (c["ref"], p[0])
+            if t in tips: errs.append("PIN TO PIN: %s and %s" % (tips[t], nm))
+            tips[t] = nm
+            if t in s.ncs: continue
+            ix, iy = INWARD[p[4]]; w = at.get(t, [])
+            if len(w) != 1: errs.append("PIN %s has %d wires at its tip" % (nm, len(w))); continue
+            dx, dy = w[0][0] - t[0], w[0][1] - t[1]
+            if dx * ix - dy * iy >= 0 or (dx * iy or dy * ix): errs.append("PIN %s is entered from the side" % nm)
+            if t in labels: errs.append("label directly on pin " + nm)
+    return errs
+
 def finalize(s):
     errs = []
+    if not getattr(s, "stubbed", False): add_stubs(s); s.stubbed = True
     wires = list(s.wires)
     pins = []                                   # (pos, intended net, name, etype)
     for c in s.comps:
@@ -503,6 +591,7 @@ def finalize(s):
         if b[0] < 12 or b[1] < 12 or b[2] > s.paper[1] - 12 or b[3] > s.paper[2] - 12: errs.append("off sheet: " + nme)
     for a, b in segs:
         if min(a[0], b[0]) < 12 or min(a[1], b[1]) < 12 or max(a[0], b[0]) > s.paper[1] - 12 or max(a[1], b[1]) > s.paper[2] - 12: errs.append("wire off sheet %s" % (a,))
+    errs += pin_rule(s, segs)
     s.segs, s.juncs, s.crossings, s.boxes, s.netcount = segs, juncs, crossings, boxes, len(seen)
     return errs
 
@@ -626,7 +715,7 @@ def stage(s, ic, n, yt, PY, v):
 STAGE_NETS = dict(PIN="PIN", PCS="PCS", SW1="SW1", SW2="SW2", HO1="HO1", HO2="HO2", LO1="LO1", LO2="LO2", HB1="HB1", HB2="HB2", PMID="PMID", POUT="POUT")
 def gnd_bottom(s, ic, names, pw="GND"):
     for nm in names:
-        x, y = s.P(ic, nm); s.W((x, y), (x, y + 2.54)); s.PW(pw, x, y + 2.54)
+        x, y = s.P(ic, nm); s.W((x, y), (x, y + 1.27)); s.PW(pw, x, y + 1.27)
 def rows(s, ic, side):
     sy = [c for c in s.comps if c["ref"] == ic][0]
     return sy

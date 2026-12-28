@@ -447,7 +447,7 @@ def loc(nm): LOCAL.add(nm); return ("hl", nm, "passive")
 bb.UPSYM += ("+3V3P",)
 _b = SY["+3V3D"]; add(Sym("+3V3P", "#PWR", _b.gfx, [("1", "+3V3P", 0, 0, 90, 0, "power_in", True)], _b.bbox, power=True))
 # LM70880, RRX 29-pin VQFN. Pin numbers from the datasheet pin table (SNVSCD3).
-mkic("LM70880", left=[(["1", "2", "3", "27", "28", "29"], "VIN"), ("9", "EN"), ("8", "PFM"), ("13", "CONFIG"), ("14", "RT"), ("15", "EXTCOMP"), ("18", "VDDA"), ("19", "VCC")],
+mkic("LM70880", left=[(["1", "2", "3", "27", "28", "29"], "VIN"), None, ("9", "EN"), ("8", "PFM"), ("13", "CONFIG"), ("14", "RT"), ("15", "EXTCOMP"), ("18", "VDDA"), ("19", "VCC")],
      right=[("4", "CBOOT"), ("5", "SW4"), (["20", "21", "22"], "SW"), ("11", "ISNS+"), ("12", "VOUT"), ("6", "BIAS"), ("16", "FB"), ("7", "PG"), ("10", "NC", "nc")],
      bottom=[("17", "AGND"), (["23", "24", "25", "26", "30"], "PGND")])
 mkic("TLV3201", left=[("3", "IN+"), ("4", "IN-")], right=[("1", "OUT")], top=[("5", "VCC")], bottom=[("2", "GND")], minhw=10.16)
