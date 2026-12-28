@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "BattHub-motor")(type "KiCad")(uri "${KIPRJMOD}/BattHub-motor.kicad_sym")(options "")(descr ""))
+)

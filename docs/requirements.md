@@ -1,0 +1,396 @@
+# BattHub: requirements
+
+Dec 28, 2026
+
+One small board balance charges a 3S to 13S LiPo from its own USB-C port and supplies two USB-C outputs at up to 60 W each, with less power on packs below 7S. Once it is installed, nothing gets unplugged: each output has a switch input, and the pack stays connected. BusBar’s charger chip stays; its cell monitor has to change, because it stops at 10 cells.
+
+## Drafted scope: replace the robot’s wiring
+
+BattHub would replace the fuse, main switch, both USB-C modules and the 5 V feed from the Pi. The request is a 3S to 13S pack, a switched battery pass-through for the claw, and an easy way to add regulator boards. The adjustable motor supply is the first of those add-ons. The rest is a proposal, drawn in the draft schematic. It has not been reviewed yet, and board layout waits for that.
+
+| In the robot today | On BattHub | Change to the draft |
+| --- | --- | --- |
+| Fuse and main switch | Electronic cutoff, a soldered backup fuse, and a main switch input that carries only a signal | Pack path sized for about 23 A continuous and 38 A peak, up from 7 A. The worst case is a nearly empty 3S pack |
+| Switch to the claw | Switched battery pass-through, 15 A, with a lockout above 31.5 V | New protected switch. Regulated motor power is an add-on board |
+| Switch to the bone | Its own regulated 12 V, about 1 A, switched | New small boost converter, fed from the 5 V supply |
+| Switch to the Pi’s USB-C module | Output 1 | None |
+| Switch to the router’s USB-C module | Output 2 | None |
+| 5 V rail fed from the Pi | 5 V, 8 A converter on the board | New |
+| Switches to the fan and lidar | Two switched 5 V outputs, about 1 A each, plus two spare 5 V and two spare 3.3 V outputs | New |
+
+All seven switches become small signal inputs. The four spare outputs and the add-on power add five more, so twelve switches share one 13-pin connector. The existing switches can stay but no longer carry load current. The controller goes from 48 to 64 pins and gets a 16-line port expander.
+
+**Size:** about 120 x 95 mm for the main board. The optional motor add-on is about 95 x 55 mm, plus its brake resistor. See Size and heat. BusBar is 184 cm². Areas are estimates.
+
+### Claw: switched battery pass-through
+
+The claw is a RoboClaw 2x7A, confirmed. It is rated for 6 to 34 V, and for 7.5 A continuous and 15 A peak on each of its two channels. The motors listed in the balance-bot code match a goBILDA part that stalls at 9.2 A on 12 V, or 18.4 A for both at once.
+
+The main board feeds the claw straight from the pack through its own protected switch: 15 A continuous and 30 A for a moment.
+
+- **Voltage lockout:** the switch stays off above 31.5 V, without firmware, because the RoboClaw’s limit is 34 V. A full 7S pack is 29.4 V and a full 8S pack is 33.6 V, so the claw runs from the pack on 3S to 7S.
+- **Other loads:** one solder jumper turns the lockout off, and one resistor changes its voltage. Firmware has a matching setting. With the lockout off, never connect the RoboClaw to 8S or more.
+- **Braking:** the energy goes back into the pack.
+
+The motors are 12 V, so the robot’s own software has to do two things:
+
+| Setting | 3S | 4S | 7S |
+| --- | --- | --- | --- |
+| Highest motor duty, 12 V divided by the pack voltage | 95% when full | 71% when full | 41% when full |
+| RoboClaw maximum battery voltage | 14.5 V | 18.5 V | 30.5 V |
+
+The duty limit should follow the measured pack voltage. The RoboClaw has no such limit of its own.
+
+### Expansion connection
+
+Any board that needs switched battery power can plug in here. The main board is complete without one.
+
+| Part | What it gives |
+| --- | --- |
+| Power, female XT60 | Pack voltage, 9 to 54.6 V, 15 A continuous and 30 A for a moment, with its own short-circuit cutoff and switch |
+| Control, 10-pin ribbon (optional) | On/off line, fault line and a two-wire data bus, all 3.3 V |
+
+- **A ready-made regulator:** needs only the power lead, if it takes the pack’s full voltage.
+- **Several add-ons:** split the power lead and put more plugs on the ribbon. They share the 15 A and one switch, and each needs its own bus address. This costs no board area.
+- **Why the claw has its own switch:** one shared switch would save about 4 cm². But a fault in an add-on would stop the claw, both would switch together, and the claw’s lockout would block add-ons on 8S and up.
+
+Rules for an add-on board: accept 60 V in, make its own low-voltage supply, draw under 10 mA until the on/off line goes high, have at most about 200 µF at its input, protect its own outputs, and never feed energy back.
+
+### Add-on 1: adjustable motor supply
+
+This optional board gives 3.6 to 30 V from any 3S to 13S pack, with a brake resistor instead of sending braking energy to the pack. With it, the claw’s lead moves from the main board to this one, and the robot no longer needs the duty limit at 12 V. The output’s short-circuit cutoff needs at least 3.5 V to run, which sets the lower end. Below 6 V the output is for other loads, because the RoboClaw stops there. A small controller on the add-on runs it, and turns the motors off if the main board goes silent for half a second.
+
+The limit is about 200 W, and 15 A from the pack:
+
+| Pack, nearly empty | At 12 V | At 24 V | At 30 V | Heat |
+| --- | --- | --- | --- | --- |
+| 3S, 9 V | 10.6 A | 5.3 A | 4.2 A | 9 to 11 W |
+| 4S, 12 V | 14.1 A | 7.0 A | 5.6 A | 10 to 11 W |
+| 5S to 8S | 15 A | 8.3 A | 6.7 A | 5 to 12 W |
+| 13S, up to 54.6 V | 15 A | 8.3 A | 6.7 A | 5 to 16 W |
+
+- **2 x 7 A at 12 V (168 W):** available from 4S up, and on 3S while the pack is above about 11.9 V.
+- **Motor starts:** short peaks of about 18 A at 12 V, which is both motors stalled. On a nearly empty 3S pack this is right at the limit.
+- **Who holds the limits:** firmware holds the 200 W and 15 A averages. Hardware limits the peak current, and the add-on’s controller switches it off if it overheats.
+
+### Setting the motor voltage
+
+There is no knob. Two solder jumpers on the board set a ceiling, and firmware can only go below it:
+
+| Jumpers soldered | Ceiling |
+| --- | --- |
+| None (as built) | 12 V |
+| First | 18 V |
+| Second | 24 V |
+| Both | 30 V |
+
+With 12 V motors, leave both open. No firmware setting can then ask for more than 12 V. If the supply itself fails, firmware turns the output off when the voltage is too high, and a hardware cutoff acts at 33 V.
+
+### Going above 200 W
+
+| Limit | What it needs | Board area | Heat |
+| --- | --- | --- | --- |
+| 200 W (drawn) | 3S or more, reduced on an empty 3S or 4S | As drawn | up to 16 W |
+| 300 W | 6S or more, and 20 to 30 V | About the same | up to 17 W |
+| 450 W, 15 A at 30 V | 8S or more, and a two-phase converter | About 25 cm² more | 20 to 25 W |
+
+Areas and heat are first-order estimates. The converter’s control loop still has to be simulated.
+
+### Braking on the motor add-on
+
+The supply only passes current one way, so braking energy never reaches the pack. A resistor on its own connector turns it into heat instead.
+
+- **When it acts:** about 5% above the set voltage, at every setting. That is 12.6 V at 12 V and 31.6 V at 30 V.
+- **At the 30 V setting:** the brake acts by 32.4 V in the worst case, a separate cutoff opens at 33.0 V, and the RoboClaw’s limit is 34 V. This is tight but holds on paper.
+- **Resistor:** 2.2 ohm, 50 W, wirewound in an aluminium housing, bolted to the chassis. It takes 6 A (72 W) at 12.6 V and 14 A (450 W) at 31.6 V, in short pulses. Its pulse rating has to be checked for the part bought.
+- **Its switch:** a 100 V transistor on the board. No single pulse lasts longer than about 0.8 s, even if the control circuit sticks.
+- **RoboClaw setting:** maximum battery voltage 15 V for a 12 V output, and 33 V for a 30 V output.
+
+| Resistor fault | What happens |
+| --- | --- |
+| Missing or a broken wire | Firmware sees it before the motors start and refuses to turn them on |
+| Breaks while braking | Firmware turns the motor output off. The board cannot absorb the energy, so the RoboClaw’s maximum battery setting is the only protection left |
+| Shorted, or its connector shorted | The motor output’s own cutoff opens in about 1.2 µs at the first brake pulse |
+| Its return wire touches ground, or its switch fails on | The resistor heats all the time. Firmware sees it and turns the output off |
+
+### Separate supply for the Bone
+
+The Bone takes 9 to 18 V. Its supply runs from the 5 V converter, which keeps working with the pack down to about 6 V. The balance-bot log shows a 3S pack dipping from 10.5 to 7.6 V under motor load, which a step-down supply alone would pass on to the Bone. BattHub’s own low-voltage cutoff needs a delay longer than those dips.
+
+### Switched 5 V and 3.3 V outputs
+
+The request includes some switched 5 V and 3.3 V circuits for sensors or dev boards, not decided yet. The count and current below are assumptions.
+
+| Output | Count | Current each | Connector |
+| --- | --- | --- | --- |
+| 5 V: fan, lidar and two spare | 4 | About 1 A | 2-pin JST XH |
+| 3.3 V, spare | 2 | About 1 A | 3-pin JST XH, middle pin empty |
+| 5 V for the screen | 1 | About 0.8 A | 4-pin, with the screen’s two signal wires |
+
+- **Connectors:** both types are keyed. They differ so that a 3.3 V lead cannot go into a 5 V output. Voltage and polarity get printed beside each one.
+- **Switches:** every output has its own switch input, except the screen, which follows the master switch.
+- **5 V supply:** now 8 A instead of 4 A. The worst case adds up to 7.7 A, including 2.7 A for the Bone’s 12 V at 1 A.
+- **3.3 V supply:** its own 2 A converter, separate from the controller’s 3.3 V, so a fault out there cannot take the controller down.
+- **On a 3S or 4S pack:** everything at full load at once would pass the 23 A the pack path is sized for. Firmware lowers the motor power first.
+
+### Screen
+
+The plan is to add an [Amazon screen](https://www.amazon.com/dp/B0FCXDVBVZ). A search result for that product number names it as an ESP32-2432S028R: 2.8 inch touch, with its own ESP32. The listing itself could not be opened. Versions differ: the one with two USB ports shows inverted colours until its firmware is set for it, and some batches wire CN1 differently, as noted below.
+
+| Item | What the [pin list](https://github.com/witnessmenow/ESP32-Cheap-Yellow-Display/blob/main/PINS.md) and a [board guide](https://deepbluembedded.com/esp32-2432s028r-cheap-yellow-display-pinout-datasheet-schematic/) say |
+| --- | --- |
+| Supply | 5 V. About 115 mA typical, with peaks of a few hundred mA |
+| Signals | 3.3 V, not 5 V tolerant |
+| Connectors | Three 4-pin, 1.25 mm pitch: P1 (5 V, serial, ground), CN1 and P3 (free pins) |
+| Free pins | IO22, IO27, and IO35 as an input only |
+
+- **Wiring:** 5 V and ground go to P1, and the two signal wires go to IO22 and IO27 on CN1. P1’s own serial input is shared with the screen’s USB chip, which would fight BattHub for the line. Some batches leave IO22 unconnected on CN1; it is also on P3.
+- **What it shows (proposed):** pack and cell voltages, charging, output states and faults.
+- **What it can do (proposed):** turn an output off, and back on only while that output’s switch is on.
+- **What it cannot do:** affect protection. BattHub works the same with the screen missing or crashed.
+
+The screen’s own firmware is not part of this work yet.
+
+### Short circuits
+
+The rule: a short must not blow up the board. Every output now has its own cutoff that works without firmware. A short on one output should not drop the others. None of this has been tested on hardware.
+
+| Where | What trips | How fast | How it recovers |
+| --- | --- | --- | --- |
+| USB-C outputs 1 and 2 | TCPP02-M18 opens the output at about 6 A; the converter also limits its own current | 3 to 8 µs | Controller resets it and retries |
+| USB-C output if its converter fails shorted | Hardware cutoff, about 1.4 V above the set voltage | A few µs, calculated | Stays off; needs repair |
+| 5 V or 3.3 V converter fails shorted | Hardware cutoff above 5.8 V or 3.7 V. The loads see a peak of about 6.5 V or 4.4 V | 2 to 3 µs, calculated | The whole board normally turns off; needs repair |
+| Claw, add-on power or motor add-on output, dead short | TPS48111 opens the FET at about 60 A | 1.2 µs | Stays off until its switch is turned off and on |
+| The same three, overload | TPS48111, above about 36 A for the claw and add-on power, and 24 A on the motor add-on | About 15 ms | Same |
+| Bone 12 V | TPS259470A, limited to 1.5 A | 0.5 µs for a dead short | Retries every 110 ms |
+| Fan and lidar | TPS2553 holds the current at about 1 A | 2 µs | Controller turns it off; switch off and on to retry |
+| Spare 5 V, spare 3.3 V and screen supply | TPS2553-1 holds the current at about 1 A (screen 0.8 A), then turns off | 2 µs to limit, about 7.5 ms to turn off | Stays off until its switch is turned off and on; the controller resets the screen |
+| Switch and Pi wires touching ground | Nothing needed; a switch wire reads as “on” |  | When the short is removed |
+| Switch and Pi wires touching pack voltage, up to 54.6 V | Series resistors and clamps protect the controller | At once | When the fault is removed |
+| Any output whose own cutoff fails | Cell monitor opens the pack FETs at about 100 A | Set in firmware, above 50 µs | Everything drops; the controller stays on and retries |
+| Pack connected backwards | The reverse-polarity FET stays off | At once | Connect it correctly |
+| The board itself fails | 30 A soldered fuse | Milliseconds | Replace the fuse |
+
+Four limits remain:
+
+- **Pack leads:** nothing on the board can protect the wires between the pack and the board. Keep a fuse in the lead at the pack.
+- **Fuse rating:** the soldered fuse is rated to break 500 A at 72 V. A strong pack can deliver more, which is another reason for the fuse at the pack.
+- **Balance and thermistor leads:** a short between two balance wires shorts a cell through thin wire, as with any balance lead. The thermistor input has no protection against pack voltage.
+- **5 V supply:** it covers every 5 V output in overload while the Bone draws 1 A. If the Bone were in overload too, all 5 V outputs could drop.
+
+Short tests for the first board. Start from a current-limited supply, then repeat with a fused pack at 3S, 7S and 13S. On 8S and up, check first that the claw output refuses to turn on. Step 7 is for the motor add-on, at 12 V and 30 V.
+
+1. Reverse the pack input at a 0.1 A limit and check that almost nothing flows.
+2. Turn each output on into a short.
+3. Short each output while it runs at full load.
+4. During each short, watch the pack bus and the other outputs, and check that the Pi output does not reset.
+5. Hold each short for one minute and check the temperature.
+6. Remove the short and check that the output recovers as in the table.
+7. Push the motor output up from an outside supply. Check that the brake acts about 5% above the set voltage and that the cutoff opens near 33 V. Repeat with the brake resistor missing, broken mid-test and shorted.
+8. Touch each switch and Pi wire to ground, then to pack voltage through a 0.1 A limit.
+9. Disable the motor cutoff on a sacrificial board and check that the cell monitor opens the pack FETs.
+
+### Master switch
+
+Turning the master switch off stops the motors at once, asks the Pi to shut down, and waits up to 30 s. Then every output goes off. Charging still works with the master switch off.
+
+### Assumptions to confirm
+
+- **Bone current:** about 1 A at 12 V or less, with no motors or servos driven from the Bone. No measured figure was found.
+- **Fan and lidar:** up to about 1 A each at 5 V.
+- **Switch chip:** the TPS48111 replaces BusBar’s LM5060, which reacts too slowly to a dead short. JLC had 9,901 on 2026-12-28.
+
+Sources: [RoboClaw 2x7A datasheet](https://core-electronics.com.au/attachments/localcontent/roboclaw_datasheet_2x7A_42292ec1521.pdf), [RoboClaw manual](https://www.superdroidrobots.com/docs/roboclaw_user_manual.pdf), [motor specification](https://www.gobilda.com/content/spec_sheets/5203-2402-0005_spec_sheet.pdf), [BeagleBone Blue specification](https://wiki.seeedstudio.com/BeagleBone_Blue/), [LM5060 datasheet](https://www.ti.com/lit/gpn/lm5060), and the robot’s own code and logs.
+
+## Requirements
+
+Rows marked Assumed are proposals. The rest was asked for or follows from BusBar’s design.
+
+| Item | Requirement | Basis |
+| --- | --- | --- |
+| Pack | LiPo, 3S to 13S, 9.0 V to 54.6 V | Asked for |
+| No unplugging | Once installed, the pack, the outputs and their loads stay connected. Everything is controlled by switching | Asked for |
+| Charge port | Its own USB-C port, used only for charging and firmware updates | Asked for; the updates are assumed |
+| Outputs 1 and 2 | Two identical USB-C PD outputs, up to 60 W each | Asked for |
+| Switch inputs | Twelve inputs on one 13-pin connector with a shared ground: main, claw, Bone, output 1, output 2, fan, lidar, add-on power, and one for each spare output. Closed is on, open is off | Asked for; the polarity is assumed |
+| Output voltages | 5, 9, 15 and 20 V at up to 3 A, and 5 V at 5 A | Assumed. Only 5 V at 5 A needs a 5 A cable; it is there for a Pi 5 |
+| Outputs while charging | Both can stay on | Assumed |
+| Charge input | 28 V, 5 A (140 W); no charging from lower voltages | Same as BusBar |
+| Charge current | Up to 5 A | Same as BusBar |
+| Balancing | External bleed, 22 ohm per cell, about 190 mA | Same as BusBar |
+| Cell protection | BusBar’s cell-count interlock and separate overvoltage protector | Same as BusBar |
+| Output power on small packs | Throttled by cell count, as in the table below | Agreed, to save space |
+| Other outputs | Switched battery pass-through for the claw, switched battery power for add-on boards, Bone 12 V, four 5 V outputs (fan, lidar, two spare), two 3.3 V outputs and a screen connector. Optional add-on: adjustable motor output, 3.6 to 30 V, about 200 W | Pass-through, add-on boards and motor range asked for; the rest drafted from the robot’s wiring |
+
+Power limits hold down to 3.0 V per cell, so they do not change as the pack drains:
+
+| Pack | Each output, up to | Both outputs | Pack current when empty |
+| --- | --- | --- | --- |
+| 3S | 25 W (5 V, 5 A) | 50 W | about 6.0 A |
+| 4S | 27 W (9 V, 3 A) | 54 W | about 4.8 A |
+| 5S | 27 W (9 V, 3 A) | 54 W | about 3.9 A |
+| 6S | 45 W (15 V, 3 A) | 90 W | about 5.4 A |
+| 7S to 13S | 60 W (20 V, 3 A) | 120 W | about 6.1 A at 7S, 3.3 A at 13S |
+
+The outputs only step down, so their highest voltage has to stay below an empty pack. These pack currents cover the two USB-C outputs alone, at 93 % efficiency. With the motors and the Bone, the pack side is sized for about 23 A continuous and 38 A peak.
+
+At 140 W in and 95 % efficiency, the charge current is:
+
+| Pack | Full voltage | Charge current |
+| --- | --- | --- |
+| 3S to 6S | 12.6 to 25.2 V | 5 A |
+| 8S | 33.6 V | about 4.0 A |
+| 10S | 42.0 V | about 3.2 A |
+| 12S | 50.4 V | about 2.6 A |
+| 13S | 54.6 V | about 2.4 A |
+
+## Switching instead of unplugging
+
+With the main switch off and no charger, the board stays in standby at under 0.1 mA, so the pack can stay connected in storage.
+
+| Event | What the board does |
+| --- | --- |
+| Switch closed | Starts that output |
+| Switch opened | Turns that output off and discharges it, so the load sees the same thing as a pulled cable. Output 1 first asks the Pi to shut down, and waits up to 30 s |
+| Charger plugged in, any state | Wakes, checks the cells and charges. No button or other step |
+| Charger removed | The outputs carry on. With the main switch off, it returns to standby |
+| Pack reaches 3.0 V per cell | Turns the outputs off and drops to its lowest current |
+| Empty pack is recharged | Outputs whose switch is still on come back by themselves |
+| Overload or short on an output | Turns that output off and retries. Turning the switch off and on also clears it |
+| Controller hangs | A watchdog restarts it |
+
+The estimated drain on the pack is:
+
+| State | 4S | 13S |
+| --- | --- | --- |
+| Standby: main switch off, cells still watched | 50 to 75 µA | 65 to 90 µA |
+| Pack empty: monitor shut down, controller asleep | about 22 µA | about 40 µA |
+
+The 47 uF input capacitor could add up to 47 µA by a typical leakage rating. Even then standby takes about 100 mAh a month at most, or 2 % of a 5 Ah pack.
+
+Three limits remain:
+
+- **An empty pack still needs charging soon.** Below 2.5 V per cell the charger refuses the pack, and it would have to come out. From 3.0 V that takes roughly two to six months on a 5 Ah pack.
+- **The Pi needs one or two extra wires.** One tells it to shut down before output 1 turns off, because a sudden cut can corrupt its SD card. An optional second one tells the board that the Pi has halted, so power goes off sooner. Without them, power is simply cut after 30 s.
+- **The input fuse is soldered in.** It should only blow if the board itself fails.
+
+The always-on supply runs all the time here. On BusBar the cell monitor switches it, and that would leave the controller unable to see a charger or a switch after a shutdown. Keeping it on costs about 6 µA.
+
+## Parts
+
+The charger, second-level protector and controller family carry over. The cell monitor changes, and so does every 60 V part on the pack side.
+
+| Job | BusBar | This board | Why |
+| --- | --- | --- | --- |
+| Charger | BQ25756 | [BQ25756](https://www.ti.com/lit/gpn/BQ25756) | 14 cells and 70 V |
+| Charge port PD controller | HUSB238A | HUSB238A | Same 28 V, 5 A input |
+| Cell monitor | BQ76942 | [BQ76952](https://www.ti.com/product/BQ76952) | The [BQ76942](https://www.ti.com/product/BQ76942) stops at 10 cells; TI calls this its drop-in replacement, for 3 to 16 |
+| Second-level protector | BQ77216 | [BQ77216](https://ti.com/lit/gpn/bq77216) | 3 to 16 cells. The 06 suffix (4.275 V trip) is in stock |
+| Output converters, two | none | [LM70880](https://www.ti.com/lit/pdf/SNVSCD3) | 80 V, 8 A buck with the FETs inside, in a 6 x 6 mm package. The 4 A LM70840 cannot give 5 A |
+| Output PD control, two | none | Controller, with [TCPP02-M18](https://st.com/en/protections-and-emi-filters/tcpp02-m18.html) | The controller has PD hardware for two ports built in |
+| Controller | STM32G0B1, 64 pin | [STM32G0B1](https://www.st.com/resource/en/datasheet/stm32g0b1re.pdf), 64 pin | Same package as BusBar. JLC had 200 of the STM32G0B1RCT6 on 2026-12-28 |
+| Always-on supply | LM5165 | [LM5165](https://www.ti.com/lit/gpn/LM5165) | Rated to 65 V |
+| Power FETs | 60 V | 100 V: IPT015N10N5 in the pack path, BSC040N10NS5 in the claw and add-on switches, BSC0805LS elsewhere | 54.6 V leaves too little margin on 60 V parts |
+
+JLC stock on 2026-12-28: BQ25756 7,432; BQ76952 8,570; BQ7721606 4,909; LM70880 389; BSC0805LS 6,765; TCPP02-M18 73. At two TCPP02-M18 per board, that is enough for prototypes only.
+
+## Size and heat
+
+BattHub is a main board plus optional add-on boards. The limit is the opening the boards have to pass through, 118 x 85 mm. There is more room inside the robot, so length matters less than width.
+
+| Board | Size | Parts | Height | Carries |
+| --- | --- | --- | --- | --- |
+| Main | About 120 x 95 mm | Both sides | About 20 mm | Everything the robot needs, including the claw pass-through |
+| Motor add-on, optional | About 95 x 55 mm | One side, back flat against the chassis | About 15 mm | Motor supply, output switch and brake |
+
+Both go in end first with room to spare. An add-on can sit beside the main board, or stacked at about 40 mm. Every feature fits. The main board needs 96 to 114 cm², out of the 114 cm² that 120 x 95 mm gives, so it has little spare room. The pass-through adds about 6 cm² and the expansion connection about 10 cm², including their connectors. Nothing has been placed yet.
+
+### What would shrink the main board further
+
+| Change | Saves | What it costs |
+| --- | --- | --- |
+| No expansion connection | About 10 cm² | No add-on boards |
+| No spare 5 V and 3.3 V outputs | About 7 cm² | The sensor and dev board outputs |
+| Smaller resistors and capacitors (0402) | About 5 cm² | Harder to rework by hand |
+| One switch for the claw and add-ons | About 4 cm² | They switch and trip together, and add-ons stop at 7S |
+| Charger at 60 W instead of 140 W | About 3 cm² | Charging takes over twice as long |
+| USB-C at 30 W per port instead of 60 W | About 3 cm² | No 20 V at 3 A |
+
+Areas are calculated from part sizes, not laid out. Assembly on both sides costs about $34 more per order for setup and stencil, from [JLC’s price list](https://jlcpcb.com/help/article/pcb-assembly-price).
+
+Part areas from the earlier single-board version, before the pass-through and expansion connection:
+
+| Block | Parts area |
+| --- | --- |
+| Pack input and cell monitor | 17 cm² |
+| Charger | 15 cm² |
+| Two USB-C outputs | 14 cm² |
+| Motor supply | 11 cm² |
+| Spare 5 V and 3.3 V outputs, screen | 10 cm² |
+| Controller and switch connectors | 10 cm² |
+| Balancing, 13 cells | 9 cm² |
+| 5 V supply, fan, lidar, Bone | 8 cm² |
+| Motor output switch and brake | 7 cm² |
+| 5 V and 3.3 V cutoff | 5 cm² |
+| Charge port and second protector | 5 cm² |
+
+Each output makes about 2.5 to 3.2 W of heat at 60 W.
+
+Charging at 140 W makes about 5 W of heat. Bleeding all 13 cells at once would add about 10 W, so firmware should limit how many cells bleed together. Four at a time is about 3 W.
+
+## First use: 4S robot
+
+This board was chosen for a 4S robot that runs a Raspberry Pi and a 5 V pocket router, both built in. At 4S it can give the Pi 25 W and the router 15 W, which draws about 3.6 A from an empty pack. Both can run while the pack charges. This section assumes a Pi 5.
+
+|  | BusBar | This board, 3S to 13S | A 4S-only board |
+| --- | --- | --- | --- |
+| Pi 5 at 5 V, 5 A | Yes on paper, from the 5 V output; its connector needs changing | Output 1 | An output designed for it |
+| Router at 5 V | Adjustable output set to 5.0 V, up to 3 A | Output 2 | Second output |
+| Charge with both connected | Yes, it has its own charge port | Yes, it has its own charge port | Only with a separate charge port |
+| Estimated board area | 184 cm² (230 x 80 mm) | About 115 cm² with parts on both sides, with the claw pass-through, Bone, fan and lidar outputs | 40 to 55 cm², plus the charge port |
+
+A Pi 5 [asks only for 5 V](https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-009856-WP-1-USB%20Power%20delivery%20on%20Raspberry%20Pi%205.pdf). If it is not offered 5 A, it still runs, but limits its USB ports to 600 mA in total instead of 1.6 A.
+
+- **BusBar’s 5 V output:** the rail is 5 A, but its JST XH connector is [rated 3 A](https://pcb.mit.edu/labs/lab_01_KiCAD/eXH.pdf). The rail also feeds the 3.3 V output, so that must stay lightly loaded.
+- **Pi on BusBar:** the 5 V output has no USB-C negotiation. Setting `PSU_MAX_CURRENT=5000` on the Pi tells it 5 A is available.
+- **4S-only parts:** the [BQ25798](https://www.ti.com/product/BQ25798) charger handles 1 to 4 cells with its FETs inside, in a 4 x 4 mm package. That accounts for much of the size difference.
+
+## Input spike protection
+
+A 47 uF, 100 V capacitor at the pack input, a TVS and small filters keep every chip within its rating in simulation. Nothing has been measured yet.
+
+| Full 13S pack, 54.6 V | Peak at pack input | Peak at chip supply pins |
+| --- | --- | --- |
+| Plugged in, no protection | about 101 V | about 57 V |
+| Plugged in, TVS only | about 91 V | about 55 V |
+| Plugged in, TVS and 47 uF | about 72 V | about 55 V |
+| 30 A cut off suddenly, TVS and 47 uF | about 74 V | about 59 V |
+
+The tightest chip limits are 68 V for the LM5165 and 85 V for the cell monitor and protector.
+
+- **Input capacitor:** 47 uF, 100 V, with no more than 1 ohm of series resistance. At 3 ohm the input reaches about 84 V. It sits behind the reverse-polarity FET, so a reversed pack cannot damage it.
+- **TVS:** SMDJ58A, across the pack input.
+- **Filters:** 10 ohm and 1 uF for the cell monitor supply, 100 ohm and 0.22 uF on the cell inputs, 47 ohm and 2.2 uF for the LM5165.
+- **Charger and output converters:** behind the pack FETs, which stay open until the bus has precharged, as on BusBar.
+
+The simulation used 0.3 to 1.2 uH of lead inductance and 20 to 60 milliohm of resistance. A hard short on the board itself could reach several hundred amps and exceed these limits. The input fuse is the backstop for that. A short in the claw or add-on wiring is also possible. Their own cutoffs open in about 1.2 µs, with the cell monitor behind it. The voltage spike from that cutoff still needs simulating against these limits.
+
+## Alternatives considered
+
+- **One output sharing the charger’s converter:** 5 to 7 cm² smaller, but that output has to be off whenever the pack charges.
+- **Full output power from 3S:** needs step-up/step-down converters, which would add roughly 10 to 20 cm² of board per output.
+- **14S maximum:** the charger allows it, but a full pack is 58.8 V. That leaves less room for voltage spikes and needs another balance tap.
+- **BusBar’s LM51772 for the outputs:** not usable. Its [recommended maximum is 55 V](https://www.ti.com/lit/gpn/LM51772), against a 54.6 V pack.
+- **TPS25740B for the outputs:** needs no firmware, but TI marks it [not recommended for new designs](https://www.ti.com/product/TPS25740B).
+
+## Still to check
+
+1. Overvoltage cutoff. If an output converter fails shorted, a hardware cutoff opens that output about 1.4 V above its set voltage. By calculation a 5 V port peaks near 8 V for a few microseconds; measure it on the bench. Input capacitor. Choose a 47 uF part with a stated series resistance of 1 ohm or less and low leakage, then measure a 13S plug-in on the first board.
+2. Standby current. Measure it on the first board at 4S and 13S; the figures here are datasheet values plus estimates.
+3. Balance adapters. Work out which header pins carry cells for each pack size below 13S.
+4. Output firmware. ST’s PD software has to be ported to this board, run on two ports at once and be tested with real devices.
+5. Bleed FETs. Choose a part that turns on fully at a gate voltage of 1.5 V.
+
+## Sources
+
+Limits come from the TI and ST pages linked above. BusBar’s values come from its requirements.md and schematics. Stock figures and the TVS and BSC0805LS ratings come from [JLC’s parts library](https://jlcpcb.com/parts). Charge currents, heat and board area are calculated estimates.

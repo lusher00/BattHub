@@ -1,1 +1,22 @@
 # BattHub
+
+
+One board between a 3S to 13S LiPo pack and the supplies that run from it. It balance charges the pack from USB-C and gives two USB-C PD outputs, a protected battery pass-through, 12 V, 5 V and 3.3 V outputs, and a connection for add-on regulator boards.
+
+This is a schematic draft. There is no board layout or firmware, and nothing has been built, simulated or tested.
+
+| Path | What it is |
+| --- | --- |
+| `docs/requirements.md` | Requirements, limits and open checks |
+| `hw/BattHub-draft.pdf` | All schematic pages, main board first |
+| `hw/main/` | KiCad project of the main board |
+| `hw/motor/` | KiCad project of the first add-on, an adjustable motor supply |
+| `hw/tools/` | Python generator for both schematics |
+
+The generator writes both KiCad projects and checks every net against the intended connections. It overwrites edits made to the schematics in KiCad:
+
+```
+python3 hw/tools/gen_schematic.py hw
+```
+
+Some footprints named `BattHub:...` are not drawn yet.
