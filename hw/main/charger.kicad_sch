@@ -324,7 +324,7 @@
 (hierarchical_label "CELL_SEL1" (shape input) (at 403.86 208.28 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "39d6f144-5fda-53ab-850b-31dc10075f2d"))
 (hierarchical_label "CELL_SEL2" (shape input) (at 436.88 208.28 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "d50d2390-c638-5ad9-9f5f-60222b625aa1"))
 (hierarchical_label "CELL_SEL3" (shape input) (at 469.9 208.28 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "4f0ad936-9c41-5d4d-9fef-17ca311c69de"))
-(hierarchical_label "VBUS" (shape passive) (at 518.16 60.96 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "c21a78a3-7954-5345-9f7c-a69eb09b2f0a"))
+(hierarchical_label "PBUS" (shape passive) (at 518.16 60.96 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "44cfaed8-37d8-54f1-afc6-8a14fb108ac8"))
 (symbol (lib_id "BattHub-main:BQ25756") (at 236.22 180.34 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "16c2533a-a29a-56fd-ba45-fba67122b976")
 (property "Reference" "U701" (at 236.22 179.07 0) (effects (font (size 1.27 1.27))))
 (property "Value" "BQ25756" (at 236.22 181.61 0) (effects (font (size 1.27 1.27))))

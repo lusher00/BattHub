@@ -10,7 +10,7 @@ BattHub would replace the fuse, main switch, both USB-C modules and the 5 V feed
 
 | In the robot today | On BattHub | Change to the draft |
 | --- | --- | --- |
-| Fuse and main switch | Electronic cutoff, a plug-in backup fuse, and a main switch input that carries only a signal | Pack path sized for about 23 A continuous and 38 A peak, up from 7 A. The worst case is a nearly empty 3S pack |
+| Fuse and main switch | A real disconnect switch that breaks the battery path, a small main switch for a clean shutdown, an electronic cutoff and a plug-in backup fuse | Pack path sized for about 23 A continuous and 38 A peak, up from 7 A. The worst case is a nearly empty 3S pack |
 | Switch to the claw | Switched battery pass-through, 15 A, with a lockout above 31.5 V | New protected switch. Regulated motor power is an add-on board |
 | Switch to the bone | Its own regulated 12 V, about 1 A, switched | Its own step-up/step-down converter, straight from the battery |
 | Switch to the Pi’s USB-C module | Output 1 | None |
@@ -20,7 +20,7 @@ BattHub would replace the fuse, main switch, both USB-C modules and the 5 V feed
 
 All seven switches become small signal inputs. The four spare outputs and the add-on power add five more, so twelve switches share one 13-pin connector. The existing switches can stay but no longer carry load current. The controller goes from 48 to 64 pins and gets a 16-line port expander.
 
-**Size:** about 120 x 98 mm for the main board. The optional motor add-on is about 95 x 55 mm, plus its brake resistor. See Size and heat. BusBar is 184 cm². Areas are estimates.
+**Size:** about 120 x 103 mm for the main board. The optional motor add-on is about 95 x 55 mm, plus its brake resistor. See Size and heat. BusBar is 184 cm². Areas are estimates.
 
 ### Claw: switched battery pass-through
 
@@ -128,19 +128,22 @@ The request includes some switched 5 V and 3.3 V circuits for sensors or dev boa
 | 5 V for the screen | 1 | About 0.8 A | 4-pin, with the screen’s two signal wires |
 
 - **Connectors:** both types are keyed. They differ so that a 3.3 V lead cannot go into a 5 V output. Voltage and polarity get printed beside each one.
-- **Switches:** every output has its own switch input, except the screen, which follows the master switch.
+- **Switches:** every output has its own switch input, except the screen, which follows the main switch.
 - **5 V supply:** now 8 A instead of 4 A. The worst case adds up to 5 A, because the Bone no longer draws from it.
 - **3.3 V supply:** its own 2 A converter, separate from the controller’s 3.3 V, so a fault out there cannot take the controller down.
 - **On a 3S or 4S pack:** everything at full load at once would pass the 23 A the pack path is sized for. Firmware lowers the motor power first.
 
 ### Switches and digital control
 
-Asked: whether a physical switch per circuit or digital control is smarter, and that everything has to work without a screen or a network. Proposed: both. The controller turns every output on and off, and a switch is only a signal to it, so any number of the twelve can be fitted.
+Decided: the master is a real disconnect, and every other switch turns its output off in hardware, without software. The controller can also switch each output digitally, but only while that output’s switch is on. Everything works without a screen or a network.
 
-- **Without a screen or network:** each output has a saved setting: on with the main switch, off, or follow its switch. The board starts from those settings.
+- **Master disconnect:** a panel switch wired with two heavy wires, in the path from the battery to every output. When it is open, there is a real gap. The charger sits on the battery side, so the pack still charges with it open. It needs a DC switch for at least 30 A at the pack’s full voltage; 32 V DC is enough up to 7S.
+- **Small main switch:** turns everything off in order and lets the Pi shut down first. Use it before opening the disconnect, which cuts the Pi at once.
+- **Without a screen or network:** each output has a saved setting, on or off, and the board starts from it.
 - **Digital control:** a computer or a screen on the data link can also turn outputs on and off. Nothing depends on it.
-- **Off always wins:** if an output is set to follow a switch, no software can turn it on while that switch is off.
-- **Suggested switches:** main and claw. The rest can be digital.
+- **Off always wins:** an open switch, or a broken switch wire, holds its output off. No software can override it.
+- **The Pi’s switch is the exception:** it asks the Pi to shut down first and cuts the power within 30 seconds. A solder jumper makes it cut at once like the others.
+- **No switch fitted:** bridge that output’s solder jumper, and it is controlled digitally only.
 - **Changing the settings:** from a laptop on the charge port, or over the data link.
 - **The screen:** a separate, general-purpose device. BattHub only gives it 5 V and an optional data link.
 
@@ -220,7 +223,7 @@ Rows marked Assumed are proposals. The rest was asked for or follows from BusBar
 | Item | Requirement | Basis |
 | --- | --- | --- |
 | Pack | LiPo, 3S to 13S, 9.0 V to 54.6 V | Asked for |
-| No unplugging | Once installed, the pack, the outputs and their loads stay connected. Everything is controlled by switching | Asked for |
+| No unplugging | Once installed, the pack, the outputs and their loads stay connected. Everything is controlled by switching, with a real master disconnect | Asked for |
 | Charge port | Its own USB-C port, used only for charging and firmware updates | Asked for; the updates are assumed |
 | Outputs 1 and 2 | Two identical USB-C PD outputs, up to 60 W each | Asked for |
 | Switch inputs | Twelve inputs on one 13-pin connector with a shared ground: main, claw, Bone, output 1, output 2, fan, lidar, add-on power, and one for each spare output. Closed is on, open is off | Asked for; the polarity is assumed |
@@ -257,7 +260,7 @@ At 140 W in and 95 % efficiency, the charge current is:
 
 ## Switching instead of unplugging
 
-With the main switch off and no charger, the board stays in standby at under 0.1 mA, so the pack can stay connected in storage.
+With the main switch off and no charger, the board stays in standby at about 0.1 mA, also with the disconnect open, so the pack can stay connected in storage.
 
 | Event | What the board does |
 | --- | --- |
@@ -311,10 +314,10 @@ BattHub is a main board plus optional add-on boards. The limit is the opening th
 
 | Board | Size | Parts | Height | Carries |
 | --- | --- | --- | --- | --- |
-| Main | About 120 x 98 mm | Both sides | About 20 mm | Everything the robot needs, including the claw pass-through |
+| Main | About 120 x 103 mm | Both sides | About 20 mm | Everything the robot needs, including the claw pass-through |
 | Motor add-on, optional | About 95 x 55 mm | One side, back flat against the chassis | About 15 mm | Motor supply, output switch and brake |
 
-Both go in end first with room to spare. An add-on can sit beside the main board, or stacked at about 40 mm. Every feature fits. The main board needs 101 to 119 cm², out of the 118 cm² that 120 x 98 mm gives, so it has little spare room. The pass-through adds about 6 cm² and the expansion connection about 10 cm², including their connectors. Nothing has been placed yet.
+Both go in end first with room to spare. An add-on can sit beside the main board, or stacked at about 40 mm. Every feature fits. The main board needs 106 to 125 cm², out of the 124 cm² that 120 x 103 mm gives, so it has little spare room. The pass-through adds about 6 cm² and the expansion connection about 10 cm², including their connectors. Nothing has been placed yet.
 
 ### What would shrink the main board further
 
@@ -333,12 +336,12 @@ Part areas from the earlier single-board version, before the pass-through and ex
 
 | Block | Parts area |
 | --- | --- |
-| Pack input and cell monitor | 17 cm² |
+| Pack input, cell monitor, disconnect plug | 21 cm² |
 | Charger | 15 cm² |
 | Two USB-C outputs | 14 cm² |
 | Motor supply | 11 cm² |
 | Spare 5 V and 3.3 V outputs, screen | 10 cm² |
-| Controller and switch connectors | 10 cm² |
+| Controller, switch connectors and cutoffs | 12 cm² |
 | Balancing, 13 cells | 9 cm² |
 | 5 V supply, fan, lidar, Bone 12 V | 11 cm² |
 | Motor output switch and brake | 7 cm² |
@@ -358,7 +361,7 @@ This board was chosen for a 4S robot that runs a Raspberry Pi and a 5 V pocket r
 | Pi 5 at 5 V, 5 A | Yes on paper, from the 5 V output; its connector needs changing | Output 1 | An output designed for it |
 | Router at 5 V | Adjustable output set to 5.0 V, up to 3 A | Output 2 | Second output |
 | Charge with both connected | Yes, it has its own charge port | Yes, it has its own charge port | Only with a separate charge port |
-| Estimated board area | 184 cm² (230 x 80 mm) | About 118 cm² with parts on both sides, with the claw pass-through, Bone, fan and lidar outputs | 40 to 55 cm², plus the charge port |
+| Estimated board area | 184 cm² (230 x 80 mm) | About 124 cm² with parts on both sides, with the claw pass-through, Bone, fan and lidar outputs | 40 to 55 cm², plus the charge port |
 
 A Pi 5 [asks only for 5 V](https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-009856-WP-1-USB%20Power%20delivery%20on%20Raspberry%20Pi%205.pdf). If it is not offered 5 A, it still runs, but limits its USB ports to 600 mA in total instead of 1.6 A.
 
