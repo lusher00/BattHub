@@ -10,7 +10,7 @@ BattHub would replace the fuse, main switch, both USB-C modules and the 5 V feed
 
 | In the robot today | On BattHub | Change to the draft |
 | --- | --- | --- |
-| Fuse and main switch | Electronic cutoff, a soldered backup fuse, and a main switch input that carries only a signal | Pack path sized for about 23 A continuous and 38 A peak, up from 7 A. The worst case is a nearly empty 3S pack |
+| Fuse and main switch | Electronic cutoff, a plug-in backup fuse, and a main switch input that carries only a signal | Pack path sized for about 23 A continuous and 38 A peak, up from 7 A. The worst case is a nearly empty 3S pack |
 | Switch to the claw | Switched battery pass-through, 15 A, with a lockout above 31.5 V | New protected switch. Regulated motor power is an add-on board |
 | Switch to the bone | Its own regulated 12 V, about 1 A, switched | New small boost converter, fed from the 5 V supply |
 | Switch to the Pi’s USB-C module | Output 1 | None |
@@ -169,12 +169,12 @@ The rule: a short must not blow up the board. Every output now has its own cutof
 | Switch and Pi wires touching pack voltage, up to 54.6 V | Series resistors and clamps protect the controller | At once | When the fault is removed |
 | Any output whose own cutoff fails | Cell monitor opens the pack FETs at about 100 A | Set in firmware, above 50 µs | Everything drops; the controller stays on and retries |
 | Pack connected backwards | The reverse-polarity FET stays off | At once | Connect it correctly |
-| The board itself fails | 30 A soldered fuse | Milliseconds | Replace the fuse |
+| The board itself fails | 30 A plug-in fuse | Milliseconds | Replace the fuse |
 
 Four limits remain:
 
 - **Pack leads:** nothing on the board can protect the wires between the pack and the board. Keep a fuse in the lead at the pack.
-- **Fuse rating:** the soldered fuse is rated to break 500 A at 72 V. A strong pack can deliver more, which is another reason for the fuse at the pack.
+- **Fuse rating:** the plug-in fuse is rated to break 1000 A at 58 V. A strong pack can deliver more, which is another reason for the fuse at the pack.
 - **Balance and thermistor leads:** a short between two balance wires shorts a cell through thin wire, as with any balance lead. The thermistor input has no protection against pack voltage.
 - **5 V supply:** it covers every 5 V output in overload while the Bone draws 1 A. If the Bone were in overload too, all 5 V outputs could drop.
 
@@ -272,7 +272,7 @@ Three limits remain:
 
 - **An empty pack still needs charging soon.** Below 2.5 V per cell the charger refuses the pack, and it would have to come out. From 3.0 V that takes roughly two to six months on a 5 Ah pack.
 - **The Pi needs one or two extra wires.** One tells it to shut down before output 1 turns off, because a sudden cut can corrupt its SD card. An optional second one tells the board that the Pi has halted, so power goes off sooner. Without them, power is simply cut after 30 s.
-- **The input fuse is soldered in.** It should only blow if the board itself fails.
+- **The main fuse plugs in.** It is a 30 A MINI blade fuse rated for 58 V, Littelfuse 0997030, in a holder at the board edge. It should only blow if the board itself fails. An ordinary 32 V car fuse also fits, but is only safe up to 7S. The 10 A fuse at the charge port stays soldered; it blows only if a faulty charger puts out too much voltage.
 
 The always-on supply runs all the time here. On BusBar the cell monitor switches it, and that would leave the controller unable to see a charger or a switch after a shutdown. Keeping it on costs about 6 µA.
 

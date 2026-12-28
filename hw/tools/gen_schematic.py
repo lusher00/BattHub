@@ -94,7 +94,7 @@ def pack_monitor():
     # ---- pack + input, fuse, TVS
     _y = SY["CONN2R"]; s.IC("CONN2R", "J1", "PACK XT60", DX + 151.13 - 2.54 - _y.hw, 50.8 + _y.hh0, {"+": "PACK_IN", "-": "PACK_NEG"}, "Connector_AMASS:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal")
     LOCAL.add("PACK_NEG"); W((151.13, 60.96), (151.13, 68.58)); HL("PACK_NEG", "passive", 151.13, 68.58, 270)
-    C("FUSE_H", "F1", "0456030 30A", 154.94, 50.8, {"1": "PACK_IN", "2": "VBAT"}, "BattHub:Fuse_456_10.1x3.1mm")
+    C("FUSE_H", "F1", "30A 58V", 154.94, 50.8, {"1": "PACK_IN", "2": "VBAT"}, "Fuse:Fuseholder_Blade_Mini_Keystone_3568")
     W((158.75, 50.8), (203.2, 50.8))
     C("D_V_KT", "D1", "SMDJ58A", 165.1, 60.96, {"1": "VBAT", "2": "VSS"}, FP["smc"], txt="L")
     C("C_V", "C5", "47u 100V", 177.8, 60.96, {"1": "VBAT", "2": "VSS"}, FP["cp10l"])
@@ -190,10 +190,12 @@ def pack_monitor():
         "8. The always-on regulator is not switched by U1 as on BusBar. It runs from VBAT all the time (about 10 uA), so that the controller always\n"
         "   sees the charger and the two switch inputs. Nothing on this board needs the pack to be unplugged to start again.\n"
         "9. CHECK before layout: FUSE/BREG/REGIN tied to VSS when unused, PDSG gate drive of Q3, gate-source protection for Q1/Q2/Q3,\n"
-        "   pulse rating of R6, F1 part and footprint, C2 value for the gate charge of Q1 and Q2, trip delays long enough for motor dips on 3S (7.6 V seen).\n"
+        "   pulse rating of R6, heat of F1 and its holder at 23 A, C2 value for the gate charge of Q1 and Q2, trip delays long enough for motor dips on 3S (7.6 V seen).\n"
         "10. Shorts: every output has its own cutoff. U1 is the second line: set its short-circuit trip to 100 mV (100 A in R9) with a delay above 50 us, so the\n"
         "   output cutoffs act first. When U1 trips, every output drops, and the controller stays on. F1 is the last resort if Q1, Q2 or the board itself fails.\n"
-        "   F1 breaks up to 500 A at 72 V. A strong pack can deliver more, and nothing here protects the pack leads: keep a fuse in the lead at the pack.", 300.0, 270.0)
+        "   F1 is a plug-in MINI blade fuse, Littelfuse 0997030 (30 A, breaks 1000 A at 58 V), in a Keystone 3568 holder at the board edge. Above 7S never fit an\n"
+        "   ordinary 32 V blade fuse: it fits the holder but may not break the arc. A strong pack can deliver more than 1000 A, and nothing here protects the pack\n"
+        "   leads: keep a fuse in the lead at the pack.", 300.0, 270.0)
     return s
 
 def protector():
