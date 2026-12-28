@@ -50,9 +50,9 @@ The core works alone as a balance charger and battery protector. It has six iden
 | Board | What it does | Its switches |
 | --- | --- | --- |
 | Core | Fuse, master disconnect, cell monitor, balance relays, charger, USB-C charge port, bench supply, main controller, WiFi header | Main |
-| USB-C module, two fitted | 5 to 20 V, up to 60 W. Optional Pi shutdown wires | One |
+| USB-C module, two fitted | 5 to 20 V, up to 60 W. Data plug for the computer it feeds | One |
 | Low-voltage module | 5 V for the fan, the lidar and two spares, 3.3 V for two spares, and the screen | Six |
-| Adjustable module | 3.3 to 24 V, about 60 W, set by a solder jumper. 12 V for the Bone | One |
+| Adjustable module | 3.3 to 24 V, about 60 W, set by a solder jumper. 12 V for the Bone. The same data plug | One |
 | Switch module | Battery voltage for the claw, with a brake resistor plug | One |
 | Motor module, optional | 3.6 to 30 V for the motors, with a brake | One |
 
@@ -72,7 +72,7 @@ Every module lead has the same plug, an Amass XT30(2+2) with two power and two s
 
 Rules for a module: accept 60 V in, make its own low-voltage supply, keep its loads off until the run wire is high, have at most about 100 µF at its input, protect its own outputs, and never feed energy back, except braking energy from the claw.
 
-All five designs of the basic set fit on one panel of about 171 x 175 mm: the core, two USB-C, low voltage, adjustable and two switch modules. JLC [charges assembly setup again for each extra design](https://jlcpcb.com/help/article/pcb-assembly-price), about $51 for boards with parts on both sides, so roughly $205 more per order. Later orders can hold only the modules that change.
+All five designs of the basic set fit on one panel of about 171 x 178 mm: the core, two USB-C, low voltage, adjustable and two switch modules. JLC [charges assembly setup again for each extra design](https://jlcpcb.com/help/article/pcb-assembly-price), about $51 for boards with parts on both sides, so roughly $205 more per order. Later orders can hold only the modules that change.
 
 ### Motor module: adjustable motor supply
 
@@ -164,14 +164,26 @@ Decided: the master is a real disconnect, and every other switch turns its outpu
 
 - **Master disconnect:** a panel switch wired with two heavy wires, right behind the main fuse. When it is open, the core and every module are cut off from the battery, and relays open the balance leads too, so nothing can drain the pack. It has to be closed to charge the pack. It needs a DC switch rated for at least the fuse’s current at the pack’s full voltage; 32 V DC is enough up to 7S. The first robot needs no more than 10 A: fit a 15 A fuse (Littelfuse 0997015, same holder) and a 15 A or larger switch, and limit the total to 10 A in firmware. With the 30 A fuse, use a 30 A switch.
 - **Balance leads:** each one runs through a small relay contact that opens by itself without power. A 4S pack needs 2 of the 7 relays, a 13S pack all of them. They use about 0.1 W each while the board runs. Below 13S, solder links join the unused inputs; never plug a bigger pack into a board with links.
-- **Small main switch:** drops the run wire, so the modules turn off at once in hardware, and the Pi’s module lets the Pi shut down first. Then the core opens the pack switch, and all modules lose power. Use it before opening the disconnect, which cuts the Pi at once.
+- **Small main switch:** drops the run wire, so the modules turn off at once in hardware, and the modules of the Pi and the Bone let them shut down first. Then the core opens the pack switch, and all modules lose power. Use it before opening the disconnect, which cuts both at once.
 - **Without a screen or network:** each output has a saved setting, on or off, and the board starts from it.
 - **Digital control:** a computer or a screen on the data link can also turn outputs on and off. Nothing depends on it.
 - **Off always wins:** an open switch, or a broken switch wire, holds its output off. No software can override it.
-- **The Pi’s switch is the exception:** it asks the Pi to shut down first and cuts the power within 30 seconds. A solder jumper makes it cut at once like the others.
+- **The Pi’s and the Bone’s switches are the exception:** they ask the computer to shut down first and cut the power within 30 seconds, or at once if no computer is plugged into the module’s data plug. A solder jumper makes them cut at once in hardware like the others.
 - **No switch fitted:** bridge that output’s solder jumper, and it is controlled digitally only.
 - **Changing the settings:** from a laptop on the charge port, or over the data link.
 - **The screen:** a separate, general-purpose device. BattHub only gives it 5 V and an optional data link.
+
+### The Pi and the Bone: clean shutdown, and each can switch the other off
+
+The USB-C and adjustable modules have the same 5-pin plug for the computer they power. It carries a 3.3 V serial link and two optional shutdown wires.
+
+- **Clean shutdown:** the module asks the computer to shut down, and cuts the power once it has halted, 30 seconds later at most. This happens when its switch or the main switch opens, when the pack is nearly empty, or when the other computer asks.
+- **Switching each other off:** the Pi can switch the Bone off and on, and the Bone can do the same to the Pi. If one hangs, the other can cut it at once and start it again.
+- **Switches still win:** a computer cannot turn on an output whose switch is open.
+- **Starting again:** after a switch-off by request, ask from the other computer, or turn that switch off and on.
+- **Data:** pack voltage, current, cell voltages and faults are available to both computers over the same link.
+- **Wiring:** three wires are enough, two for data and ground. Each computer needs a small service program, which is not written yet. A Pi can use the two shutdown wires without one.
+- **A computer that is off gets no power from the plug,** because the module only pulls its lines low.
 
 ### Bench supply: charge, run, or both
 
@@ -228,8 +240,8 @@ The rule: a short must not blow up the board. Every output now has its own cutof
 | Adjustable output | The converter limits the current to 5 A. If it fails and the output goes 22 % above the jumper’s voltage (14.8 V at 12 V), a TPS48111 cuts its input | About 1 µs for the input cutoff | Overload and short: retries by itself. Input cutoff: stays off until its switch is turned off and on |
 | Fan and lidar | TPS2553 holds the current at about 1 A | 2 µs | Controller turns it off; switch off and on to retry |
 | Spare 5 V, spare 3.3 V and screen supply | TPS2553-1 holds the current at about 1 A (screen 0.8 A), then turns off | 2 µs to limit, about 7.5 ms to turn off | Stays off until its switch is turned off and on; the controller resets the screen |
-| Switch and Pi wires touching ground | Nothing needed; a switch wire reads as “on” |  | When the short is removed |
-| Switch and Pi wires touching pack voltage, up to 54.6 V | Series resistors and clamps protect the controller | At once | When the fault is removed |
+| Switch and data wires touching ground | Nothing needed; a switch wire reads as “on” |  | When the short is removed |
+| Switch and data wires touching pack voltage, up to 54.6 V | Series resistors and clamps protect the controller, but not the computer on the data plug | At once | When the fault is removed |
 | Module lead or module input | The cell monitor opens the pack FETs at about 100 A, or that port’s fuse blows | Which comes first still has to be checked | The core retries. Remove the short, and replace the fuse if it blew |
 | Any output whose own cutoff fails | Cell monitor opens the pack FETs at about 100 A | Set in firmware, above 50 µs | Everything drops; the controller stays on and retries |
 | Pack connected backwards | The reverse-polarity FET stays off | At once | Connect it correctly |
@@ -251,12 +263,12 @@ Short tests for the first board. Start from a current-limited supply, then repea
 5. Hold each short for one minute and check the temperature.
 6. Remove the short and check that the output recovers as in the table.
 7. Push the motor output up from an outside supply. Check that the brake acts about 5% above the set voltage and that the cutoff opens near 33 V. Repeat with the brake resistor missing, broken mid-test and shorted. On the switch module, check that the brake acts near 30.4 V, below the lockout.
-8. Touch each switch and Pi wire to ground, then to pack voltage through a 0.1 A limit.
+8. Touch each switch and data wire to ground, then to pack voltage through a 0.1 A limit.
 9. Disable the motor cutoff on a sacrificial board and check that the cell monitor opens the pack FETs.
 
 ### Main switch
 
-Turning the small main switch off stops the motors at once, asks the Pi to shut down, and waits up to 30 s. Then every output goes off. Charging still works with the main switch off.
+Turning the small main switch off stops the motors at once, asks the Pi and the Bone to shut down, and waits up to 30 s. Then every output goes off. Charging still works with the main switch off.
 
 ### Assumptions to confirm
 
@@ -316,7 +328,7 @@ For storage, open the master disconnect: the board then draws nothing, and the p
 | Event | What the board does |
 | --- | --- |
 | Switch closed | Starts that output |
-| Switch opened | Turns that output off and discharges it, so the load sees the same thing as a pulled cable. The Pi’s module first asks the Pi to shut down, and waits up to 30 s |
+| Switch opened | Turns that output off and discharges it, so the load sees the same thing as a pulled cable. The modules of the Pi and the Bone first ask them to shut down, and wait up to 30 s |
 | Charger plugged in, master disconnect closed | Wakes, checks the cells and charges. No button or other step |
 | Charger removed | The outputs carry on. With the main switch off, it returns to standby |
 | Pack reaches 3.0 V per cell | Turns the outputs off and drops to its lowest current |
@@ -336,7 +348,7 @@ The 47 uF input capacitor could add up to 47 µA by a typical leakage rating. Ev
 Three limits remain:
 
 - **An empty pack still needs charging soon, unless the master disconnect is open.** Below 2.5 V per cell the charger refuses the pack, and it would have to come out. From 3.0 V that takes roughly two to six months on a 5 Ah pack.
-- **The Pi needs one or two extra wires.** One tells it to shut down before its USB-C output turns off, because a sudden cut can corrupt its SD card. An optional second one tells the board that the Pi has halted, so power goes off sooner. Without them, power is simply cut after 30 s.
+- **A clean shutdown needs a cable to the Pi and one to the Bone.** A sudden cut can corrupt their storage. Without the cable, the power is simply cut.
 - **The main fuse plugs in.** It is a 30 A MINI blade fuse rated for 58 V, Littelfuse 0997030, in a holder at the board edge. It should only blow if the board itself fails. An ordinary 32 V car fuse also fits, but is only safe up to 7S. The 10 A fuse at the charger stays soldered; it blows only if a faulty charger puts out too much voltage.
 
 The always-on supply runs whenever the master disconnect is closed. On BusBar the cell monitor switches it, and that would leave the controller unable to see a charger or a switch after a shutdown. Keeping it on costs about 6 µA.
@@ -369,11 +381,11 @@ BattHub is a battery core plus modules, wired together inside the robot. The lim
 | Core | About 120 x 90 mm, about 20 mm tall | 97 to 115 cm² |
 | USB-C module, each | About 45 x 36 mm | 14 to 16 cm² |
 | Low-voltage module | About 45 x 60 mm | 25 to 29 cm² |
-| Adjustable module | About 45 x 47 mm | 19 to 22 cm² |
+| Adjustable module | About 45 x 50 mm | 21 to 24 cm² |
 | Switch module, each | About 37 x 51 mm | 17 to 20 cm² |
 | Motor module, optional | About 95 x 55 mm | 41 to 49 cm², parts on one side |
 
-The core goes in end first. All sizes assume parts on both sides, except the motor module, whose back lies flat against the chassis. They are calculated from part sizes; nothing has been placed yet. The basic set adds up to about 226 cm², against 151 cm² for the earlier single board. The extra area is plugs, port fuses, and a supply and controller on every module.
+The core goes in end first. All sizes assume parts on both sides, except the motor module, whose back lies flat against the chassis. They are calculated from part sizes; nothing has been placed yet. The basic set adds up to about 228 cm², against 151 cm² for the earlier single board. The extra area is plugs, port fuses, and a supply and controller on every module.
 
 Each output makes about 2.5 to 3.2 W of heat at 60 W.
 
@@ -388,7 +400,7 @@ This board was chosen for a 4S robot that runs a Raspberry Pi and a 5 V pocket r
 | Pi 5 at 5 V, 5 A | Yes on paper, from the 5 V output; its connector needs changing | One USB-C module | An output designed for it |
 | Router at 5 V | Adjustable output set to 5.0 V, up to 3 A | The second USB-C module | Second output |
 | Charge with both connected | Yes, it has its own charge port | Yes, it has its own charge port | Only with a separate charge port |
-| Estimated board area | 184 cm² (230 x 80 mm) | About 226 cm² over seven boards, with the claw pass-through, Bone, fan and lidar outputs | 40 to 55 cm², plus the charge port |
+| Estimated board area | 184 cm² (230 x 80 mm) | About 228 cm² over seven boards, with the claw pass-through, Bone, fan and lidar outputs | 40 to 55 cm², plus the charge port |
 
 A Pi 5 [asks only for 5 V](https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-009856-WP-1-USB%20Power%20delivery%20on%20Raspberry%20Pi%205.pdf). If it is not offered 5 A, it still runs, but limits its USB ports to 600 mA in total instead of 1.6 A.
 
