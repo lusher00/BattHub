@@ -137,7 +137,7 @@ The request includes some switched 5 V and 3.3 V circuits for sensors or dev boa
 
 Decided: the master is a real disconnect, and every other switch turns its output off in hardware, without software. The controller can also switch each output digitally, but only while that output’s switch is on. Everything works without a screen or a network.
 
-- **Master disconnect:** a panel switch wired with two heavy wires, in the path from the battery to every output. When it is open, there is a real gap. The charger sits on the battery side, so the pack still charges with it open. It needs a DC switch for at least 30 A at the pack’s full voltage; 32 V DC is enough up to 7S.
+- **Master disconnect:** a panel switch wired with two heavy wires, in the path from the battery to every output. When it is open, there is a real gap. The charger sits on the battery side, so the pack still charges with it open. It needs a DC switch rated for at least the fuse’s current at the pack’s full voltage; 32 V DC is enough up to 7S. The first robot needs no more than 10 A: fit a 15 A fuse (Littelfuse 0997015, same holder) and a 15 A or larger switch, and limit the total to 10 A in firmware. With the 30 A fuse, use a 30 A switch.
 - **Small main switch:** turns everything off in order and lets the Pi shut down first. Use it before opening the disconnect, which cuts the Pi at once.
 - **Without a screen or network:** each output has a saved setting, on or off, and the board starts from it.
 - **Digital control:** a computer or a screen on the data link can also turn outputs on and off. Nothing depends on it.
