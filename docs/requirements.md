@@ -70,7 +70,7 @@ Every module lead has the same plug, an Amass XT30(2+2) with two power and two s
 - **A plain regulator without a processor** can use a port too. It then runs whenever the pack switch is on.
 - **A short in a module lead** can trip the whole core before that port’s fuse blows. Everything then drops, and the core retries.
 
-Rules for a module: accept 60 V in, make its own low-voltage supply, keep its loads off until the run wire is high, have at most about 100 µF at its input, protect its own outputs, and never feed energy back.
+Rules for a module: accept 60 V in, make its own low-voltage supply, keep its loads off until the run wire is high, have at most about 100 µF at its input, protect its own outputs, and never feed energy back, except braking energy from the claw.
 
 All five designs of the basic set fit on one panel of about 171 x 165 mm: the core, two USB-C, low voltage, 12 V and two switch modules. JLC [charges assembly setup again for each extra design](https://jlcpcb.com/help/article/pcb-assembly-price), about $51 for boards with parts on both sides, so roughly $205 more per order. Later orders can hold only the modules that change.
 
@@ -366,7 +366,7 @@ BattHub is a battery core plus modules, wired together inside the robot. The lim
 | Switch module, each | About 37 x 51 mm | 17 to 20 cm² |
 | Motor module, optional | About 95 x 55 mm | 41 to 49 cm², parts on one side |
 
-The core goes in end first. All sizes assume parts on both sides, except the motor module, whose back lies flat against the chassis. They are calculated from part sizes; nothing has been placed yet, and the size of the module plug still has to be confirmed. The basic set adds up to about 220 cm², against 151 cm² for the earlier single board. The extra area is plugs, port fuses, and a supply and controller on every module.
+The core goes in end first. All sizes assume parts on both sides, except the motor module, whose back lies flat against the chassis. They are calculated from part sizes; nothing has been placed yet. The basic set adds up to about 220 cm², against 151 cm² for the earlier single board. The extra area is plugs, port fuses, and a supply and controller on every module.
 
 Each output makes about 2.5 to 3.2 W of heat at 60 W.
 
@@ -424,7 +424,7 @@ The simulation used 0.3 to 1.2 uH of lead inductance and 20 to 60 milliohm of re
 3. Balance adapters. Work out which header pins carry cells for each pack size below 13S.
 4. Output firmware. ST’s PD software has to be ported to the USB-C module and be tested with real devices.
 5. Bleed FETs. Choose a part that turns on fully at a gate voltage of 1.5 V.
-6. Module plug. Confirm the current rating, contact numbers and drawing of the XT30(2+2), and find a source for the female board version. JLC lists only male ones.
+6. Module plug. The XT30(2+2) is rated 15 A continuous and 30 A for one minute, which fits the 15 A port fuses with nothing to spare. Confirm its contact numbers, and find a source for the female board version. JLC lists only male ones.
 7. Port fuses. Check that a port’s fuse blows before the main fuse.
 8. Data wire. Count errors with the motors running, and check that a module without power does not hold the wire low.
 

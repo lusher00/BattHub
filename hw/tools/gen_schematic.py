@@ -1000,13 +1000,14 @@ def module_ports():                                       # core side: six ident
         "4. BUS: one serial wire shared by all modules (one-wire UART, open drain, about 57600 baud, with checksums and retries). The core asks and one module answers. No bus chips are needed.\n"
         "   A dead bus stops reporting and remote control. The switches, short-circuit cutoffs and RUN keep working.\n"
         "5. RUN: high while the main switch is closed, made by Q1401 without firmware. Low, or a broken wire, makes a module cut its outputs in hardware.\n"
-        "6. Rules for a module: rated for 60 V at its input, at most about 100 uF there, protects its own outputs, never feeds energy back into the port, and keeps its signal pins safe when unpowered.\n"
+        "6. Rules for a module: rated for 60 V at its input, at most about 100 uF there, protects its own outputs, never feeds energy back into the port (except braking energy, note 1 of the claw sheet), and keeps its signal pins safe when unpowered.\n"
         "   The input capacitors charge through the core's predischarge path, so modules must keep their loads off until RUN is high.\n"
         "7. A plain regulator without a controller can use a port too: it needs only the two power contacts, and it then runs whenever the pack FETs are on.\n"
         "8. Signal grounds return through the power contact. At 15 A a short lead shifts it by less than 0.1 V, which the levels allow for.\n"
         "9. RT2 sits next to the ports. Firmware holds the total from the pack at 23 A, or below the main fuse.\n"
         "10. A short in a module lead can trip the pack FETs before the port fuse blows. Everything then drops, and the core retries.\n"
-        "11. CHECK: contact ratings, pin numbers and footprints of the XT30(2+2), source for its female board version, which fuse blows first (port, main or none),\n"
+        "11. The plug is rated 15 A continuous (less than 60 C rise with 18 AWG wire) and 30 A for one minute, 500 V DC: a port fuse may not be larger than 15 A. Do not unplug it live.\n"
+        "12. CHECK: pin numbers and footprints of the XT30(2+2), source for its female board version, which fuse blows first (port, main or none),\n"
         "   the 1k and 10k resistors with a signal wire touching pack voltage, bus errors beside running motors, bus capacitance with six leads,\n"
         "   and that a module without power (its port fuse blown) does not hold the bus low.", 30.48, 269.24)
     return s
