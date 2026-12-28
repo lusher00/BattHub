@@ -463,6 +463,23 @@ mkic("TPS48111", left=[("20", "VS"), ("18", "CS+"), ("17", "CS-"), ("19", "ISCP"
      right=[("15", "PU"), ("14", "PD"), ("12", "BST"), ("13", "SRC"), ("11", "G"), ("5", "FLT_I"), ("4", "FLT_T"), ("9", "TMR"), ("8", "IWRN"), ("7", "IMON")], bottom=[("6", "GND")])
 
 mkic("UCC27517", left=[("3", "IN+"), ("4", "IN-")], right=[("5", "OUT")], top=[("1", "VDD")], bottom=[("2", "GND")], minhw=10.16)
+def brake_chopper(s, out, lo):                             # brake resistor, its FET and driver, on the output side of Q801, so U801 also protects the resistor and its connector
+    LOCAL.update(("BR_D", "BR_G", out)); res = lambda val, net2, fp="r0603": ("s", "R", s.ref("R"), val, FP[fp], net2); cap = lambda val, net2, fp="c0603": ("s", "C", s.ref("C"), val, FP[fp], net2)
+    G = [("w", 2.54), ("g", "GND")]; yb, xb = 121.92, 436.88
+    (xj, _), m = s.lane((xb, yb), 1, out, [("w", 30.48), ("m", "d"), ("w", 43.18)]); s.lane((xb, yb), -1, out, [("w", 5.08), loc(out)])
+    s.C("CONN2", "J802", "BRAKE RESISTOR", xj + 5.08, yb, {"1": out, "2": "BR_D"}, "Connector_AMASS:AMASS_XT30PW-M_1x02_P2.50mm_Horizontal")
+    xd, yd = s.hang(m["d"], out, [("w", 5.08), ("s", "DR", s.ref("D"), "SK510C", FP["smc"], "BR_D"), ("w", 5.08)])
+    s.W((xj, yb + 2.54), (xj - 5.08, yb + 2.54), (xj - 5.08, yd), (xd, yd)); xq = xd
+    s.C("NFET_V_GL", s.ref("Q"), "BSC0805LS", xq, yd + 15.24, {"3": "BR_D", "2": "GND", "1": "BR_G"}); s.W((xq, yd), (xq, yd + 10.16)); s.PW("GND", xq, yd + 20.32)
+    xv, yv = s.hang((xj - 5.08, yd), "BR_D", [("w", 5.08), res("100k", "BR_SNS")]); s.lane((xv, yv), 1, "BR_SNS", [("w", 15.24), ("hl", "BR_SNS", "output")]); s.hang((xv, yv), "BR_SNS", [res(lo, "GND"), ("g", "GND")])
+    yg = yd + 15.24; _, m = s.lane((xq - 5.08, yg), -1, "BR_G", [("w", 15.24), ("m", "r"), ("w", 7.62), loc("BR_G")]); s.hang(m["r"], "BR_G", [res("10k", "GND"), ("g", "GND")])
+    y = SY["UCC27517"]; s.IC("UCC27517", "U803", "UCC27517", 487.68, 210.82 + y.hh0, {"VDD": "+5V", "IN+": "BR_IN", "IN-": "GND", "OUT": "BR_DR", "GND": "GND"}, "Package_TO_SOT_SMD:SOT-23-5")
+    B = lambda nm: s.P("U803", nm)
+    _, m = s.lane(B("IN+"), -1, "BR_IN", [("w", 5.08), res("1k", "BR_T"), ("w", 7.62), ("m", "z"), ("w", 17.78), ("m", "r"), ("w", 10.16), cap("4u7", "BRAKE", "c0805"), ("w", 5.08), loc("BRAKE") if "BRAKE" in LOCAL else ("hl", "BRAKE", "input")])
+    s.hang(m["z"], "BR_T", [("s", "DR", s.ref("D"), "BAT54", FP["sod123"], "GND"), ("g", "GND")]); s.hang(m["r"], "BR_T", [res("1M", "GND"), ("g", "GND")])
+    s.lane(B("IN-"), -1, "GND", G); s.lane(B("OUT"), 1, "BR_DR", [("w", 2.54), res("4R7", "BR_G"), ("w", 5.08), loc("BR_G")]); bb.gnd_bottom(s, "U803", ["GND"])
+    xc, yc = B("VDD"); s.W((xc, yc), (xc, yc - 5.08)); _, m = s.lane((xc, yc - 5.08), 1, "+5V", [("w", 15.24), ("m", "k"), ("w", 12.7), ("u", "+5V")]); s.hang(m["k"], "+5V", [cap("1u", "GND"), ("g", "GND")], up=True)
+
 def motor():
     s = Sheet("motor", "BattHub motor module - Motor output switch, brake resistor and voltage ceiling", base=800, paper=("A2", 594, 420))
     res = lambda val, net2, fp="r0603": ("s", "R", s.ref("R"), val, FP[fp], net2)
@@ -524,21 +541,7 @@ def motor():
     s.hang(m["k"], "M_EN", [cap("100n", "GND"), ("g", "GND")], up=True)
     s.lane(Q("OUT"), 1, "MOT_EN", [("w", 12.7), ("hl", "MOT_EN", "output")])
     bb.gnd_bottom(s, "U802", ["GND"])
-    # brake chopper on the output side of Q801, so U801 also protects the resistor and its connector
-    LOCAL.update(("BR_D", "BR_G")); yb, xb = 121.92, 436.88
-    (xj, _), m = s.lane((xb, yb), 1, "MOT_OUT", [("w", 30.48), ("m", "d"), ("w", 43.18)]); s.lane((xb, yb), -1, "MOT_OUT", [("w", 5.08), loc("MOT_OUT")])
-    s.C("CONN2", "J802", "BRAKE RESISTOR", xj + 5.08, yb, {"1": "MOT_OUT", "2": "BR_D"}, "Connector_AMASS:AMASS_XT30PW-M_1x02_P2.50mm_Horizontal")
-    xd, yd = s.hang(m["d"], "MOT_OUT", [("w", 5.08), ("s", "DR", s.ref("D"), "SK510C", FP["smc"], "BR_D"), ("w", 5.08)])
-    s.W((xj, yb + 2.54), (xj - 5.08, yb + 2.54), (xj - 5.08, yd), (xd, yd)); xq = xd
-    s.C("NFET_V_GL", s.ref("Q"), "BSC0805LS", xq, yd + 15.24, {"3": "BR_D", "2": "GND", "1": "BR_G"}); s.W((xq, yd), (xq, yd + 10.16)); s.PW("GND", xq, yd + 20.32)
-    xv, yv = s.hang((xj - 5.08, yd), "BR_D", [("w", 5.08), res("100k", "BR_SNS")]); s.lane((xv, yv), 1, "BR_SNS", [("w", 15.24), ("hl", "BR_SNS", "output")]); s.hang((xv, yv), "BR_SNS", [res("10k", "GND"), ("g", "GND")])
-    yg = yd + 15.24; _, m = s.lane((xq - 5.08, yg), -1, "BR_G", [("w", 15.24), ("m", "r"), ("w", 7.62), loc("BR_G")]); s.hang(m["r"], "BR_G", [res("10k", "GND"), ("g", "GND")])
-    y = SY["UCC27517"]; s.IC("UCC27517", "U803", "UCC27517", 487.68, 210.82 + y.hh0, {"VDD": "+5V", "IN+": "BR_IN", "IN-": "GND", "OUT": "BR_DR", "GND": "GND"}, "Package_TO_SOT_SMD:SOT-23-5")
-    B = lambda nm: s.P("U803", nm)
-    _, m = s.lane(B("IN+"), -1, "BR_IN", [("w", 5.08), res("1k", "BR_T"), ("w", 7.62), ("m", "z"), ("w", 17.78), ("m", "r"), ("w", 10.16), cap("4u7", "BRAKE", "c0805"), ("w", 5.08), ("hl", "BRAKE", "input")])
-    s.hang(m["z"], "BR_T", [("s", "DR", s.ref("D"), "BAT54", FP["sod123"], "GND"), ("g", "GND")]); s.hang(m["r"], "BR_T", [res("1M", "GND"), ("g", "GND")])
-    s.lane(B("IN-"), -1, "GND", G); s.lane(B("OUT"), 1, "BR_DR", [("w", 2.54), res("4R7", "BR_G"), ("w", 5.08), loc("BR_G")]); bb.gnd_bottom(s, "U803", ["GND"])
-    xc, yc = B("VDD"); s.W((xc, yc), (xc, yc - 5.08)); _, m = s.lane((xc, yc - 5.08), 1, "+5V", [("w", 15.24), ("m", "k"), ("w", 12.7), ("u", "+5V")]); s.hang(m["k"], "+5V", [cap("1u", "GND"), ("g", "GND")], up=True)
+    brake_chopper(s, "MOT_OUT", "10k")
     s.T("NOTES\n"
         "1. Output switch for the adjustable motor supply (motor_supply sheet). VMOT is that supply's output, 3.6 to 30 V. Nothing on this sheet touches the pack directly.\n"
         "2. Short circuit: U801 opens Q801 in about 1.2 us once R801 carries more than 60 A (set by the 3k4 on ISCP). No firmware is involved.\n"
@@ -1303,13 +1306,26 @@ def claw():
     s.hang(m["z"], "LK_REF", [("s", "Z", s.ref("D"), "LM4041 1.225V", FP["sot23"], "GND"), ("g", "GND")], side="L")
     s.hang(m["p"], "M_EN", [res("10k", "GND"), ("g", "GND")], side="L")
     _, m = s.lane(Q("IN-"), -1, "LK_SNS", [("w", 7.62), ("m", "c"), ("w", 17.78), ("m", "d"), ("w", 12.7), res("1M 0.1%", "VBUS"), ("w", 5.08), ("hl", "VBUS", "input")])
-    s.hang(m["c"], "LK_SNS", [cap("10n", "GND"), ("g", "GND")]); s.hang(m["d"], "LK_SNS", [res("41k2 0.1%", "GND"), ("g", "GND")])
+    s.hang(m["c"], "LK_SNS", [cap("2n2", "GND"), ("g", "GND")]); s.hang(m["d"], "LK_SNS", [res("41k2 0.1%", "GND"), ("g", "GND")])
     xj, yj = s.hang((m["d"][0] - 7.62, m["d"][1]), "LK_SNS", [("w", 27.94)]); jy = SY["SJ_OPEN"]; s.IC("SJ_OPEN", "JP801", "LOCKOUT OFF", xj, yj + 2.54 + jy.ht, {"A": "LK_SNS", "B": "GND"}, "Jumper:SolderJumper-2_P1.3mm_Open_TrianglePad1.0x1.5mm"); bb.gnd_bottom(s, "JP801", ["B"])
     xc, yc = Q("VCC"); s.W((xc, yc), (xc, yc - 5.08))
     _, m = s.lane((xc, yc - 5.08), 1, "M_EN", [("w", 10.16), ("m", "k"), ("w", 17.78), ("hl", "M_EN", "input")])
     s.hang(m["k"], "M_EN", [cap("100n", "GND"), ("g", "GND")], up=True)
     s.lane(Q("OUT"), 1, "MOT_EN", [("w", 12.7), loc("MOT_EN")])
     bb.gnd_bottom(s, "U802", ["GND"])
+    # brake: a comparator with its own supply and reference, so it also works with the claw switched off; the controller can brake earlier
+    LOCAL.update(("BRAKE", "BRK_HW", "LK_SNS")); s.lane((xj, yj - 7.62), -1, "LK_SNS", [("w", 5.08), loc("LK_SNS")]); brake_chopper(s, "MOUT", "5k6")
+    y = SY["TLV3201"]; s.IC("TLV3201", "U804", "TLV3201", 487.68, 264.16 + y.hh0, {"IN+": "LK_SNS", "IN-": "BK_REF", "OUT": "BRK_HW", "VCC": "+3V3P", "GND": "GND"}, "Package_TO_SOT_SMD:SOT-23-5")
+    B = lambda nm: s.P("U804", nm); s.lane(B("IN+"), -1, "LK_SNS", [("w", 5.08), loc("LK_SNS")])
+    _, m = s.lane(B("IN-"), -1, "BK_REF", [("w", 27.94), ("m", "h"), ("w", 15.24), ("m", "d"), ("w", 10.16), res("1k82 0.1%", "BK_Z"), ("w", 7.62), ("m", "z"), ("w", 15.24), res("3k3", "+3V3P"), ("w", 5.08), ("u", "+3V3P")])
+    s.hang(m["d"], "BK_REF", [res("100k 0.1%", "GND"), ("g", "GND")], side="L"); s.hang(m["z"], "BK_Z", [("s", "Z", s.ref("D"), "LM4041 1.225V", FP["sot23"], "GND"), ("g", "GND")], side="L")
+    xd, yd = s.hang(m["h"], "BK_REF", [res("133k", "BK_H")], side="L"); s.W((xd, yd), (xd, yd + 2.54)); s.PW("GND", xd, yd + 12.7)
+    s.C("NFET_V_GR", s.ref("Q"), "BSS138W", xd, yd + 7.62, {"3": "BK_H", "2": "GND", "1": "BRK_HW"}, "Package_TO_SOT_SMD:SOT-323_SC-70", txt="auto"); s.lane((xd + 5.08, yd + 7.62), 1, "BRK_HW", [("w", 10.16), loc("BRK_HW")])
+    xc, yc = B("VCC"); s.W((xc, yc), (xc, yc - 5.08)); _, m = s.lane((xc, yc - 5.08), 1, "+3V3P", [("w", 12.7), ("m", "k"), ("w", 12.7), ("u", "+3V3P")]); s.hang(m["k"], "+3V3P", [cap("100n", "GND"), ("g", "GND")], up=True)
+    s.lane(B("OUT"), 1, "BRK_HW", [("w", 7.62), loc("BRK_HW")]); bb.gnd_bottom(s, "U804", ["GND"])
+    for q, (net, tag) in enumerate((("BRK_HW", loc("BRK_HW")), ("BR_RQ", ("hl", "BR_RQ", "input")))):
+        xo, yo = 543.56, 279.4 + 12.7 * q; s.lane((xo, yo), 1, "BRAKE", [("w", 5.08), loc("BRAKE")]); s.lane((xo, yo), -1, "BRAKE", [("w", 2.54), ("s", "DR", s.ref("D"), "BAT54", FP["sod123"], net), ("w", 5.08), tag])
+    s.lane((528.32, 309.88), -1, "BRAKE", [("w", 5.08), loc("BRAKE")]); s.lane((528.32, 309.88), 1, "BRAKE", [("w", 2.54), res("10k", "GND")] + G)
     s.T("NOTES\n"
         "1. Switched, protected pack voltage for the claw (RoboClaw 2x7A): 15 A continuous, 30 A for a moment. One FET, so braking current returns to VBUS through\n"
         "   its body diode even when the switch is off.\n"
@@ -1323,11 +1339,17 @@ def claw():
         "   1M x 1.246 / (V - 1.246). With JP801 bridged, never connect the RoboClaw on 8S or more. Every part on this sheet is rated for a full 13S pack.\n"
         "6. A partly empty 8S pack can be below 31.5 V. Firmware must also keep M_EN low when the cell monitor counts 8 or more cells, unless its\n"
         "   lockout setting is off too.\n"
-        "7. Set the RoboClaw's maximum battery voltage below the lockout: 30.5 V on 7S, 18.5 V on 4S. The robot's software limits duty to 12 V / pack voltage.\n"
+        "7. Set the RoboClaw's maximum battery voltage below the lockout: 31 V on 7S, 18.5 V on 4S. The robot's software limits duty to 12 V / pack voltage.\n"
         "8. U802 is powered by M_EN itself. Without M_EN, or with the reference not yet up, the switch stays off.\n"
         "9. The SMDJ58A clamps the output below ground when the wiring inductance kicks after a cutoff, and clips spikes. It does not protect the RoboClaw from overvoltage.\n"
-        "10. CHECK: Kelvin connections to R801, pulse rating of the 100R resistors, the RoboClaw's input capacitance, footprint of U801 (19 pins, no pin 16),\n"
-        "   L and A suffixes of the TPS48111, copper for 15 A.", 30.48, 337.82)
+        "10. Brake resistor on J802, for when the pack cannot take the braking energy: a bench supply runs the loads, the pack is full, or its FETs are open. Without firmware, U804\n"
+        "   puts the resistor across the output above 30.4 V and releases it below 30.0 V, spread about 0.2 V. It works with the claw switched off too. Below the lockout, above a full 7S pack.\n"
+        "   Firmware brakes earlier through BR_RQ: 1.5 V above a bench supply, 1 V above the full pack voltage. The core sends that level. Without it only the 30.4 V level is left.\n"
+        "11. Resistor: 2.2 ohm, 50 W, wirewound, bolted to the chassis: 14 A / 420 W at 30.4 V, in short pulses. The 4u7 at U803 ends any single pulse after about 0.8 s. Firmware keeps the\n"
+        "   average below 50 W. Shorted resistor: U801 opens. BR_SNS near zero with the brake off and the output on = resistor missing or wire broken.\n"
+        "12. JP801 bridged also switches the 30.4 V brake off, so a higher pack cannot heat the resistor. Leave J802 empty when no resistor is needed.\n"
+        "13. CHECK: Kelvin connections to R801, pulse rating of the 100R resistors and the brake resistor, the RoboClaw's input capacitance, footprint of U801 (19 pins, no pin 16),\n"
+        "   L and A suffixes of the TPS48111, copper for 15 A, U804's reaction time against the bus capacitance.", 30.48, 337.82)
     return s
 
 # LM74800-Q1, DRR 12-pin WSON. Pin numbers from the datasheet pin table (SNOSDB4). The pad is RTN and must stay floating: never tie it to GND.
@@ -1508,7 +1530,7 @@ LV_USE = dict(PB6="BUS", PC13="RUN", PA0="TS_MOD", PA1="ADDR", PA2="SCR_TX", PA3
               PB14="RQ_3A", PB15="RQ_3B", PA8="EN_SCR", PC6="FLT_5A", PC7="FLT_5B", PA15="FLT_33", PD0="FLT_SCR", PD1="OUT_FLT_N", PB9="LED", PA13="SWDIO", PA14="SWCLK", NRST="NRST")
 SMALL = dict(PB6="BUS", PA12="RUN", PC15="ADDR", PC14="LED", PA13="SWDIO", PA14="SWCLK", NRST="NRST", PA3="TS_MOD")
 V12_USE = dict(SMALL, PB7="SWB_N", PA11="RQ_BONE", PA4="OUT_FLT_N")
-SW_USE = dict(SMALL, PB7="SWC_N", PA11="RQ_CLAW", PA7="M_PRE", PB0="M_ON", PA4="M_FAULT", PA0="M_VMON")
+SW_USE = dict(SMALL, PA2="BR_SNS", PA6="BR_RQ", PB7="SWC_N", PA11="RQ_CLAW", PA7="M_PRE", PB0="M_ON", PA4="M_FAULT", PA0="M_VMON")
 MOT_USE = dict(SMALL, PB7="SWX_N", PA11="RQ_MOT", PA6="M_SET", PA7="M_PRE", PB0="M_ON", PA4="M_FAULT", PA0="M_VMON", PA1="M_IMON", PA2="BR_SNS")
 BOARDS = {
     "core": ((pack_monitor, balance_relays, protector, charger, usb_in, ext_supply, controller, module_ports, wifi), 5),
@@ -1527,7 +1549,7 @@ BOARDS = {
                                                       ("5V B", "SW5B_N", "RQ_5B", "EN_5B", True), ("3V3 A", "SW3A_N", "RQ_3A", "EN_3A", True), ("3V3 B", "SW3B_N", "RQ_3B", "EN_3B", True)], "")), 2),
     "supply12": ((lambda: module_link("12 V module", "STM32G030F6P6", V12_USE, "6. RT1501 sits next to L1601."), bone_supply,
               lambda: switches("12 V module", [("12V", "SWB_N", "RQ_BONE", "BONE_EN", True)], "")), 1),
-    "switch": ((lambda: module_link("switch module", "STM32G030F6P6", SW_USE, "6. The core tells this module how many cells the pack has, for the lockout in note 6 of the claw sheet.\n7. RT1501 sits next to Q801."), claw,
+    "switch": ((lambda: module_link("switch module", "STM32G030F6P6", SW_USE, "6. The core tells this module how many cells the pack has, for the lockout in note 6 of the claw sheet.\n7. RT1501 sits next to Q801.\n8. U1501 makes 5 V here, for the brake driver, and U1502 makes 3.3 V.", five=True), claw,
               lambda: switches("switch module", [("CLAW", "SWC_N", "RQ_CLAW", "M_EN", True)], "7. 330R because M_EN also supplies the lockout comparator, about 0.7 mA.\n")), 1),
     "motor": ((lambda: module_link("motor module", "STM32G030F6P6", MOT_USE,
                 "6. U1501 makes 5 V here, for the brake driver, and U1502 makes 3.3 V. Its accuracy scales the motor voltage and the brake threshold.\n"

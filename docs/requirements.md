@@ -20,7 +20,7 @@ BattHub would replace the fuse, main switch, both USB-C modules and the 5 V feed
 
 All seven switches become small signal inputs. The main switch plugs into the core, and every other switch into the module it controls. The existing switches can stay but no longer carry load current.
 
-**Size:** about 120 x 90 mm for the core, and 36 x 36 to 45 x 60 mm for the modules. The optional motor module is about 95 x 55 mm, plus its brake resistor. See Size and heat. BusBar is 184 cm². Areas are estimates.
+**Size:** about 120 x 90 mm for the core, and 45 x 33 to 45 x 60 mm for the modules. The optional motor module is about 95 x 55 mm, plus its brake resistor. See Size and heat. BusBar is 184 cm². Areas are estimates.
 
 ### Claw: switched battery pass-through
 
@@ -30,14 +30,16 @@ The switch module feeds the claw with battery voltage through a protected switch
 
 - **Voltage lockout:** the switch stays off above 31.5 V, without firmware, because the RoboClaw’s limit is 34 V. A full 7S pack is 29.4 V and a full 8S pack is 33.6 V, so the claw runs from the pack on 3S to 7S.
 - **Other loads:** one solder jumper turns the lockout off, and one resistor changes its voltage. Firmware has a matching setting. With the lockout off, never connect the RoboClaw to 8S or more.
-- **Braking:** the energy goes back into the pack.
+- **Braking:** the energy normally goes back into the pack. A brake resistor can plug into the switch module for when the pack cannot take it: a bench supply runs the loads, or the pack is full or cut off.
+- **When the resistor acts:** at 30.4 V in hardware, just below the lockout. Firmware brakes earlier, 1.5 V above a bench supply or 1 V above a full pack. That earlier level needs the core and the module’s controller to be running.
+- **Resistor:** 2.2 ohm, 50 W, the same as on the motor module. It takes up to 14 A (420 W) in short pulses, and no single pulse lasts longer than about 0.8 s. The plug can stay empty.
 
 The motors are 12 V, so the robot’s own software has to do two things:
 
 | Setting | 3S | 4S | 7S |
 | --- | --- | --- | --- |
 | Highest motor duty, 12 V divided by the pack voltage | 95% when full | 71% when full | 41% when full |
-| RoboClaw maximum battery voltage | 14.5 V | 18.5 V | 30.5 V |
+| RoboClaw maximum battery voltage | 14.5 V | 18.5 V | 31 V |
 
 The duty limit should follow the measured pack voltage. The RoboClaw has no such limit of its own.
 
@@ -51,7 +53,7 @@ The core works alone as a balance charger and battery protector. It has six iden
 | USB-C module, two fitted | 5 to 20 V, up to 60 W. Optional Pi shutdown wires | One |
 | Low-voltage module | 5 V for the fan, the lidar and two spares, 3.3 V for two spares, and the screen | Six |
 | 12 V module | 12 V for the Bone | One |
-| Switch module | Battery voltage for the claw | One |
+| Switch module | Battery voltage for the claw, with a brake resistor plug | One |
 | Motor module, optional | 3.6 to 30 V for the motors, with a brake | One |
 
 Every module lead has the same plug, an Amass XT30(2+2) with two power and two signal contacts:
@@ -70,7 +72,7 @@ Every module lead has the same plug, an Amass XT30(2+2) with two power and two s
 
 Rules for a module: accept 60 V in, make its own low-voltage supply, keep its loads off until the run wire is high, have at most about 100 µF at its input, protect its own outputs, and never feed energy back.
 
-All five designs of the basic set fit on one panel of about 171 x 150 mm: the core, two USB-C, low voltage, 12 V and two switch modules. JLC [charges assembly setup again for each extra design](https://jlcpcb.com/help/article/pcb-assembly-price), about $51 for boards with parts on both sides, so roughly $205 more per order. Later orders can hold only the modules that change.
+All five designs of the basic set fit on one panel of about 171 x 165 mm: the core, two USB-C, low voltage, 12 V and two switch modules. JLC [charges assembly setup again for each extra design](https://jlcpcb.com/help/article/pcb-assembly-price), about $51 for boards with parts on both sides, so roughly $205 more per order. Later orders can hold only the modules that change.
 
 ### Motor module: adjustable motor supply
 
@@ -179,7 +181,7 @@ A second power input takes a bench supply, a power brick or a car socket: 12 to 
 - **Protection:** a reversed lead does nothing, and the input turns off above about 30 V. A short on the load side opens at about 30 A, an overload at about 15 A.
 - **Supply limit:** a saved setting tells the charger how much current it may take, 3 A as delivered. If the supply sags, charging slows down first.
 - **Voltage without a battery:** the claw gets the supply’s voltage directly, so 12 to 16 V suits the 12 V motors.
-- **Motor braking:** while the supply runs the loads, braking energy has nowhere to go and lifts the voltage until the claw’s 31.5 V lockout opens. Set the RoboClaw’s maximum battery voltage about 2 V above the supply and slow down gently.
+- **Motor braking:** while the supply runs the loads, the pack cannot take braking energy. The brake resistor on the switch module takes it. Set the RoboClaw’s maximum battery voltage about 3 V above the supply. Without the resistor, the voltage rises until the RoboClaw’s own setting acts, so slow down gently.
 - **USB-C:** a 28 V charger on the USB-C port can run the system the same way, within its 140 W. If both are plugged in, only one is used at a time.
 - **Without a battery, a controller restart cuts the loads for a moment.** With a pack fitted, the pack takes over.
 
@@ -241,7 +243,7 @@ Short tests for the first board. Start from a current-limited supply, then repea
 4. During each short, watch the pack bus and the other outputs, and check that the Pi output does not reset.
 5. Hold each short for one minute and check the temperature.
 6. Remove the short and check that the output recovers as in the table.
-7. Push the motor output up from an outside supply. Check that the brake acts about 5% above the set voltage and that the cutoff opens near 33 V. Repeat with the brake resistor missing, broken mid-test and shorted.
+7. Push the motor output up from an outside supply. Check that the brake acts about 5% above the set voltage and that the cutoff opens near 33 V. Repeat with the brake resistor missing, broken mid-test and shorted. On the switch module, check that the brake acts near 30.4 V, below the lockout.
 8. Touch each switch and Pi wire to ground, then to pack voltage through a 0.1 A limit.
 9. Disable the motor cutoff on a sacrificial board and check that the cell monitor opens the pack FETs.
 
@@ -361,10 +363,10 @@ BattHub is a battery core plus modules, wired together inside the robot. The lim
 | USB-C module, each | About 45 x 36 mm | 14 to 16 cm² |
 | Low-voltage module | About 45 x 60 mm | 25 to 29 cm² |
 | 12 V module | About 45 x 33 mm | 14 to 16 cm² |
-| Switch module, each | About 37 x 36 mm | 12 to 15 cm² |
+| Switch module, each | About 37 x 51 mm | 17 to 20 cm² |
 | Motor module, optional | About 95 x 55 mm | 41 to 49 cm², parts on one side |
 
-The core goes in end first. All sizes assume parts on both sides, except the motor module, whose back lies flat against the chassis. They are calculated from part sizes; nothing has been placed yet, and the size of the module plug still has to be confirmed. The basic set adds up to about 209 cm², against 151 cm² for the earlier single board. The extra area is plugs, port fuses, and a supply and controller on every module.
+The core goes in end first. All sizes assume parts on both sides, except the motor module, whose back lies flat against the chassis. They are calculated from part sizes; nothing has been placed yet, and the size of the module plug still has to be confirmed. The basic set adds up to about 220 cm², against 151 cm² for the earlier single board. The extra area is plugs, port fuses, and a supply and controller on every module.
 
 Each output makes about 2.5 to 3.2 W of heat at 60 W.
 
@@ -379,7 +381,7 @@ This board was chosen for a 4S robot that runs a Raspberry Pi and a 5 V pocket r
 | Pi 5 at 5 V, 5 A | Yes on paper, from the 5 V output; its connector needs changing | One USB-C module | An output designed for it |
 | Router at 5 V | Adjustable output set to 5.0 V, up to 3 A | The second USB-C module | Second output |
 | Charge with both connected | Yes, it has its own charge port | Yes, it has its own charge port | Only with a separate charge port |
-| Estimated board area | 184 cm² (230 x 80 mm) | About 209 cm² over seven boards, with the claw pass-through, Bone, fan and lidar outputs | 40 to 55 cm², plus the charge port |
+| Estimated board area | 184 cm² (230 x 80 mm) | About 220 cm² over seven boards, with the claw pass-through, Bone, fan and lidar outputs | 40 to 55 cm², plus the charge port |
 
 A Pi 5 [asks only for 5 V](https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-009856-WP-1-USB%20Power%20delivery%20on%20Raspberry%20Pi%205.pdf). If it is not offered 5 A, it still runs, but limits its USB ports to 600 mA in total instead of 1.6 A.
 
