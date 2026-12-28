@@ -972,7 +972,7 @@ def swd_led_reset(s, J, x, y0, rail):                     # programming connecto
 
 CORE_USE = dict(PC13="SWM_N", PC14="RST_SHUT", PC15="TS2_DRV", PF0="LED", PF1="CHG_EN", NRST="NRST", PA0="CHG_DET", PA1="DC_DET", PA2="WF_TX", PA3="WF_RX", PA4="CHG_PG", PA5="PD_INT", PA6="DCS_FLT", PA7="FLT_WF",
                 PB0="WF_RDY", PB1="EN_WF", PB2="WF_EN", PB10="BUS", PB11="USB_CHG_EN", PB12="WF_BOOT", PB13="SCL2", PB14="SDA2", PA9="CFETOFF", PC6="DFETOFF", PA10="ALERT", PA11="USB_DM", PA12="USB_DP", PA13="SWDIO", PA14="SWCLK",
-                PA15="CELL_SEL0", PB5="CELL_SEL1", PD1="CELL_SEL2", PB8="CELL_SEL3", PB3="CHG_INT", PB4="DCS_ON", PB6="SCL", PB7="SDA", PB9="P_ON_N")
+                PA15="CELL_SEL0", PB5="CELL_SEL1", PD1="CELL_SEL2", PB8="CELL_SEL3", PB3="CHG_INT", PB4="DCS_ON", PB6="SCL", PB7="SDA", PB9="P_ON_N", PC7="RUN_HOLD_N")
 def controller():
     s = Sheet("controller", "BattHub core - Controller", base=500, paper=("A2", 594, 420))
     res = lambda val, net2: ("s", "R", s.ref("R"), val, FP["r0603"], net2)
@@ -987,7 +987,7 @@ def controller():
     yq = 81.28; xq = X + 15.24
     s.W((X, yq - 2.54), (X, yq)); s.PW("+3V3A", X, yq - 2.54); s.W((X, yq), (xq - 5.08, yq))
     s.C("PFET_H_SD_GT", s.ref("Q"), "AO3401A", xq, yq, {"2": "+3V3A", "3": "+3V3P", "1": "P_ON_N"}, FP["sot23"])
-    s.W((X + 5.08, yq), (X + 5.08, yq - 10.16)); s.lane((X + 5.08, yq - 10.16), 1, "+3V3A", [res("100k", "P_ON_N"), ("w", 12.7), loc("P_ON_N")]); s.W((xq, yq - 5.08), (xq, yq - 10.16))
+    s.W((X + 5.08, yq), (X + 5.08, yq - 10.16)); _, m = s.lane((X + 5.08, yq - 10.16), 1, "+3V3A", [res("100k", "P_ON_N"), ("w", 20.32), ("m", "b"), ("w", 12.7), loc("P_ON_N")]); s.hang(m["b"], "P_ON_N", [cap("1u", "+3V3A"), ("u", "+3V3A")], up=True); s.W((xq, yq - 5.08), (xq, yq - 10.16))
     _, m = s.lane((xq + 5.08, yq), 1, "+3V3P", [("w", 7.62), ("m", "c"), ("w", 10.16), ("m", "f"), ("w", 5.08), ("u", "+3V3P")])
     s.hang(m["c"], "+3V3P", [cap("10u", "GND", "c0805"), ("g", "GND")]); s.PW("PWR_FLAG", *m["f"])
     # main switch: the only switch on the core
@@ -1013,9 +1013,10 @@ def controller():
     s.T("NOTES\n"
         "1. STM32G0B1CBT6, LQFP-48, the same chip as on the USB-C module. It runs the charger, the cell monitor, the bench supply switchover and the module bus.\n"
         "2. U502 runs from the pack (master disconnect closed), the bench supply jack or a USB-C charger, so the controller always sees the charger (CHG_DET) and the main switch. Both are on wake-up pins.\n"
-        "3. J505 is the main switch, closed = on. It carries only a signal. Open: the RUN line drops in hardware (module_ports sheet) and every module cuts its outputs, except that a module with a computer on it asks for a shutdown first.\n"
+        "3. J505 is the main switch, closed = on. It carries only a signal. Open: the controller runs the switch-off sequence and then drops RUN. If the controller is not running, RUN drops by itself (module_ports sheet, note 5).\n"
         "   Then the pack FETs open and all modules lose power. Charging still works with it open. The contact that isolates the pack is J5 on the pack_monitor sheet.\n"
         "4. +3V3P powers the PD chip on the charge port, its I2C bus, the module bus and the WiFi switch. It is off in standby.\n"
+        "   The 1u on P_ON_N keeps it on through a controller restart, so a restart does not drop RUN.\n"
         "5. The BAT54 pulls TS2_WAKE low for a moment to wake the cell monitor after a shutdown.\n"
         "6. BUS is USART3 in single-wire mode (PB10). WF_TX and WF_RX are USART2, for the WiFi header.\n"
         "7. PA8, PB15, PD0 and PD2 are left free on purpose: they are USB-C pins with their own pull-downs.\n"
@@ -1045,8 +1046,13 @@ def module_ports():                                       # core side: six ident
     xq = 254.0; s.W((xq - 5.08, yb), (xq - 12.7, yb), (xq - 12.7, yb - 5.08)); s.PW("+3V3P", xq - 12.7, yb - 5.08)
     s.C("PFET_H_SD_GT", s.ref("Q"), "AO3401A", xq, yb, {"2": "+3V3P", "3": "RUN", "1": "SWM_N"}, FP["sot23"]); s.W((xq, yb - 5.08), (xq, yb - 10.16)); s.lane((xq, yb - 10.16), 1, "SWM_N", [("w", 10.16), ("hl", "SWM_N", "input")])
     _, m = s.lane((xq + 5.08, yb), 1, "RUN", [("w", 12.7), ("m", "r"), ("w", 17.78), ("m", "z"), ("w", 10.16), loc("RUN")]); s.hang(m["r"], "RUN", [res("100k", "GND"), ("g", "GND")]); s.hang(m["z"], "RUN", [("s", "Z", s.ref("D"), "ESD 5V", "Diode_SMD:D_SOD-323", "GND"), ("g", "GND")])
+    # the core's controller can keep RUN high for the switch-off sequence after the main switch opens
+    xh = 350.52; s.W((xh - 5.08, yb), (xh - 12.7, yb), (xh - 12.7, yb - 5.08)); s.PW("+3V3P", xh - 12.7, yb - 5.08)
+    s.C("PFET_H_SD_GT", s.ref("Q"), "AO3401A", xh, yb, {"2": "+3V3P", "3": "RUN", "1": "RHG"}, FP["sot23"]); s.W((xh, yb - 5.08), (xh, yb - 10.16)); s.lane((xh + 5.08, yb), 1, "RUN", [("w", 7.62), loc("RUN")])
+    _, m = s.lane((xh, yb - 10.16), 1, "RHG", [("w", 7.62), ("m", "r"), ("w", 17.78), ("m", "c"), ("w", 12.7), res("1k", "RUN_HOLD_N"), ("w", 7.62), ("hl", "RUN_HOLD_N", "input")])
+    s.hang(m["r"], "RHG", [res("100k", "+3V3P"), ("u", "+3V3P")], up=True); s.hang(m["c"], "RHG", [cap("1u", "+3V3P"), ("u", "+3V3P")], up=True)
     # board temperature for the cell monitor
-    s.lane((431.8, yb), -1, "TS_CONV", [("w", 7.62), ("hl", "TS_CONV", "output")]); s.hang((431.8, yb), "TS_CONV", [("s", "R", "RT2", "10k NTC", FP["r0603"], "VSS"), ("g", "VSS")])
+    s.lane((502.92, yb), -1, "TS_CONV", [("w", 7.62), ("hl", "TS_CONV", "output")]); s.hang((502.92, yb), "TS_CONV", [("s", "R", "RT2", "10k NTC", FP["r0603"], "VSS"), ("g", "VSS")])
     s.T("NOTES\n"
         "1. Six identical ports. Any module works in any port; only the blade fuse is chosen to suit the module. Each port gives fused pack voltage, 9 to 54.6 V, plus two signal wires.\n"
         "2. The core works with any number of modules, or none: it is then a balance charger and battery protector.\n"
@@ -1054,6 +1060,9 @@ def module_ports():                                       # core side: six ident
         "4. BUS: one serial wire shared by all modules (one-wire UART, open drain, about 57600 baud, with checksums and retries). The core asks and one module answers. No bus chips are needed.\n"
         "   A dead bus stops reporting and remote control. The switches, short-circuit cutoffs and RUN keep working.\n"
         "5. RUN: high while the main switch is closed, made by Q1401 without firmware. Low, or a broken wire, makes a module cut its outputs in hardware.\n"
+        "   After the main switch opens, the controller can keep RUN high through RUN_HOLD_N while it switches the outputs off in order, 60 s at most. If the controller stops or never answers,\n"
+        "   the 100k lets RUN drop after about 0.1 s. The 1u carries RUN through a quick controller restart. Opening the master disconnect still cuts everything at once.\n"
+        "   Sequences: the core loads each module with its steps, then starts them all with one broadcast on BUS, so they act together. A module keeps its outputs off until it gets that start.\n"
         "6. Rules for a module: rated for 60 V at its input, at most about 100 uF there, protects its own outputs, never feeds energy back into the port (except braking energy, note 1 of the claw sheet), and keeps its signal pins safe when unpowered.\n"
         "   The input capacitors charge through the core's predischarge path, so modules must keep their loads off until RUN is high.\n"
         "7. A plain regulator without a controller can use a port too: it needs only the two power contacts, and it then runs whenever the pack FETs are on.\n"
@@ -1105,8 +1114,8 @@ def module_link(what, part, use, notes, rail="+3V3P", five=False):
     s.T("NOTES\n"
         "1. The same plug, bus and supply circuit is on every module. J1501 is male; the live side on the core is female.\n"
         "2. BUS is a one-wire serial line shared by all modules, on USART1 in single-wire mode (PB6). JP1501 gives a second module of the same kind its own address.\n"
-        "3. RUN is high while the main switch is closed. The switches sheet cuts the outputs without firmware when it is low or its wire breaks.\n"
-        "4. If the core is silent the module keeps its outputs as they are, except where a note says otherwise. Its switches and its short-circuit cutoffs do not need the bus.\n"
+        "3. RUN is high while the main switch is closed, and while the core switches the outputs off in order after that. The switches sheet cuts the outputs without firmware when it is low or its wire breaks.\n"
+        "4. At start the outputs stay off until the core starts the sequence. If the core goes silent later, the module keeps them as they are, except where a note says otherwise. Its switches and its short-circuit cutoffs do not need the bus.\n"
         "5. U1501 supplies this module's own 3.3 V, about 150 mA. It runs only while the core feeds the port, so a module draws nothing in standby.\n"
         "   Fault lines without a resistor use the controller's internal pull-ups.\n" + notes, 30.48, 304.8)
     return s
@@ -1146,7 +1155,7 @@ def switches(what, cuts, notes, rail="+3V3P"):
         "1. RQ_ = what the controller asks for. An output runs only when the controller asks for it, its switch is closed and RUN is high.\n"
         "2. A closed switch pulls its SW_N line low through SWRET. When it opens, or a wire breaks, the 1M pull-up raises SW_N and the FET holds the enable at 0 V. The controller cannot override that,\n"
         "   and it does not have to be running.\n"
-        "3. SWRET is connected to ground only while RUN is high, so opening the main switch does the same as opening every switch here. Do not use another ground for the switches: it would bypass RUN.\n"
+        "3. SWRET is connected to ground only while RUN is high, so when RUN drops, it does the same as opening every switch here. Do not use another ground for the switches: it would bypass RUN.\n"
         "4. The outputs go off electronically. A real gap in the power path comes only from the master disconnect on the core.\n"
         "5. An output without a switch, controlled only digitally: bridge its NO SWITCH jumper. As built, an unused input keeps its output off.\n"
         "6. The 47k resistors and clamps keep a switch wire that touches pack voltage from reaching a controller pin.\n" + notes +

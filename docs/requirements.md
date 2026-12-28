@@ -164,9 +164,9 @@ Decided: the master is a real disconnect, and every other switch turns its outpu
 
 - **Master disconnect:** a panel switch wired with two heavy wires, right behind the main fuse. When it is open, the core and every module are cut off from the battery, and relays open the balance leads too, so nothing can drain the pack. It has to be closed to charge the pack. It needs a DC switch rated for at least the fuse’s current at the pack’s full voltage; 32 V DC is enough up to 7S. The first robot needs no more than 10 A: fit a 15 A fuse (Littelfuse 0997015, same holder) and a 15 A or larger switch, and limit the total to 10 A in firmware. With the 30 A fuse, use a 30 A switch.
 - **Balance leads:** each one runs through a small relay contact that opens by itself without power. A 4S pack needs 2 of the 7 relays, a 13S pack all of them. They use about 0.1 W each while the board runs. Below 13S, solder links join the unused inputs; never plug a bigger pack into a board with links.
-- **Small main switch:** drops the run wire, so the modules turn off at once in hardware, and the modules of the Pi and the Bone let them shut down first. Then the core opens the pack switch, and all modules lose power. Use it before opening the disconnect, which cuts both at once.
-- **Without a screen or network:** each output has a saved setting, on or off, and the board starts from it.
-- **Digital control:** a computer or a screen on the data link can also turn every output on and off while its switch is on. Nothing depends on it. An output turned off this way comes back by command, or when its switch is turned off and on. After a restart the digital “off” is forgotten, unless it was saved as that output’s setting.
+- **Small main switch:** starts the off sequence: the claw goes off first, and the Pi and the Bone get time to shut down. Then the core drops the run wire and opens the pack switch, and all modules lose power. If the core’s controller is not running, the run wire drops by itself. Use this switch before opening the disconnect, which cuts everything at once.
+- **Without a screen or network:** the saved power states and sequences decide what starts, and in what order. See Power states and sequences.
+- **Digital control:** a computer or a screen on the data link can also turn every output on and off while its switch is on. Nothing depends on it. An output turned off this way comes back by command, or when its switch is turned off and on. After a restart the digital “off” is forgotten, unless it was saved in the power state.
 - **Off always wins:** an open switch, or a broken switch wire, holds its output off. No software can override it.
 - **The Pi’s and the Bone’s switches are the exception:** they ask the computer to shut down first and cut the power within 30 seconds, or at once if no computer is plugged into the module’s data plug. A solder jumper makes them cut at once in hardware like the others.
 - **No switch fitted:** bridge that output’s solder jumper, and it is controlled digitally only.
@@ -184,6 +184,36 @@ The USB-C and adjustable modules have the same 5-pin plug for the computer they 
 - **Data:** pack voltage, current, cell voltages and faults are available to both computers over the same link.
 - **Wiring:** three wires are enough, two for data and ground. Each computer needs a small service program, which is not written yet. A Pi can use the two shutdown wires without one.
 - **A computer that is off gets no power from the plug,** because the module only pulls its lines low.
+
+### Power states and sequences
+
+Every installation has its own order, so the order is a table stored in the core, not code. The core runs it the same way every time, without a screen or network.
+
+A **power state** names which outputs are on, and at what voltage. Off, Charging, Running, Low battery and Fault are built in, and more can be added, such as “Parked” with only the router on. Moving from one state to another runs a **sequence**, a list of steps:
+
+| Part of a step | Choices |
+| --- | --- |
+| Do | Turn an output on or off, set a voltage, or ask a computer to shut down |
+| Then wait for | A fixed time, voltage reached, no fault, or a computer reporting “ready” or “halted” |
+| Time limit | From 1 ms to 60 s |
+| If it takes too long | Carry on, try again, or back out to another state |
+
+- **Tight timing:** the core loads each module with its steps in advance, then starts them all with one broadcast. Fixed times should land within about 1 ms of each other. That is a design target, not a measurement. A step that waits for a voltage or a computer adds a few milliseconds.
+- **Rigid:** nothing turns on before its step. Module outputs stay off until the core starts the sequence. A new table is checked before it is accepted, and it cannot change while a sequence runs.
+- **Repeatable:** the same table gives the same order every time. The core logs the time and result of every step, so two runs can be compared.
+- **Dependencies:** an output can need another one. If the Bone goes off for any reason, the claw can go off first or with it. If a needed output fails or its switch is off, the ones that depend on it stay off.
+- **What always wins:** an open output switch, a short-circuit cutoff and the master disconnect act at once, whatever the sequence says.
+- **Switching off in order:** when the main switch opens, the core keeps the run wire high until the off sequence is done, 60 s at most. If the core’s controller is not running, the run wire drops by itself after about 0.1 s.
+- **What each module can see:** the USB-C, adjustable, switch and motor modules measure their output voltage. The six outputs of the low-voltage module only report “no fault”.
+
+The table can be changed from a laptop on the charge port or from a computer on a data plug, and saved as a file to copy to another BattHub. This starting table is a proposal for the first robot:
+
+| Order | Switching on | Switching off |
+| --- | --- | --- |
+| 1 | Router and Pi | Claw, within a few milliseconds |
+| 2 | Fan and lidar, once the 5 V supply is good | Ask the Bone and the Pi to shut down |
+| 3 | Bone | Bone and Pi, each once it has halted, 30 s at most |
+| 4 | Claw, once the Bone reports “ready” | Lidar, fan and router |
 
 ### Bench supply: charge, run, or both
 
@@ -268,7 +298,7 @@ Short tests for the first board. Start from a current-limited supply, then repea
 
 ### Main switch
 
-Turning the small main switch off stops the motors at once, asks the Pi and the Bone to shut down, and waits up to 30 s. Then every output goes off. Charging still works with the main switch off.
+Turning the small main switch off runs the off sequence: motors first, within a few milliseconds, then the rest in order. The Pi and the Bone get up to 30 s to shut down. Charging still works with the main switch off.
 
 ### Assumptions to confirm
 
