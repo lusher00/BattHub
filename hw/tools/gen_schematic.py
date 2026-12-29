@@ -1032,7 +1032,7 @@ def controller():
 # The plug every module uses: a 4-way pluggable terminal, two power and two signal contacts.
 mkic("PLUG4", prefix="J", right=[("1", "+"), ("2", "-"), ("3", "BUS"), ("4", "RUN")])
 PLUG_M, PLUG_F = TB(4, "5.08"), TB(4, "5.08", "V")
-PORTS = (("USB-C", "10A 58V"), ("USB-C", "10A 58V"), ("LOW VOLTAGE", "7.5A 58V"), ("ADJUSTABLE", "10A 58V"), ("SWITCH", "15A 58V"), ("SPARE", "15A 58V"))
+PORTS = (("USB-C", "10A 58V"), ("USB-C", "10A 58V"), ("LOW VOLTAGE", "7.5A 58V"), ("ADJUSTABLE", "10A 58V"), ("PASS-THROUGH", "15A 58V"), ("SPARE", "15A 58V"))
 def module_ports():                                       # core side: six identical ports
     s = Sheet("module_ports", "BattHub core - Module ports", base=1400, paper=("A2", 594, 420))
     res = lambda val, net2, fp="r0603": ("s", "R", s.ref("R"), val, FP[fp], net2)
@@ -1075,7 +1075,7 @@ def module_ports():                                       # core side: six ident
         "8. Signal grounds return through the power contact. At 15 A a short lead shifts it by less than 0.1 V, which the levels allow for.\n"
         "9. RT2 sits next to the ports. Firmware holds the total from the pack at 23 A, or below the main fuse.\n"
         "10. A short in a module lead can trip the pack FETs before the port fuse blows. Everything then drops, and the core retries.\n"
-        "11. The terminal is rated 15 A by IEC and 10 A by UL: a port fuse may not be larger than 15 A. Use 14 AWG for the two power wires of the switch module. Plugs hold by friction; secure the leads against vibration.\n"
+        "11. The terminal is rated 15 A by IEC and 10 A by UL: a port fuse may not be larger than 15 A. Use 14 AWG for the two power wires of the pass-through module. Plugs hold by friction; secure the leads against vibration.\n"
         "12. CHECK: heating of the 5.08 mm terminal at the claw's real current, swapped wires in a lead (battery + on BUS or RUN, + and - reversed), which fuse blows first (port, main or none),\n"
         "   the 1k and 10k resistors with a signal wire touching pack voltage, bus errors beside running motors, bus capacitance with six leads,\n"
         "   and that a module without power (its port fuse blown) does not hold the bus low.", 30.48, 269.24)
@@ -1359,7 +1359,7 @@ def pack_switch(s, k, uref, jref, title, jfp, en):          # protected high-sid
     R("IWRN", k + "IW", [("w", 2.54), res("33k2", "GND")] + G); R("IMON", "GND", G)
     bb.gnd_bottom(s, U, ["GND"])
 def claw():
-    s = Sheet("claw", "BattHub switch module - Protected battery switch", base=800, paper=("A2", 594, 420))
+    s = Sheet("claw", "BattHub pass-through module - Protected battery output", base=800, paper=("A2", 594, 420))
     res = lambda val, net2, fp="r0603": ("s", "R", s.ref("R"), val, FP[fp], net2)
     cap = lambda val, net2, fp="c0603": ("s", "C", s.ref("C"), val, FP[fp], net2)
     G = [("w", 2.54), ("g", "GND")]
@@ -1591,7 +1591,7 @@ def root_sheet(subs, left, right, what):
     s = Sheet("root", "BattHub %s - top level" % what, base=900, paper=("A1", 841, 594) if what == "core" else ("A2", 594, 420)); xr = 411.48 if what == "core" else 350.52
     names = {"pack_monitor": "Pack input and cell monitor", "balance_relays": "Balance lead relays", "protector": "Second-level protector", "charger": "Balance charger", "usb_in": "Charge port", "controller": "Controller",
              "ext_supply": "Bench supply and switchover", "wifi": "WiFi processor header", "indicators": "Plug for lights and buzzer", "module_ports": "Module ports", "module_link": "Plug, supply and controller", "switches": "Switches", "output": "USB-C output", "pc_link": "Computer plug",
-             "robot_power": "5 V supply, fan and lidar", "rail_cutoff": "5 V cutoff", "screen": "Screen", "adj_supply": "Converter and voltage jumpers", "input_switch": "Input switch", "claw": "Protected switch", "motor_supply": "Adjustable motor supply", "motor": "Motor output and brake"}
+             "robot_power": "5 V supply, fan and lidar", "rail_cutoff": "5 V cutoff", "screen": "Screen", "adj_supply": "Converter and voltage jumpers", "input_switch": "Input switch", "claw": "Protected battery output", "motor_supply": "Adjustable motor supply", "motor": "Motor output and brake"}
     nets, sheets, page = {}, [], 2
     for side, x, lst in (("L", 25.4, left), ("R", xr, right)):
         yy, w = 22.86, 50.8
@@ -1641,13 +1641,13 @@ BOARDS = {
               lambda: switches("low-voltage module", [("FAN", "SWF_N", "RQ_FAN", "FAN_EN", True), ("LIDAR", "SWL_N", "RQ_LID", "LID_EN", True)], "")), 2),
     "adjustable": ((lambda: module_link("adjustable supply module", "STM32G030F6P6", ADJ_USE, "6. RT1501 sits next to L1601.\n7. V_SET is PA6 (TIM3): a PWM signal that sets the output voltage. It has to run before RQ_ADJ goes high.\n8. PC_TX and PC_RX are USART2. Every pin of the controller is used."), adj_supply, input_switch, lambda: pc_link("adjustable supply module"),
               lambda: switches("adjustable supply module", [("OUTPUT", "SWV_N", "RQ_ADJ", "ADJ_EN", False)], "7. RQ_ADJ is pulled low on the adj_supply sheet, so this output is off until the controller has set its voltage.\n8. As built, the switch and RUN ask a computer on J601 to shut down first, and the controller cuts the power at most 30 s later, or at once if none is plugged in.\n   Bridge JP1701 to cut at once in hardware.\n")), 2),
-    "switch": ((lambda: module_link("switch module", "STM32G030F6P6", SW_USE, "6. The core tells this module how many cells the pack has, for the lockout in note 6 of the claw sheet.\n7. RT1501 sits next to Q801.\n8. U1501 makes 5 V here, for the brake driver, and U1502 makes 3.3 V.", five=True), claw,
-              lambda: switches("switch module", [("CLAW", "SWC_N", "RQ_CLAW", "M_EN", True)], "7. 330R because M_EN also supplies the lockout comparator, about 0.7 mA.\n")), 1),
+    "passthrough": ((lambda: module_link("pass-through module", "STM32G030F6P6", SW_USE, "6. The core tells this module how many cells the pack has, for the lockout in note 6 of the claw sheet.\n7. RT1501 sits next to Q801.\n8. U1501 makes 5 V here, for the brake driver, and U1502 makes 3.3 V.", five=True), claw,
+              lambda: switches("pass-through module", [("CLAW", "SWC_N", "RQ_CLAW", "M_EN", True)], "7. 330R because M_EN also supplies the lockout comparator, about 0.7 mA.\n")), 1),
     "motor": ((lambda: module_link("motor module", "STM32G030F6P6", MOT_USE,
                 "6. U1501 makes 5 V here, for the brake driver, and U1502 makes 3.3 V. Its accuracy scales the motor voltage and the brake threshold.\n"
                 "7. This module stops the motors when the core has been silent for 0.5 s. The short-circuit cutoff, the voltage ceiling and the brake work without its controller.\n"
                 "8. RT1501 sits next to Q1101 and L1101. Firmware lowers the power above 90 C and stops at 105 C.\n"
-                "9. Use this instead of the switch module for the claw. Do not connect the claw to both.", rail="+3V3A", five=True),
+                "9. Use this instead of the pass-through module for the claw. Do not connect the claw to both.", rail="+3V3A", five=True),
               motor_supply, motor, lambda: switches("motor module", [("MOTOR", "SWX_N", "RQ_MOT", "M_EN", True)], "", rail="+3V3A")), 2),
 }
 def main():

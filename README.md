@@ -16,7 +16,7 @@ This is a schematic draft. There is no board layout or firmware, and nothing has
 | `hw/usbc/` | USB-C PD output module |
 | `hw/lowvolt/` | 5 V module for a fan, a lidar and the screen |
 | `hw/adjustable/` | Adjustable supply module, 3.3 to 24 V, about 60 W |
-| `hw/switch/` | Protected battery switch module |
+| `hw/passthrough/` | Pass-through module: battery voltage, switched and protected |
 | `hw/motor/` | Adjustable motor supply module, optional |
 | `hw/tools/` | Python generator for all schematics |
 
