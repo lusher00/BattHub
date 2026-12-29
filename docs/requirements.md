@@ -206,14 +206,14 @@ A **power state** names which outputs are on, and at what voltage. Off, Charging
 - **Switching off in order:** when the main switch opens, the core keeps the run wire high until the off sequence is done, 60 s at most. If the core’s controller is not running, the run wire drops by itself after about 0.1 s.
 - **What each module can see:** the USB-C, adjustable, switch and motor modules measure their output voltage. The six outputs of the low-voltage module only report “no fault”.
 
-The table can be changed from a laptop on the charge port or from a computer on a data plug, and saved as a file to copy to another BattHub. This starting table is a proposal for the first robot:
+The table can be changed from a laptop on the charge port or from a computer on a data plug, and saved as a file to copy to another BattHub. This is the starting table for the first robot. The router is only needed out of WiFi range, so its own switch decides: with the switch off, the sequence skips it without waiting, and nothing depends on it. Switched on later, it starts at once.
 
 | Order | Switching on | Switching off |
 | --- | --- | --- |
-| 1 | Router and Pi | Claw, within a few milliseconds |
+| 1 | Pi, and the router if its switch is on | Claw, within a few milliseconds |
 | 2 | Fan and lidar, once the 5 V supply is good | Ask the Bone and the Pi to shut down |
 | 3 | Bone | Bone and Pi, each once it has halted, 30 s at most |
-| 4 | Claw, once the Bone reports “ready” | Lidar, fan and router |
+| 4 | Claw, once the Bone reports “ready” | Lidar, fan, and the router if it is on |
 
 ### Bench supply: charge, run, or both
 
