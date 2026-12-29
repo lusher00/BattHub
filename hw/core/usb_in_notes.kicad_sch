@@ -1,0 +1,9 @@
+(kicad_sch (version 20230121) (generator eeschema)
+(uuid "90cf4f97-613e-57e7-937a-dbef4dfdb8ab")
+(paper "A4")
+(title_block (title "Charge port, notes") (date "2026-12-28") (rev "A0") (company "BattHub") (comment 1 "Battery core"))
+(lib_symbols
+
+)
+(text "NOTES\n1. Charge port only: it never supplies power. Same HUSB238A circuit as BusBar, 28 V 5 A contract, I2C\n     address 0x42.\n2. CHG_DET wakes the controller as soon as any charger is plugged in. The controller then turns on +3V3P,\n     which powers U202. U202 would draw 30 to 45 uA if it stayed powered in standby.\n3. The power switch passes VBUS to the charger only when U202's GATE and USB_CHG_EN agree. Off by default\n     and at 5 V.\n4. D+ and D- go to the controller for firmware updates and settings.\n5. Two FETs back to back: a bench supply on VEXT cannot reach the USB-C connector.\n6. CHECK: U202 may start from VBUS before +3V3P is on. That is harmless as long as USB_CHG_EN is low." (at 19 19.5 0) (effects (font (size 2.8 2.8)) (justify left top)) (uuid "adefa0db-702b-5807-817d-7a2e92f33362"))
+)

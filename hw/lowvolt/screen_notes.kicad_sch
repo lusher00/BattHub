@@ -1,0 +1,9 @@
+(kicad_sch (version 20230121) (generator eeschema)
+(uuid "e3a6cece-87be-53ce-a175-61d56af22372")
+(paper "A4")
+(title_block (title "Screen, notes") (date "2026-12-28") (rev "A0") (company "BattHub") (comment 1 "Low-voltage module"))
+(lib_symbols
+
+)
+(text "NOTES\n1. U1201: about 0.8 A for the screen (32k4). It limits the current at once, and switches off and stays off\n     after about 7.5 ms without firmware. Turning EN_SCR off and on resets it.\n2. The 100k on EN_SCR keeps the screen off while the controller is in reset. The screen follows the main\n     switch and has no switch of its own.\n3. The spare 5 V and 3.3 V outputs were dropped to save cost and area. A second adjustable module makes\n     either voltage if one is needed later.\n4. J1220 is for an ESP32-2432S028R screen (5 V supply, 3.3 V signals, not 5 V tolerant). Take 5 V and GND\n     to its P1 connector, but the two signals to its CN1 connector: J1220 pin 2 to IO22 (screen sends),\n     J1220 pin 3 to IO27 (screen receives). The RX pin on P1 is also driven by the screen's own USB chip.\n     Version: the one with two USB ports has inverted colours (firmware setting). Check IO22 on the actual\n     screen: some batches leave it open on CN1, and it is also on P3.\n5. The screen only displays and asks. Every protection and switch input works with the screen missing or\n     crashed. Firmware keeps SCR_TX low while the screen is off, and an 'on' request works only while that\n     output's own switch is on (or its jumper on the Switches pages is bridged).\n6. The 10k resistors and clamps protect the controller if a signal wire touches pack voltage (54.6 V).\n7. CHECK: screen model and its peak current." (at 19 19.5 0) (effects (font (size 2.8 2.8)) (justify left top)) (uuid "76098f4c-f9f2-5574-94d3-e857dbcf68a4"))
+)

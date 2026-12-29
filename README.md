@@ -11,7 +11,7 @@ This is a schematic draft. There is no board layout or firmware, and nothing has
 | `docs/requirements.md` | Requirements, limits and open checks |
 | `docs/block-diagram.svg` | The block diagram above, as an editable drawing |
 | `docs/panel.png` | How one set of boards could share a panel |
-| `hw/BattHub-draft.pdf` | All schematic pages, core first |
+| `hw/BattHub-draft.pdf` | All schematic pages (A4), core first |
 | `hw/core/` | Battery core |
 | `hw/usbc/` | USB-C PD output module |
 | `hw/lowvolt/` | 5 V module for a fan, a lidar and the screen |

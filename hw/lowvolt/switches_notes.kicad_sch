@@ -1,0 +1,9 @@
+(kicad_sch (version 20230121) (generator eeschema)
+(uuid "a0b111ae-ae8d-51bf-bf9c-db1be30856db")
+(paper "A4")
+(title_block (title "Switches, notes") (date "2026-12-28") (rev "A0") (company "BattHub") (comment 1 "Low-voltage module"))
+(lib_symbols
+
+)
+(text "NOTES\n1. RQ_ = what the controller asks for. An output runs only when the controller asks for it, its switch is\n     closed and RUN is high.\n2. A closed switch pulls its SW_N line low through SWRET. When it opens, or a wire breaks, the 1M pull-up\n     raises SW_N and the FET holds the enable at 0 V. The controller cannot override that, and it does not\n     have to be running.\n3. SWRET is connected to ground only while RUN is high, so when RUN drops, it does the same as opening\n     every switch here. Do not use another ground for the switches: it would bypass RUN.\n4. The outputs go off electronically. A real gap in the power path comes only from the master disconnect\n     on the core.\n5. An output without a switch, controlled only digitally: bridge its NO SWITCH jumper. As built, an unused\n     input keeps its output off.\n6. The 47k resistors and clamps keep a switch wire that touches pack voltage from reaching a controller\n     pin.\nCHECK: BSS138W at 3.3 V gate drive through 1M, leakage of long switch wires." (at 19 19.5 0) (effects (font (size 2.8 2.8)) (justify left top)) (uuid "c8886bc9-b8aa-5e35-8a7b-aef139925d38"))
+)

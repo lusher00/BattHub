@@ -7,8 +7,9 @@ Usage: python3 gen_schematic.py <output_dir> [--preview <png_dir>]
 kicad_lib.py holds the symbols, the sheet model and the checks (netlist against intent, shorts, opens, overlaps).
 This file defines the sheets, and at the end BOARDS lists which sheets make up each board.
 """
-import os, re, sys
+import json, os, re, sys
 import kicad_lib as bb
+import paginate as pg
 from kicad_lib import Sym, Sheet, SY, FP, P, add, mkic, rect, r4
 
 HSOF = {"1": "1", "2": "2", "3": "3"}                      # symbol pin (1 G, 2 S, 3 D) to footprint pad
@@ -63,8 +64,8 @@ def pack_monitor():
     TURN = {k: 116.84 + 2.54 * ((k - 9) if k >= 9 else (8 - k)) for k in range(N + 1)}
     for k in range(N + 1):
         y = Y[k]; tap, vcn = "TAP%d" % k, "VCN%d" % k
-        s.W((48.26, y), (86.36, y))
-        s.W((48.26, y), (48.26, y - 7.62)); s.HL(tap, "passive", 48.26, y - 7.62, 90)
+        s.W((53.34, y), (86.36, y))
+        s.HL(tap, "passive", 53.34, y, 180)
         s.C("R_H", "R%d" % (140 + k), "100R", 90.17, y, {"1": tap, "2": vcn}, FP["r0603"])
         s.W((93.98, y), (TURN[k], y), (TURN[k], PINY[k]), (XP, PINY[k]))
     s.W((XP - 2.54, 120.65), (XP - 2.54, 113.03), (XP, 113.03))            # VC15 = VC14 = VC13 = VC12
@@ -109,12 +110,12 @@ def pack_monitor():
     C("D_H_AK", "D3", "ES1D", 208.28, 30.48, {"2": "PRE_A", "1": "PRE_K"}, FP["sma"])
     W((212.09, 30.48), (219.71, 30.48))
     C("R_H", "R6", "470R pulse", 223.52, 30.48, {"1": "PRE_K", "2": "VPK"}, FP["r2512"])
-    W((227.33, 30.48), (259.08, 30.48), (259.08, 50.8))
+    W((227.33, 30.48), (266.7, 30.48), (266.7, 50.8))
     # ---- main FETs
     C("NFET_H_SD_TOLL", "Q1", "IPT015N10N5", 208.28, 50.8, toll({"2": "VBAT", "3": "FET_MID", "1": "CHG_G"}), FPH)
     W((213.36, 50.8), (223.52, 50.8))
     C("NFET_H_DS_TOLL", "Q2", "IPT015N10N5", 228.6, 50.8, toll({"3": "FET_MID", "2": "VPK", "1": "DSG_G"}), FPH)
-    W((233.68, 50.8), (269.24, 50.8)); HL("VPK", "output", 269.24, 50.8, 0)
+    W((233.68, 50.8), (274.32, 50.8)); HL("VPK", "output", 274.32, 50.8, 0)
     C("R_V", "R3", "10M", 200.66, 54.61, {"1": "VBAT", "2": "CHG_G"}, FP["r0603"], txt="L")
     W((200.66, 58.42), (208.28, 58.42))
     W((RX, 115.57), (198.12, 115.57), (198.12, 68.58), (199.39, 68.58))
@@ -125,10 +126,10 @@ def pack_monitor():
     W((RX, 118.11), (218.44, 118.11), (218.44, 68.58), (219.71, 68.58))
     C("R_H", "R2", "1k", 223.52, 68.58, {"1": "DSG", "2": "DSG_G"}, FP["r0603"])
     W((227.33, 68.58), (228.6, 68.58), (228.6, 55.88))
-    C("R_V", "R7", "10k", 243.84, 60.96, {"1": "VPK", "2": "PACK_PIN"}, FP["r0603"])
-    W((243.84, 50.8), (243.84, 57.15)); W((243.84, 64.77), (243.84, 120.65), (RX, 120.65))
-    C("R_V", "R8", "10k", 251.46, 60.96, {"1": "VPK", "2": "LD_PIN"}, FP["r0603"])
-    W((251.46, 50.8), (251.46, 57.15)); W((251.46, 64.77), (251.46, 123.19), (RX, 123.19))
+    C("R_V", "R7", "10k", 251.46, 60.96, {"1": "VPK", "2": "PACK_PIN"}, FP["r0603"])
+    W((251.46, 50.8), (251.46, 57.15)); W((251.46, 64.77), (251.46, 120.65), (RX, 120.65))
+    C("R_V", "R8", "10k", 259.08, 60.96, {"1": "VPK", "2": "LD_PIN"}, FP["r0603"])
+    W((259.08, 50.8), (259.08, 57.15)); W((259.08, 64.77), (259.08, 123.19), (RX, 123.19))
     # ---- BAT supply, charge pump
     C("D_V_AT", "D2", "1N4148W", 193.04, 73.66, {"2": "VBAT", "1": "BAT_D"}, FP["sod123"], txt="L")
     W((193.04, 50.8), (193.04, 69.85)); W((193.04, 85.09), (193.04, 113.03), (RX, 113.03))
@@ -357,11 +358,11 @@ def charger():
     Rr("TS", [("w", 25.4), ("w", 2.54), ("s", "R", s.ref("R"), "7k5", FP["r0603"], "GND"), ("w", 2.54), ("g", "GND")])
     Rr("FSW_SYNC", [("w", 2.54), ("s", "R", s.ref("R"), "133k", FP["r0603"], "GND"), ("w", 2.54), ("g", "GND")])
     Rr("ACOV", [("w", 2.54), ("g", "GND")])
-    (xf, y7), m = Rr("FB", [("w", 7.62), ("m", "x1"), ("w", 33.02), ("m", "x2"), ("w", 33.02), ("m", "x3"), ("w", 33.02), ("m", "x4"), ("w", 33.02), ("m", "x5"), ("w", 33.02),
+    (xf, y7), m = Rr("FB", [("w", 7.62), ("m", "x1"), ("w", 33.02), ("m", "x2"), ("w", 40.64), ("m", "x3"), ("w", 40.64), ("m", "x4"), ("w", 40.64), ("m", "x5"), ("w", 40.64),
                             ("s", "R", s.ref("R"), "249k", FP["r0603"], "VPK"), ("w", 5.08)])
     y8 = P("FBG")[1]; x1 = m["x1"][0]
     s.C("R_V", s.ref("R"), "34k8", x1, (y7 + y8) / 2, {"1": "FB", "2": "FBG"}, FP["r0603"])
-    s.W((x1, y7), (x1, y7 + 1.27)); s.W((x1, y8 - 1.27), (x1, y8)); s.W(P("FBG"), (x1, y8))
+    s.W((x1, y7), (x1, (y7 + y8) / 2 - 3.81)); s.W((x1, (y7 + y8) / 2 + 3.81), (x1, y8)); s.W(P("FBG"), (x1, y8))
     for i, (k, val) in enumerate((("x2", "90k9"), ("x3", "45k3"), ("x4", "30k1"), ("x5", "22k6"))):
         x = m[k][0]; leg = "FBLEG%d" % i
         s.hang((x, y7), "FB", [("s", "R", s.ref("R"), val, FP["r0603"], leg)])
@@ -418,7 +419,7 @@ def usb_in():
     s.W((gx + 11.43, y0 - 20.32), (xq, y0 - 20.32)); s.W((xq, y0 - 5.08), (xq, y0 - 20.32))
     s.W((xq, y0 - 20.32), (xq, y0 - 27.94)); s.lane((xq, y0 - 27.94), 1, "PD_PG", [("w", 5.08), loc("PD_PG")])
     s.lane((xq + 5.08, y0), 1, "VEXT", [("w", 5.08), ("hl", "VEXT", "output")])
-    (xk, _), _ = s.lane((xq, y0 - 20.32), 1, "PD_PG", [("w", 5.08), ("s", "R", s.ref("R"), "100k", FP["r0603"], "PD_SW"), ("w", 17.78)])
+    (xk, _), _ = s.lane((xq, y0 - 20.32), 1, "PD_PG", [("w", 5.08), ("s", "R", s.ref("R"), "100k", FP["r0603"], "PD_SW"), ("w", 27.94)])
     s.C("NFET_V_GR", s.ref("Q"), "2N7002", xk, y0 - 15.24, {"3": "PD_SW", "2": "PD_GATE", "1": "USB_CHG_EN"}, FP["sot23"])
     s.W((xk, y0 - 10.16), (xk, Ph("GATE")[1]), Ph("GATE"))
     _, m = s.lane((xk + 5.08, y0 - 15.24), 1, "USB_CHG_EN", [("w", 2.54), ("m", "p"), ("w", 12.7), ("hl", "USB_CHG_EN", "input")])
@@ -518,7 +519,7 @@ def motor():
     L("CS+", "MCSP", [("w", 2.54), res("100R", "VMOT"), ("w", 5.08), ("hl", "VMOT", "input")]); L("CS-", "MSNS", [("w", 5.08), loc("MSNS")])
     L("ISCP", "MISCP", [("w", 2.54), res("3k4", "MSNS"), ("w", 5.08), loc("MSNS")])
     _, m = L("EN/UVLO", "MOT_EN", [("w", 78.74), ("m", "r"), ("w", 7.62), ("hl", "MOT_EN", "output")]); s.hang(m["r"], "MOT_EN", [res("100k", "GND"), ("g", "GND")])
-    _, m = L("INP", "M_ON", [("w", 53.34), ("m", "r"), ("w", 10.16), ("hl", "M_ON", "input")]); s.hang(m["r"], "M_ON", [res("100k", "GND"), ("g", "GND")])
+    _, m = L("INP", "M_ON", [("w", 58.42), ("m", "r"), ("w", 5.08), ("hl", "M_ON", "input")]); s.hang(m["r"], "M_ON", [res("100k", "GND"), ("g", "GND")])
     _, m = L("INP_G", "MPG_IN", [("w", 7.62), ("m", "z"), ("w", 12.7), ("m", "r"), ("w", 10.16), cap("4u7", "M_PRE", "c0805"), ("w", 5.08), ("hl", "M_PRE", "input")])
     s.hang(m["z"], "MPG_IN", [("s", "DR", s.ref("D"), "BAT54", FP["sod123"], "GND"), ("g", "GND")]); s.hang(m["r"], "MPG_IN", [res("100k", "GND"), ("g", "GND")])
     L("DIODE", "GND", G)
@@ -571,8 +572,8 @@ def motor():
 mkic("LM51770", top=[("3", "VIN"), None, ("37", "CSA"), None, ("38", "CSB"), ("34", "HO1"), ("35", "HB1"), ("36", "SW1"), None, ("32", "LO1"), None, ("29", "LO2"), None,
                      ("25", "SW2"), ("26", "HB2"), ("27", "HO2"), None, None, ("20", "VOUT")],
      left=[("4", "EN/UVLO"), ("10", "DTRK"), ("12", "MODE"), ("7", "nFLT"), ("8", "HO1_LL", "nc"), ("9", "HO2_LL", "nc"), ("2", "NC2", "nc"), ("5", "NC5", "nc"), ("21", "NC21", "nc"), ("24", "NC24", "nc"), ("28", "NC28", "nc"), ("33", "NC33", "nc")],
-     right=[("31", "VCC"), ("11", "SYNC"), ("6", "IMONOUT"), ("19", "FB"), None, None, ("1", "BIAS"), ("23", "ISNSP"), ("22", "ISNSN"), ("15", "RT"), ("14", "SLOPE"), ("13", "CFG"), ("16", "SS"), ("18", "COMP")],
-     bottom=[("17", "AGND"), ("30", "PGND"), ("39", "PAD")])
+     right=[("31", "VCC"), ("11", "SYNC"), ("6", "IMONOUT"), ("19", "FB"), None, ("1", "BIAS"), ("23", "ISNSP"), ("22", "ISNSN"), ("15", "RT"), ("14", "SLOPE"), ("13", "CFG"), ("16", "SS"), ("18", "COMP")],
+     bottom=[("17", "AGND"), ("30", "PGND"), ("39", "PAD")], lp=7.62)
 mkic("SJ_OPEN", prefix="JP", top=[("1", "A")], bottom=[("2", "B")])
 def _stage_nosense():                                      # the shared power stage without its output sense resistor
     src = inspect.getsource(bb.stage).replace("def stage(", "def stage_ns(")
@@ -605,10 +606,10 @@ def motor_supply():
     for nm in ("SYNC", "IMONOUT"): s.W(s.P(U, nm), (xa, s.P(U, nm)[1]))
     s.W((xa, ya), (xa, s.P(U, "SYNC")[1]), (xa, s.P(U, "IMONOUT")[1]))
     for nm in ("BIAS", "ISNSP", "ISNSN"): Rr(nm, "GND", G)
-    for nm, net, v in (("RT", "RT", "121k"), ("SLOPE", "SLOPE", "226k"), ("CFG", "CFG", "1k15")): Rr(nm, net, [("w", 2.54), res(v, "GND")] + G)
-    Rr("SS", "SS", [("w", 2.54), cap("100n", "GND")] + G)
+    for nm, net, v in (("RT", "RT", "121k"), ("SLOPE", "SLOPE", "226k"), ("CFG", "CFG", "1k15")): Rr(nm, net, [("w", 10.16), res(v, "GND")] + G)
+    Rr("SS", "SS", [("w", 33.02), cap("100n", "GND")] + G)
     _, m = Rr("COMP", "COMP", [("w", 2.54), ("m", "c"), ("w", 2.54), res("3k9", "CMP1"), cap("68n", "GND")] + G)
-    xc, yc = m["c"]; s.W((xc, yc), (xc, yc + 10.16)); s.lane((xc, yc + 10.16), 1, "COMP", [("w", 5.08), cap("1n", "GND")] + G)
+    xc, yc = m["c"]; s.W((xc, yc), (xc, yc + 8.89)); s.lane((xc, yc + 8.89), 1, "COMP", [("w", 5.08), cap("1n", "GND")] + G)
     # feedback divider: solder jumpers set the ceiling
     _, m = Rr("FB", "MFB", [("w", 33.02), ("m", "r"), ("w", 25.4), ("m", "j1"), ("w", 30.48), ("m", "j2"), ("w", 30.48), ("m", "s"), ("w", 12.7), res("110k 0.1%", "VMOT"), ("w", 7.62), ("hl", "VMOT", "output")])
     s.hang(m["r"], "MFB", [res("10k 0.1%", "GND"), ("g", "GND")])
@@ -664,21 +665,21 @@ def adj_supply():
     (xo, yo), m = s.lane(pr, 1, "ADJ_P", [("w", 10.16), ("m", "l"), ("w", 10.16), res("10m 1W", "ADJ_OUT", "r1206"), ("w", 12.7), ("m", "k"), ("w", 7.62), ("m", "c"), ("w", 17.78), ("m", "t"), ("w", 17.78), ("m", "v"), ("w", 25.4)])
     s.W(m["l"], (m["l"][0], yo - 7.62)); s.HL("ADJ_P", "passive", m["l"][0], yo - 7.62, 90); s.W(m["k"], (m["k"][0], yo - 7.62)); s.HL("ADJ_OUT", "passive", m["k"][0], yo - 7.62, 90)
     s.hang(m["c"], "ADJ_OUT", [cap("10u 50V", "GND", "c1210"), ("g", "GND")]); s.hang(m["t"], "ADJ_OUT", [("s", "DR", s.ref("D"), "SMF30A", "Diode_SMD:D_SOD-123F", "GND"), ("g", "GND")])
-    xm, ym = s.hang(m["v"], "ADJ_OUT", [res("100k", "V_MON")]); s.lane((xm, ym), 1, "V_MON", [("w", 12.7), ("hl", "V_MON", "output")]); s.hang((xm, ym), "V_MON", [res("10k", "GND"), ("g", "GND")])
+    xm, ym = s.hang(m["v"], "ADJ_OUT", [res("100k", "V_MON")]); s.lane((xm, ym), 1, "V_MON", [("w", 2.54), ("hl", "V_MON", "output")]); s.hang((xm, ym), "V_MON", [res("10k", "GND"), ("g", "GND")])
     s.C("CONN2", s.ref("J"), "ADJ OUT 5A", xo + 5.08, yo, {"1": "ADJ_OUT", "2": "GND"}, TB(2, "3.5")); s.W((xo, yo + 2.54), (xo - 2.54, yo + 2.54), (xo - 2.54, yo + 5.08)); s.PW("GND", xo - 2.54, yo + 5.08)
     L = lambda nm, net, items: s.lane(s.P(U, nm), -1, net, items)
     Rr = lambda nm, net, items: s.lane(s.P(U, nm), 1, net, items)
     _, m = L("EN/UVLO", "AEN", [("w", 10.16), ("m", "c"), ("w", 17.78), ("m", "d"), ("w", 12.7), res("100k", "ADJ_EN"), ("w", 15.24), ("hl", "ADJ_EN", "input")]); s.hang(m["c"], "AEN", [cap("1u", "GND"), ("g", "GND")], up=True)
     xd, yd = m["d"]; s.W((xd, yd), (xd, yd - 10.16)); s.lane((xd, yd - 10.16), -1, "AEN", [("w", 12.7), ("s", "D", s.ref("D"), "BAT54", FP["sod123"], "ADJ_EN"), ("w", 15.24), ("hl", "ADJ_EN", "input")])
-    _, m = L("DTRK", "DTRK", [("w", 27.94), res("1k", "V_SET"), ("w", 10.16), ("m", "p"), ("w", 12.7), ("hl", "V_SET", "input")]); s.hang(m["p"], "V_SET", [res("10k", "GND"), ("g", "GND")]); L("MODE", "GND", G)
+    _, m = L("DTRK", "DTRK", [("w", 15.24), res("1k", "V_SET"), ("w", 10.16), ("m", "p"), ("w", 12.7), ("hl", "V_SET", "input")]); s.hang(m["p"], "V_SET", [res("10k", "GND"), ("g", "GND")]); L("MODE", "GND", G)
     _, m = Rr("VCC", "AVCC", [("w", 5.08), ("m", "a"), ("w", 2.54), cap("22u", "GND", "c0805")] + G); xa, ya = m["a"]
     s.W(s.P(U, "SYNC"), (xa, s.P(U, "SYNC")[1])); s.W((xa, ya), (xa, s.P(U, "SYNC")[1]))
     Rr("IMONOUT", "AILM", [("w", 12.7), res("4k99", "AIL1"), cap("100n", "GND")] + G)
     for nm, net in (("BIAS", "ADJ_P"), ("ISNSP", "ADJ_P"), ("ISNSN", "ADJ_OUT")): Rr(nm, net, [("w", 5.08), loc(net)])
-    for nm, net, v in (("RT", "RT", "75k"), ("SLOPE", "SLOPE", "124k"), ("CFG", "CFG", "5k1")): Rr(nm, net, [("w", 2.54), res(v, "GND")] + G)
-    Rr("SS", "SS", [("w", 2.54), cap("100n", "GND")] + G)
+    for nm, net, v in (("RT", "RT", "75k"), ("SLOPE", "SLOPE", "124k"), ("CFG", "CFG", "5k1")): Rr(nm, net, [("w", 10.16), res(v, "GND")] + G)
+    Rr("SS", "SS", [("w", 33.02), cap("100n", "GND")] + G)
     _, m = Rr("COMP", "COMP", [("w", 2.54), ("m", "c"), ("w", 2.54), res("8k2", "CMP1"), cap("68n", "GND")] + G)
-    xc, yc = m["c"]; s.W((xc, yc), (xc, yc + 10.16)); s.lane((xc, yc + 10.16), 1, "COMP", [("w", 5.08), cap("1n", "GND")] + G); bb.gnd_bottom(s, U, ["AGND", "PGND", "PAD"])
+    xc, yc = m["c"]; s.W((xc, yc), (xc, yc + 8.89)); s.lane((xc, yc + 8.89), 1, "COMP", [("w", 5.08), cap("1n", "GND")] + G); bb.gnd_bottom(s, U, ["AGND", "PGND", "PAD"])
     # voltage selection: a chain of resistors above FB. A jumper joins its tap to the output and so takes out everything beyond it: the lowest one wins
     items, net = [("w", 35.56), ("m", "r"), ("w", 17.78), ("m", "d"), ("w", 15.24), ("m", "f"), ("w", 7.62)], "AFB"
     for k, (title, val) in enumerate(VOLTS): net = "NSEL" if k == 5 else "TV" + title; items += [res(val, net), ("w", 7.62), ("m", title), ("w", 17.78)]
@@ -898,8 +899,8 @@ def output():
     for nm, net, sh in (("CC1", c1, "bidirectional"), ("CC2", c2, "bidirectional"), ("SDA", "SDA2", "bidirectional"), ("SCL", "SCL2", "input"), ("FLGn", "OUT_FLT_N", "output"), ("IANA", N("IANA"), "output")):
         L(U2, nm, net, [("w", 5.08), ("hl", net, sh)])
     L(U2, "I2C_ADD", "GND", G)
-    yg = s.P(U2, "GATE")[1]; xg = s.P(U2, "GATE")[0]; yp = yg - 15.24; xfet = xg + 25.4
-    s.lane((xfet - 5.08, yp), -1, "CONV", [("w", 12.7), loc("CONV")])
+    yg = s.P(U2, "GATE")[1]; xg = s.P(U2, "GATE")[0]; yp = yg - 15.24; xfet = xg + 33.02
+    s.lane((xfet - 5.08, yp), -1, "CONV", [("w", 5.08), loc("CONV")])
     s.C("NFET_H_DS", s.ref("Q"), "BSC0805LS", xfet, yp, {"3": "CONV", "2": "VSRC", "1": "GATE"})
     s.W((xg, yg), (xfet, yg), (xfet, yp + 5.08))
     s.W((xg + 2.54, yg), (xg + 2.54, yg - 5.08)); LOCAL.update(("GATE", "VSRC", "OVS", "OV_OUT")); s.HL("GATE", "passive", xg + 2.54, yg - 5.08, 90)
@@ -1176,7 +1177,7 @@ def switches(what, cuts, notes, rail="+3V3P"):
 def pc_link(what, i2c=False):                               # USB-C and adjustable modules: plug for the computer they power
     s = Sheet("pc_link", "BattHub %s - Computer plug" % what, base=600, paper=("A2", 594, 420))
     res = lambda val, net2, fp="r0603": ("s", "R", s.ref("R"), val, FP[fp], net2)
-    if "CONN5_PC" not in SY: mkic("CONN5_PC", prefix="J", lp=45.72, left=[(str(i + 1), nm) for i, nm in enumerate(("SHUTDOWN", "HALTED", "FROM PC", "TO PC", "GND"))], minhw=20.32)
+    if "CONN5_PC" not in SY: mkic("CONN5_PC", prefix="J", lp=40.64, left=[(str(i + 1), nm) for i, nm in enumerate(("SHUTDOWN", "HALTED", "FROM PC", "TO PC", "GND"))], minhw=20.32)
     y = SY["CONN5_PC"]; J = "J601"
     s.IC("CONN5_PC", J, "COMPUTER", 254.0 + y.hw, 50.8 + y.hh0, {"SHUTDOWN": "JSD", "HALTED": "JHL", "FROM PC": "JRX", "TO PC": "JTX", "GND": "GND"}, TB(5, "2.54")); P = lambda nm: s.P(J, nm)
     for pin, net, q, gate in (("SHUTDOWN", "JSD", "QSD", "PC_SHDN"), ("TO PC", "JTX", "QTX", "PC_TX")):      # open drain: can pull low, never drives high
@@ -1353,7 +1354,7 @@ def pack_switch(s, k, uref, jref, title, jfp, en):          # protected high-sid
     L("CS+", k + "CSP", [("w", 2.54), res("100R", "VBUS"), ("w", 5.08), ("hl", "VBUS", "input")]); L("CS-", k + "SNS", [("w", 5.08), loc(k + "SNS")])
     L("ISCP", k + "ISC", [("w", 2.54), res("3k4", k + "SNS"), ("w", 5.08), loc(k + "SNS")])
     _, m = L("EN/UVLO", en, [("w", 78.74), ("m", "r"), ("w", 7.62), loc(en) if en in LOCAL else ("hl", en, "input")]); s.hang(m["r"], en, [res("100k", "GND"), ("g", "GND")])
-    _, m = L("INP", k + "_ON", [("w", 53.34), ("m", "r"), ("w", 10.16), ("hl", k + "_ON", "input")]); s.hang(m["r"], k + "_ON", [res("100k", "GND"), ("g", "GND")])
+    _, m = L("INP", k + "_ON", [("w", 58.42), ("m", "r"), ("w", 5.08), ("hl", k + "_ON", "input")]); s.hang(m["r"], k + "_ON", [res("100k", "GND"), ("g", "GND")])
     _, m = L("INP_G", k + "PIN", [("w", 7.62), ("m", "z"), ("w", 12.7), ("m", "r"), ("w", 10.16), cap("4u7", k + "_PRE", "c0805"), ("w", 5.08), ("hl", k + "_PRE", "input")])
     s.hang(m["z"], k + "PIN", [("s", "DR", s.ref("D"), "BAT54", FP["sod123"], "GND"), ("g", "GND")]); s.hang(m["r"], k + "PIN", [res("100k", "GND"), ("g", "GND")])
     L("DIODE", "GND", G)
@@ -1481,7 +1482,7 @@ def ext_supply():                                          # bench supply in, an
          "FLT_I": "DCS_FLT", "FLT_T": "DCS_FLT", "TMR": "STMR", "IWRN": "SIW", "IMON": "GND", "GND": "GND"}, "BattHub:VSSOP-19_DGX")
     _, m = L(U, "VS", "SVS", [("w", 20.32), ("m", "c"), ("w", 7.62), res("10R", "VEXT"), ("w", 5.08), ("hl", "VEXT", "input")]); s.hang(m["c"], "SVS", [cap("1u 100V", "GND", "c0805"), ("g", "GND")], up=True)
     L(U, "CS+", "SCSP", [("w", 2.54), res("100R", "VEXT"), ("w", 5.08), ("hl", "VEXT", "input")]); L(U, "CS-", "SSNS", [("w", 5.08), loc("SSNS")]); L(U, "ISCP", "SISC", [("w", 2.54), res("3k4", "SSNS"), ("w", 5.08), loc("SSNS")])
-    _, m = L(U, "EN/UVLO", "SUV", [("w", 73.66), ("m", "r"), ("w", 5.08), res("63k4 1%", "VEXT"), ("w", 5.08), ("hl", "VEXT", "input")]); s.hang(m["r"], "SUV", [res("10k 1%", "GND"), ("g", "GND")])
+    _, m = L(U, "EN/UVLO", "SUV", [("w", 81.28), ("m", "r"), ("w", 5.08), res("63k4 1%", "VEXT"), ("w", 5.08), ("hl", "VEXT", "input")]); s.hang(m["r"], "SUV", [res("10k 1%", "GND"), ("g", "GND")])
     _, m = L(U, "INP", "DCS_ON", [("w", 48.26), ("m", "r"), ("w", 7.62), ("hl", "DCS_ON", "input")]); s.hang(m["r"], "DCS_ON", [res("100k", "GND"), ("g", "GND")])
     for nm in ("INP_G", "DIODE"): L(U, nm, "GND", G)
     _, m = R(U, "PU", "SPU", [("w", 2.54), res("100k", "SG"), ("w", 7.62), ("m", "c"), ("w", 15.24), loc("SG")]); s.hang(m["c"], "SG", [res("1k", "SGC"), cap("18n 100V", "GND"), ("g", "GND")], up=True)
@@ -1592,35 +1593,27 @@ def indicators():                                          # core: plug for the 
         "7. CHECK: note 6 at 54.6 V on the bench, brightness with the chosen LED colours (blue and white are dim at 3.3 V), loudness at about 2.4 V.", 30.48, 187.96)
     return s
 
-def root_sheet(subs, left, right, what):
-    s = Sheet("root", "BattHub %s - top level" % what, base=900, paper=("A1", 841, 594) if what == "core" else ("A2", 594, 420)); xr = 411.48 if what == "core" else 350.52
-    names = {"pack_monitor": "Pack input and cell monitor", "balance_relays": "Balance lead relays", "protector": "Second-level protector", "charger": "Balance charger", "usb_in": "Charge port", "controller": "Controller",
-             "ext_supply": "Bench supply and switchover", "wifi": "WiFi processor header", "indicators": "Plug for lights and buzzer", "module_ports": "Module ports", "module_link": "Plug, supply and controller", "switches": "Switches", "output": "USB-C output", "pc_link": "Computer plug",
-             "robot_power": "5 V supply, fan and lidar", "rail_cutoff": "5 V cutoff", "screen": "Screen", "adj_supply": "Converter and voltage jumpers", "input_switch": "Input switch", "claw": "Protected battery output", "motor_supply": "Adjustable motor supply", "motor": "Motor output and brake"}
-    nets, sheets, page = {}, [], 2
-    for side, x, lst in (("L", 25.4, left), ("R", xr, right)):
-        yy, w = 22.86, 50.8
-        for nm in lst:
-            pins, ulab = [], []
-            for l in subs[nm].labels:
-                if l["name"] not in LOCAL and l["name"] not in [u["name"] for u in ulab]: ulab.append(l)
-            h = (len(ulab) + 1) * 2.54
-            for i, l in enumerate(ulab):
-                px, py = r4(x + w if side == "L" else x), r4(yy + 2.54 * (i + 1) + (0 if side == "L" else 1.27))
-                pins.append((l["name"], l["shape"], (px, py), "R" if side == "L" else "L")); nets.setdefault(l["name"], []).append((px, py))
-                s.xpins.append(((px, py), l["name"], "%s.%s" % (nm, l["name"])))
-            sheets.append(dict(name=names[nm], file=nm + ".kicad_sch", x=x, y=yy, w=w, h=h + (1.27 if side == "R" else 0), uuid=bb.U("sheet", PROJECT, nm), page=str(page), pins=pins, key=nm))
-            s.sheetboxes.append((nm, (x, yy - 2.6, x + w, yy + h + 1.27))); page += 1; yy += h + 7.62
-    xt = 81.28
-    for nm in sorted(nets, key=lambda k: min(p[1] for p in nets[k])):
-        pts = nets[nm]
-        if len(pts) == 1: s.NC(*pts[0]); print("    only on one sheet:", nm); continue
-        s.W((xt, min(p[1] for p in pts)), (xt, max(p[1] for p in pts)))
-        for p in pts: s.W(p, (xt, p[1]))
-        xt += 2.54
-    assert xt < xr - 5.5, xt
-    s.T("Draft. Each vertical line is one net between sheets. GND, VSS, +5V, +3V3A and +3V3P are power symbols and are not drawn here.", xr + 68.58, 30.48)
-    return s, sheets
+NAMES = {"pack_monitor": "Cell monitor and pack switch", "balance_relays": "Balance lead relays", "protector": "Overcharge stop", "charger": "Balance charger", "usb_in": "Charge port", "controller": "Controller",
+         "ext_supply": "Bench supply", "wifi": "WiFi header", "indicators": "Lights and buzzer", "module_ports": "Module ports", "module_link": "Plug and controller", "switches": "Switches", "output": "USB-C output", "pc_link": "Computer plug",
+         "robot_power": "5 V supply", "rail_cutoff": "5 V cutoff", "screen": "Screen", "adj_supply": "Adjustable supply", "input_switch": "Input switch", "claw": "Protected output", "motor_supply": "Motor supply", "motor": "Output and brake"}
+BOARD_TITLE = {"core": "Battery core", "usbc": "USB-C module", "lowvolt": "Low-voltage module", "adjustable": "Adjustable module", "passthrough": "Pass-through module", "motor": "Motor module"}
+CUTS = {"output": [("x", 262.89, 78, 84)], "pack_monitor": [("x", 113.03, 35, 320), ("y", 141.605, 0, 113), ("y", 222.885, 0, 113), ("y", 190.5, 113.5, 400), ("y", 95, 204, 207), ("y", 78.74, 113.5, 204), ("y", 78.74, 207, 400)],     # sheet: where to cut circuits that are too large for one page
+        "protector": [("x", 160.02)], "usb_in": [("x", 71.12, 75, 85), ("y", 88.9), ("x", 152.4, 95, 250), ("y", 134.62, 250, 275)],
+        "charger": [("y", 105.0), ("x", 158.75, 0, 90), ("x", 317.5, 0, 104), ("x", 143.51, 180, 240), ("x", 345.44, 170, 240)],
+        "adj_supply": [("y", 92.0, 0, 300), ("x", 97.0, 113, 115.5), ("x", 111.76, 0, 80), ("x", 273.05, 0, 80), ("x", 309.88, 125, 134), ("x", 92.71, 100, 110)], "motor_supply": [("y", 92.0, 0, 300), ("x", 111.76, 0, 80), ("x", 273.05, 0, 80), ("x", 309.88, 125, 134)]}
+ORDER = {}
+def index_sheets(pages, what):
+    """The first page of a board: one box per page, no wires."""
+    out = []
+    for step in (20.32, 17.78, 15.24, 12.7, 10.16):         # the third column ends above the title block
+        r1, r3 = int(155 / step) + 1, int(121 / step) + 1
+        if 2 * r1 + r3 >= len(pages): break
+    for i, p in enumerate(pages):
+        c, r = divmod(i, r1); out.append(dict(name="%d  %s" % (i + 2, p.title), file=p.name + ".kicad_sch", x=r4(15.24 + c * 81.28), y=r4(33.02 + r * step), w=71.12, h=min(7.62, r4(step - 6.35)), uuid=bb.U("sheet", PROJECT, p.name), page=str(i + 2), pins=[], key=p.name))
+    s = Sheet("root", BOARD_TITLE[what], paper=("A4", 297, 210)); s.stubbed = True
+    s.sheetboxes = [(d["key"], (d["x"], d["y"] - 3, d["x"] + max(d["w"], len(d["name"]) * 1.56), d["y"] + d["h"])) for d in out] + [("title block", (177, 163, 284, 197))]
+    s.T("Draft. A flag with the same name on any page is the same net. The numbers in brackets are the pages it goes to.", 15.24, 17.78); s.texts[-1] += (2.0,)
+    return s, out
 
 NM = lambda k: "BattHub-" + k
 USBC_USE = dict(PB6="BUS", PC13="RUN", PA0="IANA1", PA1="VMON1", PA2="SW1_N", PA3="RQ_OUT1", PA4="VSET1", PA5="TS_MOD", PB0="PC_SHDN", PB1="PC_HALTED", PB10="PC_TX", PB11="PC_RX", PB2="ADDR", PB13="SCL2", PB14="SDA2", PB15="CC2_1", PA8="CC1_1",
@@ -1656,39 +1649,72 @@ BOARDS = {
               motor_supply, motor, lambda: switches("motor module", [("MOTOR", "SWX_N", "RQ_MOT", "M_EN", True)], "", rail="+3V3A")), 2),
 }
 def main():
-    for key, (makers, k) in BOARDS.items():
-        build(NM(key), key, makers, k)
+    if not all([build(NM(key), key, makers, k) for key, (makers, k) in BOARDS.items()]): sys.exit(1)
 
-def build(project, what, makers, nleft):
+def build(project, what, makers, _):
     global PROJECT
-    PROJECT = project; LOCAL.clear(); out = os.path.join(sys.argv[1], what); os.makedirs(out, exist_ok=True)
-    subs = {sh.name: sh for sh in (f() for f in makers)}
-    names = list(subs); root, sheets = root_sheet(subs, names[:nleft], names[nleft:], what); bad, refs = 0, {}
-    for sh in list(subs.values()) + [root]:
-        errs = bb.finalize(sh)
-        for c in sh.comps:
-            if c["sym"].units: continue
-            if c["ref"] in refs: errs.append("duplicate reference " + c["ref"])
-            refs[c["ref"]] = sh.name
-        print("%-13s %3d parts %3d nets  %s" % (sh.name, len([c for c in sh.comps if not c["sym"].power]), sh.netcount, "OK" if not errs else "FAILED"))
+    PROJECT = project; out = os.path.join(sys.argv[1], what); os.makedirs(out, exist_ok=True); bad = 0
+    def report(sh, errs):
+        nonlocal bad
+        if errs: print("%s: FAILED" % sh.name)
         for e in errs[:25]: print("    " + e)
         bad += len(errs)
-        if "--preview" in sys.argv: bb.preview(sh, os.path.join(sys.argv[sys.argv.index("--preview") + 1], (what + "_" if sh is root else "") + sh.name + ".png"))
-    if bad: print("CHECKS FAILED: %d problems, nothing written" % bad); sys.exit(1)
+    extra = {}                                              # (sheet, label) -> room that the label needs; the pages it names are only known after a first round
+    for turn in range(6):
+        LOCAL.clear(); subs = {sh.name: sh for sh in (f() for f in makers)}; where, pages, refs = {}, [], {}
+        for sh in subs.values():                            # the whole circuit is checked first, then cut into pages
+            errs = bb.finalize(sh)
+            for c in sh.comps:
+                if c["sym"].units: continue
+                if c["ref"] in refs: errs.append("duplicate reference " + c["ref"])
+                refs[c["ref"]] = sh.name
+            report(sh, errs)
+            if errs: continue
+            board = {l["name"] for l in sh.labels if l["name"] not in LOCAL}
+            sh.texts = [(re.sub(r"\b(\w+) sheet('s)?", lambda m: NAMES[m[1]] + " pages" + ("'" if m[2] else "") if m[1] in NAMES else m[0], t).replace("on this sheet", "on these pages"), x, y) for t, x, y in sh.texts]
+            try: ps = pg.paginate(sh, NAMES[sh.name], CUTS.get(sh.name, ()), ORDER.get(sh.name), {k[1]: v for k, v in extra.items() if k[0] == sh.name})
+            except (ValueError, AssertionError) as e: report(sh, [str(e)]); continue
+            for p in ps:
+                p.scope = {l["name"]: "" if l["name"] in board else sh.name for l in p.labels}; p.board = BOARD_TITLE[what]; p.source = sh.name; pages.append(p)
+                for l in p.labels: where.setdefault((p.scope[l["name"]], l["name"]), set()).add(len(pages) + 1)
+        if bad: break
+        need = {}
+        for i, p in enumerate(pages):
+            for l in p.labels:
+                to = where[(p.scope[l["name"]], l["name"])] - {i + 2}; l["kind"] = "global" if to else "local"
+                need[(p.source, l["name"])] = max(need.get((p.source, l["name"]), 0), 5.0 + bb.CW * len(",".join(map(str, to))) + 2.2 if to else 2.0)
+        if all(extra.get(k, 9.0) >= v for k, v in need.items()): break
+        extra = need if turn < 3 else {k: max(v, extra.get(k, 0)) for k, v in need.items()}
+    else: bad += 1; print("    the page numbers do not settle")
+    if "--need" in sys.argv: print(sorted(((v, k[1]) for k, v in extra.items() if v > 13), reverse=True))
+    if bad: print("CHECKS FAILED: %d problems, nothing written" % bad); return False
+    flags = {}
+    for (scope, nm), pgs in where.items():
+        if len(pgs) > 1: flags.setdefault(nm, []).append(scope)
+        elif not scope: print("    only on one page:", nm)
+    for nm, sc in flags.items():
+        if len(sc) > 1: bad += 1; print("    one name for several nets:", nm, sc)
+    for p in pages:
+        report(p, bb.finalize(p))
+        if "--preview" in sys.argv: bb.preview(p, os.path.join(sys.argv[sys.argv.index("--preview") + 1], what + "_" + p.name + ".png"))
+    root, sheets = index_sheets(pages, what); report(root, bb.finalize(root))
+    if "--need" in sys.argv: print(sorted(((v, k[1]) for k, v in extra.items() if v > 13), reverse=True))
+    if bad: print("CHECKS FAILED: %d problems, nothing written" % bad); return False
     ru = bb.U("file", PROJECT, "root")
+    for f in os.listdir(out):                               # pages of an earlier run
+        if f.endswith(".kicad_sch"): os.remove(os.path.join(out, f))
     def write(sh, name, path, **k):
         f = os.path.join(out, name); bb.write_sheet(sh, f, PROJECT, path, **k)
         t = open(f).read().replace('"BusBar:', '"%s:' % PROJECT).replace(bb.q(bb.U("file", sh.name)), bb.q(bb.U("file", PROJECT, sh.name)), 1).replace('(date "2026-12-27")', '(date "2026-12-28")')
-        for nm in LOCAL: t = re.sub(r'\(hierarchical_label "%s" \(shape \w+\)' % re.escape(nm), '(label "%s"' % nm, t)
         open(f, "w").write(t)
     write(root, PROJECT + ".kicad_sch", "/" + ru, root=True, sheets=sheets)
-    for d in sheets: write(subs[d["key"]], d["file"], "/%s/%s" % (ru, d["uuid"]))
-    used = {c["sym"].name: c["sym"] for sh in subs.values() for c in sh.comps}
+    for p, d in zip(pages, sheets): write(p, d["file"], "/%s/%s" % (ru, d["uuid"]))
+    used = {c["sym"].name: c["sym"] for p in pages for c in p.comps}
     open(os.path.join(out, PROJECT + ".kicad_sym"), "w").write('(kicad_symbol_lib (version 20220914) (generator kicad_symbol_editor)\n' + "\n".join(y.lib("") for y in used.values()) + "\n)\n")
     open(os.path.join(out, "sym-lib-table"), "w").write('(sym_lib_table\n  (version 7)\n  (lib (name "%s")(type "KiCad")(uri "${KIPRJMOD}/%s.kicad_sym")(options "")(descr ""))\n)\n' % (PROJECT, PROJECT))
-    pro = os.path.join(out, PROJECT + ".kicad_pro")
-    if not os.path.exists(pro): open(pro, "w").write('{\n  "meta": {\n    "filename": "%s.kicad_pro",\n    "version": 1\n  }\n}\n' % PROJECT)
-    print("all checks passed, wrote", out)
+    pro = os.path.join(out, PROJECT + ".kicad_pro"); d = json.load(open(pro)) if os.path.exists(pro) else {"meta": {"filename": PROJECT + ".kicad_pro", "version": 1}}
+    d.setdefault("schematic", {}).setdefault("drawing", {}).update(intersheets_ref_show=True, intersheets_ref_own_page=False, intersheets_ref_short=False, intersheets_ref_prefix="[", intersheets_ref_suffix="]")
+    json.dump(d, open(pro, "w"), indent=2); print("%-12s %2d pages, all checks passed" % (what, len(pages) + 1)); return True
 
 if __name__ == "__main__":
     main()
