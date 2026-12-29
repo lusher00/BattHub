@@ -233,7 +233,7 @@ def balance_relays():
     y = SY["G6K2F"]
     for i, (a, b) in enumerate(RELAYS):
         ref = "K%d" % (1801 + i); x0, y0 = 208.28 + 121.92 * (i % 3), 45.72 + 55.88 * (i // 3)
-        s.IC("G6K2F", ref, "G6K-2F DC5", x0, y0 + y.hh0, {"COM1": bal(a), "NO1": "TAP%d" % a, "COM2": bal(b) if b else "NC", "NO2": "TAP%d" % b if b else "NC", "COIL+": "RLY_5V", "COIL-": "GND"}, "Relay_SMD:Relay_DPDT_Omron_G6K-2F")
+        s.IC("G6K2F", ref, "G6K-2F DC5", x0, y0 + y.hh0, {"COM1": bal(a), "NO1": "TAP%d" % a, "COM2": bal(b) if b else "NC", "NO2": "TAP%d" % b if b else "NC", "COIL+": "RLY_5V", "COIL-": "GND"}, "BattHub:Relay_G6K-2F")
         for p, q, k in (("COM1", "NO1", a), ("COM2", "NO2", b)):
             if k: s.lane(s.P(ref, p), -1, bal(k), [("w", 5.08), loc(bal(k))]); s.lane(s.P(ref, q), 1, "TAP%d" % k, [("w", 5.08), ("hl", "TAP%d" % k, "passive")])
             else: s.NC(*s.P(ref, p)); s.NC(*s.P(ref, q))
@@ -248,7 +248,7 @@ def balance_relays():
     L("RT", "RTR", [("w", 2.54), res("64k9", "GND")] + G)
     xs, ys = s.P(U, "SW"); xb = xs + 15.24; yb = s.P(U, "BOOT")[1]
     s.lane((xs, yb), 1, "BTR", [("w", 3.81), cap("100n", "SWR"), ("w", 3.81)]); s.W((xb, yb), (xb, ys)); s.W((xs, ys), (xb, ys))
-    _, m = s.lane((xb, ys), 1, "SWR", [("w", 2.54), ("s", "L", s.ref("L"), "47u 0.6A", "Inductor_SMD:L_Bourns_SRN4018", "RLY_5V"), ("w", 5.08), ("m", "f"), ("w", 15.24), ("m", "o"), ("w", 15.24), ("m", "d"), ("w", 10.16), loc("RLY_5V")])
+    _, m = s.lane((xb, ys), 1, "SWR", [("w", 2.54), ("s", "L", s.ref("L"), "47u 0.6A", "Inductor_SMD:L_Bourns-SRN4018", "RLY_5V"), ("w", 5.08), ("m", "f"), ("w", 15.24), ("m", "o"), ("w", 15.24), ("m", "d"), ("w", 10.16), loc("RLY_5V")])
     s.hang(m["o"], "RLY_5V", [cap("22u 10V", "GND", "c0805"), ("g", "GND")], up=True); s.hang(m["d"], "RLY_5V", [("s", "DR", s.ref("D"), "B5819W", FP["sod123"], "GND"), ("g", "GND")], up=True)
     xf = m["f"][0]; yf = s.P(U, "FB")[1]; s.hang(m["f"], "RLY_5V", [res("100k", "FBR"), ("w", yf - ys - 7.62)])
     s.W(s.P(U, "FB"), (xf, yf)); s.hang((xf, yf), "FBR", [res("24k9", "GND"), ("g", "GND")]); s.NC(*s.P(U, "PG")); bb.gnd_bottom(s, U, ["GND"])
@@ -593,11 +593,13 @@ def motor_supply():
     nn = {"VIN": "VBUS", "CSA": "SW1", "CSB": "SWL", "HO1": "HO1", "HB1": "HB1", "SW1": "SW1", "LO1": "LO1", "LO2": "LO2", "SW2": "SW2", "HB2": "HB2", "HO2": "HO2", "VOUT": "VMOT",
           "EN/UVLO": "MOT_EN", "DTRK": "DTRK", "MODE": "GND", "nFLT": "NC", "VCC": "MVCC", "SYNC": "MVCC", "IMONOUT": "MVCC", "FB": "MFB", "BIAS": "GND", "ISNSP": "GND", "ISNSN": "GND",
           "RT": "RT", "SLOPE": "SLOPE", "CFG": "CFG", "SS": "SS", "COMP": "COMP", "AGND": "GND", "PGND": "GND", "PAD": "GND"}
-    s.IC("LM51770", U, "LM51770", 187.96, yt + 2.54 + y.ht, nn, "Package_SO:HTSSOP-38-1EP_4.4x9.7mm_P0.5mm_EP3.3x4.7mm")
+    s.IC("LM51770", U, "LM51770", 187.96, yt + 2.54 + y.ht, nn, "BattHub:HTSSOP-38_DCP")
     c0 = len(s.comps)
     pl, pr = stage_ns(s, U, dict(VIN="VIN", CSA="CSA", CSB="CSB", HO1="HO1", HB1="HB1", SW1="SW1", LO1="LO1", LO2="LO2", SW2="SW2", HB2="HB2", HO2="HO2", ISP="VOUT"),
                       yt, PY, dict(rcs="1.5m 3W", rout="", fet="BSC0805LS", l="6u8 26A", cin=["4u7 100V"] * 4 + ["47u 100V"], cmid=["4u7 100V"] * 3, cout=["4u7 100V"] * 3 + ["100u 63V"] * 2, ind_sense=True))
-    for c in s.comps[c0:]: c["nets"] = {k: dict(PIN="VBUS", POUT="VMOT", PMID="VMOT").get(v, v) for k, v in c["nets"].items()}
+    for c in s.comps[c0:]:
+        c["nets"] = {k: dict(PIN="VBUS", POUT="VMOT", PMID="VMOT").get(v, v) for k, v in c["nets"].items()}
+        if c["value"] == "6u8 26A": c["fp"] = "Inductor_SMD:L_Coilcraft_XAL1510-682"
     s.lane(pl, -1, "VBUS", [("w", 7.62), ("hl", "VBUS", "input")]); s.lane(pr, 1, "VMOT", [("w", 15.24), ("hl", "VMOT", "output")])
     L = lambda nm, net, items: s.lane(s.P(U, nm), -1, net, items)
     Rr = lambda nm, net, items: s.lane(s.P(U, nm), 1, net, items)
@@ -653,13 +655,13 @@ def adj_supply():
     nn = {"VIN": "ADJ_IN", "CSA": "SW1", "CSB": "SWL", "HO1": "HO1", "HB1": "HB1", "SW1": "SW1", "LO1": "LO1", "LO2": "LO2", "SW2": "SW2", "HB2": "HB2", "HO2": "HO2", "VOUT": "ADJ_P",
           "EN/UVLO": "AEN", "DTRK": "DTRK", "MODE": "GND", "nFLT": "NC", "VCC": "AVCC", "SYNC": "AVCC", "IMONOUT": "AILM", "FB": "AFB", "BIAS": "ADJ_P", "ISNSP": "ADJ_P", "ISNSN": "ADJ_OUT",
           "RT": "RT", "SLOPE": "SLOPE", "CFG": "CFG", "SS": "SS", "COMP": "COMP", "AGND": "GND", "PGND": "GND", "PAD": "GND"}
-    s.IC("LM51770", U, "LM51770", 187.96, yt + 2.54 + y.ht, nn, "Package_SO:HTSSOP-38-1EP_4.4x9.7mm_P0.5mm_EP3.3x4.7mm")
+    s.IC("LM51770", U, "LM51770", 187.96, yt + 2.54 + y.ht, nn, "BattHub:HTSSOP-38_DCP")
     c0 = len(s.comps)
     pl, pr = stage_ns(s, U, dict(VIN="VIN", CSA="CSA", CSB="CSB", HO1="HO1", HB1="HB1", SW1="SW1", LO1="LO1", LO2="LO2", SW2="SW2", HB2="HB2", HO2="HO2", ISP="VOUT"),
                       yt, PY, dict(rcs="4m 3W", rout="", fet="BSC0805LS", l="10u 10A", cin=["4u7 100V"] * 4, cmid=["4u7 100V"] * 3, cout=["4u7 100V"] * 2 + ["220u 35V 20m"], ind_sense=True))
     for c in s.comps[c0:]:
         c["nets"] = {k: dict(PIN="ADJ_IN", POUT="ADJ_P", PMID="ADJ_P").get(v, v) for k, v in c["nets"].items()}
-        if c["value"] == "10u 10A": c["fp"] = "Inductor_SMD:L_Bourns_SRP1245A"
+        if c["value"] == "10u 10A": c["fp"] = "BattHub:L_Bourns_SRP1265A"
     s.lane(pl, -1, "ADJ_IN", [("w", 7.62), ("hl", "ADJ_IN", "input")])
     # output: 5 A current-sense resistor, connector
     (xo, yo), m = s.lane(pr, 1, "ADJ_P", [("w", 10.16), ("m", "l"), ("w", 10.16), res("10m 1W", "ADJ_OUT", "r1206"), ("w", 12.7), ("m", "k"), ("w", 7.62), ("m", "c"), ("w", 17.78), ("m", "t"), ("w", 17.78), ("m", "v"), ("w", 25.4)])
@@ -780,7 +782,7 @@ def robot_power():
     U1 = "U1001"; y = SY["LM70880"]
     nn = {"VIN": "VBUS", "EN": "A5_EN", "PFM": "GND", "CONFIG": "CFG", "RT": "RT", "EXTCOMP": "COMP", "VDDA": "VDDA", "VCC": "VCC", "CBOOT": "BOOT", "SW4": "SW", "SW": "SW",
           "ISNS+": "LOUT", "VOUT": "V5RAW", "BIAS": "V5RAW", "FB": "FB", "PG": "NC", "AGND": "GND", "PGND": "GND"}
-    s.IC("LM70880", U1, "LM70880", 190.5, 60.96 + y.hh0, nn, "")
+    s.IC("LM70880", U1, "LM70880", 190.5, 60.96 + y.hh0, nn, "BattHub:VQFN-29_RRX")
     _, m = L(U1, "VIN", "VBUS", [("w", 15.24)] + sum([[("m", "c%d" % i), ("w", 15.24)] for i in range(4)], []) + [("hl", "VBUS", "input")])
     for i in range(4): s.hang(m["c%d" % i], "VBUS", [cap("4u7 100V" if i else "100n 100V", "GND", "c1210" if i else "c0603"), ("g", "GND")], up=True)
     _, m = L(U1, "EN", "A5_EN", [("w", 5.08), ("m", "a"), ("w", 45.72), ("hl", "A5_EN", "input")])
@@ -838,7 +840,7 @@ def output():
     y = SY["LM70880"]
     nn = {"VIN": "VBUS", "EN": N("EN_OUT"), "PFM": "GND", "CONFIG": "CFG", "RT": "RT", "EXTCOMP": "COMP", "VDDA": "VDDA", "VCC": "VCC", "CBOOT": "BOOT", "SW4": "SW", "SW": "SW",
           "ISNS+": "LOUT", "VOUT": "CONV", "BIAS": "CONV", "FB": "FB", "PG": "NC", "AGND": "GND", "PGND": "GND"}
-    s.IC("LM70880", U1, "LM70880", 190.5, 60.96 + y.hh0, nn, "")
+    s.IC("LM70880", U1, "LM70880", 190.5, 60.96 + y.hh0, nn, "BattHub:VQFN-29_RRX")
     xv, yv = s.P(U1, "VIN")
     _, m = s.lane((xv, yv), -1, "VBUS", [("w", 15.24)] + sum([[("m", "c%d" % i), ("w", 15.24)] for i in range(5)], []) + [("hl", "VBUS", "input")])
     for i in range(5): s.hang(m["c%d" % i], "VBUS", [("s", "C", s.ref("C"), "4u7 100V" if i else "100n 100V", FP["c1210" if i else "c0603"], "GND"), ("g", "GND")], up=True)
@@ -892,7 +894,7 @@ def output():
     y = SY["TCPP02-M18"]
     tn = {"VCC": "+3V3P", "EN": "+3V3P", "CC1": c1, "CC2": c2, "SDA": "SDA2", "SCL": "SCL2", "I2C_ADD": "GND", "FLGn": "OUT_FLT_N", "IANA": N("IANA"),
           "GATE": "GATE", "SRC": "VSRC", "ISENSE": "VSRC", "VBUSC": "VOUT", "CC1C": "CC1C", "CC2C": "CC2C", "CBIAS": "CBIAS", "GND": "GND"}
-    s.IC("TCPP02-M18", U2, "TCPP02-M18", 190.5, 220.98 + y.hh0, tn, "")
+    s.IC("TCPP02-M18", U2, "TCPP02-M18", 190.5, 220.98 + y.hh0, tn, "BattHub:QFN-18_TCPP02")
     _, m = L(U2, "VCC", "+3V3P", [("w", 5.08), ("m", "a"), ("w", 20.32), ("u", "+3V3P")])
     s.lane((m["a"][0] - 20.32, m["a"][1]), -1, "+3V3P", [("w", 5.08), cap("1u", "GND")] + G)
     L(U2, "EN", "+3V3P", [("w", 5.08)]); s.W((m["a"][0], s.P(U2, "EN")[1]), m["a"])
@@ -1446,7 +1448,7 @@ def ext_supply():                                          # bench supply in, an
     (x2, _), m = s.lane((x1 + 10.16, yp), 1, "DCM", [("w", 17.78), ("m", "l"), ("w", 17.78)]); s.W(m["l"], (m["l"][0], yp - 7.62)); s.HL("DCM", "passive", m["l"][0], yp - 7.62, 90)
     s.C("NFET_H_DS", s.ref("Q"), "BSC0805LS", x2 + 5.08, yp, {"3": "DCM", "2": "VEXT", "1": "DCHG"}); down(x2 + 5.08, yp, "DCHG")
     s.lane((x2 + 10.16, yp), 1, "VEXT", [("w", 25.4), ("hl", "VEXT", "output")])
-    U = "U1901"; y = SY["LM74800"]; s.IC("LM74800", U, "LM74800-Q1", 170.18, 96.52 + y.hh0, {"A": "DCJ", "DGATE": "DCDG", "C": "DCM", "VS": "DCM", "VSNS": "DCM", "CAP": "DCCP", "HGATE": "DCHG", "OUT": "VEXT", "SW": "DCSW", "OV": "DCOV", "EN/UVLO": "DCEN", "GND": "GND"}, "Package_SON:WSON-12-1EP_3x3mm_P0.5mm_EP1.7x2.5mm")
+    U = "U1901"; y = SY["LM74800"]; s.IC("LM74800", U, "LM74800-Q1", 170.18, 96.52 + y.hh0, {"A": "DCJ", "DGATE": "DCDG", "C": "DCM", "VS": "DCM", "VSNS": "DCM", "CAP": "DCCP", "HGATE": "DCHG", "OUT": "VEXT", "SW": "DCSW", "OV": "DCOV", "EN/UVLO": "DCEN", "GND": "GND"}, "BattHub:WSON-12_DRR0012E")
     for nm, net in (("A", "DCJ"), ("DGATE", "DCDG"), ("C", "DCM"), ("VSNS", "DCM")): L(U, nm, net, [("w", 5.08), loc(net)])
     _, m = L(U, "VS", "DCM", [("w", 38.1), ("m", "c"), ("w", 7.62), loc("DCM")]); s.hang(m["c"], "DCM", [cap("100n 100V", "GND"), ("g", "GND")])
     L(U, "CAP", "DCCP", [("w", 2.54), cap("220n 25V", "DCM"), ("w", 5.08), loc("DCM")])
@@ -1536,7 +1538,7 @@ def wifi():                                                # header for a WiFi p
     LOCAL.update(("WF_EN_M", "WF_3V3", "WF_IN", "V33W"))
     # own 3.3 V converter behind a small fuse, so a failed converter cannot reach the controller
     buck33(s, "U2001", 93.98, 60.96, "WF_IN", "EN_WF", "V33W")
-    s.lane((63.5, 137.16), -1, "VBUS", [("w", 7.62), ("hl", "VBUS", "input")]); _, m = s.lane((63.5, 137.16), 1, "VBUS", [("s", "F", s.ref("F"), "2A 125V", "Fuse:Fuse_2410_6125Metric", "WF_IN"), ("w", 15.24), loc("WF_IN")])
+    s.lane((63.5, 137.16), -1, "VBUS", [("w", 7.62), ("hl", "VBUS", "input")]); _, m = s.lane((63.5, 137.16), 1, "VBUS", [("s", "F", s.ref("F"), "2A 125V", "Fuse:Fuse_Littelfuse-NANO2-451_453", "WF_IN"), ("w", 15.24), loc("WF_IN")])
     s.lane((139.7, 137.16), -1, "V33W", [("w", 7.62), loc("V33W")]); s.hang((139.7, 137.16), "V33W", [("s", "DR", s.ref("D"), "SMDJ5.0A", FP["smc"], "GND"), ("g", "GND")])
     for i, f in enumerate(("CHG_PG", "PD_INT", "DCS_FLT", "FLT_WF", "WF_RDY")):
         x0 = 53.34 + 27.94 * i; s.lane((x0, 193.04), -1, f, [("w", 2.54), ("hl", f, "input")]); s.hang((x0, 193.04), f, [res("100k", "+3V3P"), ("u", "+3V3P")], up=True)

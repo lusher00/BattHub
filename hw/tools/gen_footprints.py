@@ -74,8 +74,25 @@ def ics():
     for x in (-1, 1):
         for y in (-1, 1): f.line(x * 6.86, y * 6.36, x * 6.86, y * 2.9, "F.SilkS", .12)
 
+def relay():
+    f = fp("Relay_G6K-2F", "Omron G6K-2F DPDT relay, 6.5 x 10 mm, pins numbered 1 to 8 as in Omron's data sheet (KiCad's own footprint names them by contact)", "smd")
+    for i in range(4): f.smd(str(i + 1), -3.5, -3.81 + 2.54 * i, 2.0, 0.8); f.smd(str(8 - i), 3.5, -3.81 + 2.54 * i, 2.0, 0.8)
+    f.body(-3.35, -5.05, 3.35, 5.05); f.line(-3.35, -5.16, 3.35, -5.16, "F.SilkS", .12); f.line(-3.35, 5.16, 3.35, 5.16, "F.SilkS", .12); f.dot(-4.9, -3.81)
+
+def provisional():
+    """Body size and pin count are from the data sheets, the pads are not: TI's package drawings are still to be read."""
+    f = fp("HTSSOP-38_DCP", "PROVISIONAL, exposed pad size not checked: TI DCP0038 HTSSOP, 4.4 x 9.7 mm, 0.5 mm pitch", "smd")
+    for i in range(38): f.smd(str(i + 1), -2.85 if i < 19 else 2.85, -4.5 + .5 * i if i < 19 else 4.5 - .5 * (i - 19), 1.5, .3)
+    f.smd("39", 0, 0, 2.7, 4.7, "F.Cu F.Mask", 0); f.body(-2.2, -4.85, 2.2, 4.85); f.dot(-3.9, -4.5)
+    f = fp("VQFN-29_RRX", "PROVISIONAL, do not route: only the 6 x 6 mm body and the pin count of TI RRX0029B are right", "smd")
+    for i in range(8): f.smd(str(i + 1), -2.85, -2.275 + .65 * i, .8, .35)
+    for i in range(7): f.smd(str(i + 9), -1.95 + .65 * i, 2.85, .35, .8)
+    for i in range(7): f.smd(str(i + 16), 2.85, 1.95 - .65 * i, .8, .35)
+    for i in range(7): f.smd(str(i + 23), 1.95 - .65 * i, -2.85, .35, .8)
+    f.smd("30", 0, 0, 3, 3, "F.Cu F.Mask", 0); f.body(-3, -3, 3, 3); f.dot(-3.6, -2.275)
+
 def main():
-    d = sys.argv[1]; os.makedirs(d, exist_ok=True); terminals(); ics()
+    d = sys.argv[1]; os.makedirs(d, exist_ok=True); terminals(); ics(); relay(); provisional()
     for f in ALL: f.write(d)
     print("wrote %d footprints" % len(ALL))
 main()
