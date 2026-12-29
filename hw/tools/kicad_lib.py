@@ -270,6 +270,7 @@ class Sheet:
         return "%s%d" % (pfx, s.base + s.cnt[pfx])
     def C(s, sym, ref, value, x, y, nets, fp="", unit=1, txt="auto", hide_value=False, hide_ref=False):
         if not fp and not ref.startswith("#"): fp = autofp(sym, value)
+        if ref[0] == "J" and ref[:2] != "JP": hide_value = True            # a connector is named by the title of its frame
         if fp == FP56 and sym.startswith("NFET_"):
             nets = {k: nets[o] for o, ks in MAP56.items() for k in ks}; sym += "_P56"
         if fp == FPDPAK and sym in ("PFET_H_SD_GT", "PFET_H_DS_GT"):
@@ -368,6 +369,25 @@ class Sheet:
 def r4(v): return round(v, 4)
 def pin_pos(c, p): return (r4(c["x"] + p[2]), r4(c["y"] - p[3]))
 
+def in_box(c, text, dy, off=0.0):
+    """Does a text in the middle of a part's box, dy below its center, clear the sides and the pin names? Returns what it touches, or None."""
+    b = c["sym"].bbox; w = len(text) * 1.22 / 2
+    if w > b[2] - 0.4 or -w < b[0] + 0.4: return "side"
+    if not -b[3] + 0.9 < dy < -b[1] - 0.9: return "edge"
+    for p in c["sym"].unit_pins(c["unit"]):
+        px, py = p[2], -p[3]; n = len(p[1]) * 1.22 + 1
+        if px < b[0] + 0.1 and abs(py - dy) < 1.8 and b[0] + n > -w or px > b[2] - 0.1 and abs(py - dy) < 1.8 and b[2] - n < w: return p[1]
+        if py < -b[3] + 0.1 and abs(px) < w + 0.9 and -b[3] + n > dy - 0.9 or py > -b[1] - 0.1 and abs(px) < w + 0.9 and -b[1] - n < dy + 0.9: return p[1]
+    return None
+
+def box_text(c):
+    """Places for the reference and the value of a part drawn as a box: in the middle, or the nearest rows that are free, or beside the box if they are too wide."""
+    x, y = c["x"], c["y"]; one = c["hide_value"]; L = [(c["ref"], 0 if one else -1.27)] + ([] if one else [(c["value"], 1.27)]); b = c["sym"].bbox
+    for i in range(0, 24):
+        for d in (i * 0.635, -i * 0.635):
+            if not any(in_box(c, t, o + d) for t, o in L): return [(x, y + L[0][1] + d, "c"), (x, y + L[-1][1] + d, "c")]
+    return [(x + b[2] + 1.27, y - 1.27, "l"), (x + b[2] + 1.27, y + 1.27, "l")]
+
 def text_items(c):
     """(text, x, y, justify, hidden) for Reference and Value, sheet coords."""
     sy, x, y, t = c["sym"], c["x"], c["y"], c["txt"]
@@ -376,7 +396,7 @@ def text_items(c):
         dy = -3.175 if nm in UPSYM else {"VSS": 3.175, "GND": 4.445, "PWR_FLAG": -3.81}[nm]
         return [(c["ref"], x, y, "c", True), (c["value"], x, y + dy, "c", c["hide_value"])]
     if isinstance(t, tuple): return [(c["ref"], t[0], t[1], t[2], c["hide_ref"]), (c["value"], t[3], t[4], t[5], c["hide_value"])]
-    if getattr(sy, "isic", False): r = [(x, y - 1.27, "c"), (x, y + 1.27, "c")]
+    if getattr(sy, "isic", False): r = box_text(c)
     elif nm in ("R_H", "C_H", "D_H_AK", "D_H_KA", "FUSE_H", "L_H", "TVS_H", "SW_H"):
         o = 3.81 if nm in ("C_H", "SW_H") else 2.54
         r = [(x, y - o, "c"), (x, y + (2.54 if nm == "SW_H" else o), "c")]
@@ -404,7 +424,7 @@ def lbox(l):
     n = len(l["name"]) * CW + l.get("extra", 3.0); x, y = l["x"], l["y"]
     return {0: (x, y - 0.9, x + n, y + 0.9), 180: (x - n, y - 0.9, x, y + 0.9), 90: (x - 0.9, y - n, x + 0.9, y), 270: (x - 0.9, y, x + 0.9, y + n)}[l["ang"]]
 def tbox(text, x, y, j, ang=0, extra=0.0):
-    w = len(text) * CW + extra
+    w = len(text) * 1.22 + extra
     if ang == 90: return (x - 0.9, y - w, x + 0.9, y)
     if j == "l": return (x, y - 0.9, x + w, y + 0.9)
     if j == "r": return (x - w, y - 0.9, x, y + 0.9)
@@ -592,8 +612,9 @@ def finalize(s):
     boxes.sort(key=lambda b: b[1][0])
     for i, (n1, b1, k1, o1) in enumerate(boxes):
         for n2, b2, k2, o2 in boxes[i + 1:]:
-            if b2[0] >= b1[2]: break
-            if inter(b1, b2) and not (o1 and o1 == o2 and "body" in (k1, k2)): errs.append("OVERLAP %s <-> %s" % (n1, n2))
+            if b2[0] >= b1[2] + 0.6: break
+            if n1[:5] == n2[:5] == "text " and n1.split(" of ")[-1] != n2.split(" of ")[-1] and inter((b1[0] - 0.6, b1[1], b1[2] + 0.6, b1[3]), b2): errs.append("TIGHT %s <-> %s" % (n1, n2)); continue
+            if inter(b1, b2) and not (o1 and o1 == o2 and "body" in (k1, k2) and max(b1[0], b2[0]) == (b1 if k1 == "text" else b2)[0] and min(b1[2], b2[2]) == (b1 if k1 == "text" else b2)[2]): errs.append("OVERLAP %s <-> %s" % (n1, n2))
     for nme, b, k, o in boxes:
         m = 0.2
         for a, c_ in segs:

@@ -96,8 +96,8 @@ def pack_monitor():
     # ---- pack + input, fuse, TVS
     _y = SY["CONN2R"]; s.IC("CONN2R", "J1", "PACK", DX + 151.13 - 2.54 - _y.hw, 50.8 + _y.hh0, {"+": "PACK_IN", "-": "PACK_NEG"}, "BattHub:XT60PW-M_or_Lugs_M4")
     LOCAL.add("PACK_NEG"); W((151.13, 60.96), (151.13, 68.58)); HL("PACK_NEG", "passive", 151.13, 68.58, 270)
-    C("FUSE_H", "F1", "30A 58V", 154.94, 40.64, {"1": "PACK_IN", "2": "PFU"}, "Fuse:Fuseholder_Blade_Mini_Keystone_3568")
-    W((151.13, 50.8), (151.13, 40.64)); W((158.75, 40.64), (161.29, 40.64)); LOCAL.add("PFU"); HL("PFU", "passive", 161.29, 40.64, 0); W((165.1, 50.8), (203.2, 50.8))
+    C("FUSE_H", "F1", "30A 58V", 157.48, 40.64, {"1": "PACK_IN", "2": "PFU"}, "Fuse:Fuseholder_Blade_Mini_Keystone_3568")
+    W((151.13, 50.8), (151.13, 40.64), (153.67, 40.64)); W((161.29, 40.64), (163.83, 40.64)); LOCAL.add("PFU"); HL("PFU", "passive", 163.83, 40.64, 0); W((165.1, 50.8), (203.2, 50.8))
     C("D_V_KT", "D1", "SMDJ58A", 165.1, 60.96, {"1": "VBAT", "2": "VSS"}, FP["smc"], txt="L")
     C("C_V", "C5", "47u 100V", 177.8, 60.96, {"1": "VBAT", "2": "VSS"}, FP["cp10l"])
     W((177.8, 50.8), (177.8, 57.15)); W((177.8, 64.77), (177.8, 67.31)); PW("VSS", 177.8, 67.31)
@@ -613,7 +613,7 @@ def motor_supply():
     for nm, net, v in (("RT", "RT", "121k"), ("SLOPE", "SLOPE", "226k"), ("CFG", "CFG", "1k15")): Rr(nm, net, [("w", 10.16), res(v, "GND")] + G)
     Rr("SS", "SS", [("w", 33.02), cap("100n", "GND")] + G)
     _, m = Rr("COMP", "COMP", [("w", 2.54), ("m", "c"), ("w", 2.54), res("3k9", "CMP1"), cap("68n", "GND")] + G)
-    xc, yc = m["c"]; s.W((xc, yc), (xc, yc + 8.89)); s.lane((xc, yc + 8.89), 1, "COMP", [("w", 5.08), cap("1n", "GND")] + G)
+    xc, yc = m["c"]; s.W((xc, yc), (xc, yc + 11.43)); s.lane((xc, yc + 11.43), 1, "COMP", [("w", 5.08), cap("1n", "GND")] + G)
     # feedback divider: solder jumpers set the ceiling
     _, m = Rr("FB", "MFB", [("w", 33.02), ("m", "r"), ("w", 20.32), ("m", "j1"), ("w", 25.4), ("m", "j2"), ("w", 25.4), ("m", "s"), ("w", 12.7), res("110k 0.1%", "VMOT"), ("w", 7.62), ("hl", "VMOT", "output")])
     s.hang(m["r"], "MFB", [res("10k 0.1%", "GND"), ("g", "GND")])
@@ -683,7 +683,7 @@ def adj_supply():
     for nm, net, v in (("RT", "RT", "75k"), ("SLOPE", "SLOPE", "124k"), ("CFG", "CFG", "5k1")): Rr(nm, net, [("w", 10.16), res(v, "GND")] + G)
     Rr("SS", "SS", [("w", 33.02), cap("100n", "GND")] + G)
     _, m = Rr("COMP", "COMP", [("w", 2.54), ("m", "c"), ("w", 2.54), res("8k2", "CMP1"), cap("68n", "GND")] + G)
-    xc, yc = m["c"]; s.W((xc, yc), (xc, yc + 8.89)); s.lane((xc, yc + 8.89), 1, "COMP", [("w", 5.08), cap("1n", "GND")] + G); bb.gnd_bottom(s, U, ["AGND", "PGND", "PAD"])
+    xc, yc = m["c"]; s.W((xc, yc), (xc, yc + 11.43)); s.lane((xc, yc + 11.43), 1, "COMP", [("w", 5.08), cap("1n", "GND")] + G); bb.gnd_bottom(s, U, ["AGND", "PGND", "PAD"])
     # voltage selection: a chain of resistors above FB. A jumper joins its tap to the output and so takes out everything beyond it: the lowest one wins
     items, net = [("w", 35.56), ("m", "r"), ("w", 17.78), ("m", "d"), ("w", 15.24), ("m", "f"), ("w", 7.62)], "AFB"
     for k, (title, val) in enumerate(VOLTS): net = "NSEL" if k == 5 else "TV" + title; items += [res(val, net), ("w", 7.62), ("m", title), ("w", 17.78)]
@@ -1018,7 +1018,7 @@ def controller():
     # always-on supply
     ry = SY["LM5165Y"]; s.IC("LM5165Y", "U502", "LM5165Y", 429.26, 210.82 + ry.hh0, dict(VIN="AON_IN", EN="AON_IN", SS="AON_SS", RT="GND", ILIM="GND", SW="AON_SW", VOUT="+3V3A", PGOOD="NC", HYS="NC", GND="GND"))
     Pr = lambda nm: s.P("U502", nm)
-    _, m = s.lane(Pr("VIN"), -1, "AON_IN", [("w", 5.08), ("m", "e"), ("w", 10.16), ("m", "c"), ("w", 7.62), ("s", "R", s.ref("R"), "47R", FP["r0603"], "AON_SRC"), ("w", 5.08), ("hl", "AON_SRC", "input")])
+    _, m = s.lane(Pr("VIN"), -1, "AON_IN", [("w", 5.08), ("m", "e"), ("w", 10.16), ("m", "c"), ("w", 10.16), ("s", "R", s.ref("R"), "47R", FP["r0603"], "AON_SRC"), ("w", 5.08), ("hl", "AON_SRC", "input")])
     s.hang(m["c"], "AON_IN", [cap("2u2 100V", "GND", "c1206"), ("g", "GND")], side="L"); s.W(m["e"], (m["e"][0], Pr("EN")[1]), Pr("EN"))
     s.lane(Pr("SS"), -1, "AON_SS", [("w", 2.54), cap("33n", "GND")] + G)
     for nm in ("RT", "ILIM"): s.lane(Pr(nm), -1, "GND", G)
@@ -1111,7 +1111,7 @@ def module_link(what, part, use, notes, rail="+3V3P", five=False):
     # supply from the port, about 150 mA: 3.3 V directly, or 5 V and then 3.3 V
     y = SY["LM5165Y"]; U = "U1501"; vo = "+5V" if five else rail; s.IC("LM5165Y", U, "LM5165X" if five else "LM5165Y", 119.38, 152.4 + y.hh0, dict(VIN="A_IN", EN="A_IN", SS="A_SS", RT="GND", ILIM="GND", SW="A_SW", VOUT=vo, PGOOD="NC", HYS="NC", GND="GND"))
     P = lambda nm: s.P("U1501", nm)
-    _, m = s.lane(P("VIN"), -1, "A_IN", [("w", 5.08), ("m", "e"), ("w", 10.16), ("m", "c"), ("w", 7.62), res("47R", "VBUS"), ("w", 5.08), ("hl", "VBUS", "output")])
+    _, m = s.lane(P("VIN"), -1, "A_IN", [("w", 5.08), ("m", "e"), ("w", 10.16), ("m", "c"), ("w", 10.16), res("47R", "VBUS"), ("w", 5.08), ("hl", "VBUS", "output")])
     s.hang(m["c"], "A_IN", [cap("2u2 100V", "GND", "c1206"), ("g", "GND")], side="L"); s.W(m["e"], (m["e"][0], P("EN")[1]), P("EN"))
     s.lane(P("SS"), -1, "A_SS", [("w", 2.54), cap("33n", "GND")] + G)
     for nm in ("RT", "ILIM"): s.lane(P(nm), -1, "GND", G)
@@ -1227,7 +1227,7 @@ def buck33(s, U, x, y0, vin, en, raw):                      # 3.37 V, up to 2 A,
     L(U, "EN", en, [("w", 12.7), ("hl", en, "input")]); L(U, "RT", "RT33", [("w", 2.54), res("64k9", "GND")] + G)
     xs, ys = s.P(U, "SW"); xb = xs + 15.24; yb = s.P(U, "BOOT")[1]
     s.lane((xs, yb), 1, "BT33", [("w", 3.81), cap("100n", "SW33"), ("w", 3.81)]); s.W((xb, yb), (xb, ys)); s.W((xs, ys), (xb, ys))
-    _, m = s.lane((xb, ys), 1, "SW33", [("w", 2.54), ("s", "L", s.ref("L"), "15u 3.5A", "Inductor_SMD:L_Bourns_SRP7028A_7.3x6.6mm", raw), ("w", 5.08), ("m", "f"), ("w", 12.7), ("m", "o0"), ("w", 12.7), ("m", "o1"), ("w", 12.7), ("m", "o2"), ("w", 7.62), ("hl", raw, "output") if raw not in LOCAL else loc(raw)])
+    _, m = s.lane((xb, ys), 1, "SW33", [("w", 2.54), ("s", "L", s.ref("L"), "15u 3.5A", "Inductor_SMD:L_Bourns_SRP7028A_7.3x6.6mm", raw), ("w", 5.08), ("m", "f"), ("w", 12.7), ("m", "o0"), ("w", 15.24), ("m", "o1"), ("w", 15.24), ("m", "o2"), ("w", 7.62), ("hl", raw, "output") if raw not in LOCAL else loc(raw)])
     for i in range(3): s.hang(m["o%d" % i], raw, [cap("47u 10V", "GND", "c1206"), ("g", "GND")], up=True)
     xf = m["f"][0]; yf = s.P(U, "FB")[1]; s.hang(m["f"], raw, [res("100k", "FB33"), ("w", yf - ys - 7.62)]) if yf - ys > 7.62 else None
     s.W(s.P(U, "FB"), (xf, yf)); s.hang((xf, yf), "FB33", [res("42k2", "GND"), ("g", "GND")]); bb.gnd_bottom(s, U, ["GND"])
@@ -1549,7 +1549,7 @@ def wifi():                                                # header for a WiFi p
     _, m = L(U, "IN", "V33W", [("w", 12.7), ("m", "c"), ("w", 12.7), loc("V33W")]); s.hang(m["c"], "V33W", [cap("1u", "GND"), ("g", "GND")], up=True)
     _, m = L(U, "EN", "EN_WF", [("w", 27.94), ("m", "r"), ("w", 7.62), ("hl", "EN_WF", "input")]); s.hang(m["r"], "EN_WF", [res("100k", "GND"), ("g", "GND")])
     L(U, "ILIM", "WF_IL", [("w", 2.54), res("24k9", "GND")] + G); R(U, "FAULT", "FLT_WF", [("w", 5.08), ("hl", "FLT_WF", "input")]); bb.gnd_bottom(s, U, ["GND"])
-    _, m = R(U, "OUT", "WF_3V3", [("w", 10.16), ("m", "a"), ("w", 12.7), ("m", "b"), ("w", 17.78), loc("WF_3V3")]); s.hang(m["a"], "WF_3V3", [cap("47u 10V", "GND", "c1206"), ("g", "GND")], up=True); s.hang(m["b"], "WF_3V3", [cap("100n", "GND"), ("g", "GND")], up=True)
+    _, m = R(U, "OUT", "WF_3V3", [("w", 10.16), ("m", "a"), ("w", 15.24), ("m", "b"), ("w", 17.78), loc("WF_3V3")]); s.hang(m["a"], "WF_3V3", [cap("47u 10V", "GND", "c1206"), ("g", "GND")], up=True); s.hang(m["b"], "WF_3V3", [cap("100n", "GND"), ("g", "GND")], up=True)
     # header
     y = SY["CONN8H"]; J = "J2001"; s.IC("CONN8H", J, "WIFI", 378.46, 121.92 + y.hh0, {"3V3": "WF_3V3", "GND": "GND", "TO_WIFI": "WFC_TX", "FROM_WIFI": "WFC_RX", "EN": "WF_EN_M", "BOOT": "WFC_BT", "READY": "WFC_RD", "GND2": "GND"}, "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical")
     L(J, "3V3", "WF_3V3", [("w", 5.08), loc("WF_3V3")]); L(J, "GND", "GND", G); L(J, "GND2", "GND", G)
@@ -1604,29 +1604,30 @@ BOARD_TITLE = {"core": "Battery core", "usbc": "USB-C module", "lowvolt": "Low-v
 CUTS = {"pack_monitor": [("y", 62, 205, 206.5), ("y", 80, 208, 290), ("y", 80, 144, 146), ("y", 190, 220, 245)], "charger": [("x", 346.71, 160, 180), ("x", 424.18, 55, 65), ("y", 148.59, 500, 560), ("y", 87.6, 140, 282), ("y", 87.6, 298, 320), ("x", 321, 60, 62)],
         "adj_supply": [("x", 331.47, 125, 134), ("y", 75, 100, 236), ("y", 75, 255, 258), ("x", 330, 45, 46)], "motor_supply": [("y", 75, 100, 236), ("y", 75, 255, 258), ("x", 270, 45, 46)]}                                                   # sheet: where a wire becomes two flags, to put a side circuit elsewhere on the same page
 BLOCKS = {                                                  # sheet: the framed blocks of its page as (title, one part of each circuit in it)
-    "pack_monitor": [("Cell balancing", [("Cells 7 to 13", "R153"), ("Cells 1 to 6", "R146")]), ("Cell monitor and pack switch", [("Pack input and fuse", "J1"), ("Master disconnect", "J5"), ("Pack switch", "Q1 D4 D5"), ("Cell monitor", "U1"), ("Current sense and reverse battery protection", "R9")])],
-    "balance_relays": [("Balance plug", "J4"), ("Relays", " ".join("K180%d" % i for i in range(1, 8))), ("Relay supply", "U1801"), ("Links for packs under 13 cells", " ".join("R18%02d" % i for i in range(5, 15)))],
+    "pack_monitor": [("Cell balancing", [("Cells 7 to 13", "R153"), ("Cells 1 to 6", "R146")]), ("Cell monitor and pack switch", [("Pack plug and fuse", "J1"), ("Master switch plug", "J5"), ("Pack switch", "Q1 D4 D5"), ("Cell monitor and pack thermistor plug", "U1"), ("Current sense and reverse battery protection", "R9")])],
+    "balance_relays": [("Balance plug, up to 13S", "J4"), ("Relays", " ".join("K180%d" % i for i in range(1, 8))), ("Relay supply", "U1801"), ("Links for packs under 13 cells", " ".join("R18%02d" % i for i in range(5, 15)))],
     "charger": [("Balance charger", [("Power stage", "Q701"), ("Output capacitors", "C709"), ("Charge controller", "U701")]), ("Charger cell count", [("Cell count", "Q707")])],
-    "ext_supply": [("Bench supply input", [("Input fuse and switch", "J1901"), ("Reverse and overvoltage protection", "U1901"), ("Disconnect", "Q1903"), ("Slow start and detection", "R1903 D1902"), ("Controller supply", "D1904")]), ("Supply switchover", [("Bench supply to load bus", "R1908 U1902"), ("Pack to load bus", "Q1907 U1903 Q1908")])],
-    "controller": [("Controller", "U501"), ("Controller supply", "U502"), ("Main switch", "J505"), ("+3V3P switch", "Q501"), ("Programming and reset", "J504 C507"), ("Pull-ups, wake-up and status", "R501 R502 R503 R504 D502 R508")],
+    "usb_in": [("USB-C charge port", "J201")],
+    "ext_supply": [("Bench supply input", [("Bench supply plug, 12 to 28 V, with fuse and switch", "J1901"), ("Reverse and overvoltage protection", "U1901"), ("Disconnect", "Q1903"), ("Slow start and detection", "R1903 D1902"), ("Controller supply", "D1904")]), ("Supply switchover", [("Bench supply to load bus", "R1908 U1902"), ("Pack to load bus", "Q1907 U1903 Q1908")])],
+    "controller": [("Controller", "U501"), ("Controller supply", "U502"), ("Main switch plug", "J505"), ("+3V3P switch", "Q501"), ("Programming plug and reset", "J504 C507"), ("Pull-ups, wake-up and status", "R501 R502 R503 R504 D502 R508")],
     "module_ports": [("Port %d: %s" % (i + 1, n), "J140%d" % (i + 1)) for i, n in enumerate(("USB-C", "USB-C", "low voltage", "adjustable", "pass-through", "spare"))] + [("RUN line", "Q1401 Q1402"), ("Module bus and temperature", "R1413 RT2")],
     "wifi": [("Input fuse and clamp", "F2001 D2001"), ("3.3 V converter", "U2001"), ("Current limit", "U2002"), ("WiFi header", "J2001"), ("Pull-ups", "R2004 R2005 R2006 R2007 R2008 R2016 R2017 R2018")],
-    "indicators": [("Charge lights", "R2101 R2102 R2103 R2104"), ("Buzzer", "Q2101"), ("Plug", "J2101")],
-    "module_link": [("Plug from the core", "J1501"), ("Module supply", "U1501 U1502"), ("Controller", "U1503"), ("Programming, reset, status, address and temperature", "J1503 C1508 C1510 R1507 JP1501 R1506")],
+    "indicators": [("Charge lights", "R2101 R2102 R2103 R2104"), ("Buzzer", "Q2101"), ("Plug for lights and buzzer", "J2101")],
+    "module_link": [("Plug from the core", "J1501"), ("Module supply", "U1501 U1502"), ("Controller", "U1503"), ("Programming plug, reset, status, address and temperature", "J1503 C1508 C1510 R1507 JP1501 R1506")],
     "output": [("USB-C converter", [("Converter", "U301"), ("Overvoltage cutoff", "U303 Q301 Q302")]), ("USB-C port", [("USB-C power controller and output switch", "U302"), ("USB-C socket", "J301")])],
     "pc_link": [("Computer plug", "J601"), ("Pull-ups", "R609 R610 R611")],
-    "robot_power": [("5 V converter", "U1001"), ("Fan switch", "U1002"), ("Lidar switch", "U1003")],
+    "robot_power": [("5 V converter", "U1001"), ("Fan switch and plug, 5 V", "U1002"), ("Lidar switch and plug, 5 V", "U1003")],
     "rail_cutoff": [("Series switch", "Q1301"), ("Reference", "R1301"), ("Overvoltage comparator", "U1302"), ("Gate driver", "U1301")],
     "screen": [("Screen supply", "U1201 R1203"), ("Screen plug", "J1220")],
-    "adj_supply": [("Adjustable supply", [("Power stage", "Q1601"), ("Converter control", "U1601")]), ("Voltage jumpers and output", [("Output current sense and plug", "J1601"), ("Voltage jumpers", "JP1601"), ("Overvoltage comparator", "U1602"), ("Missing jumper", "Q1606"), ("Cutoff", "Q1605 R1625")])],
+    "adj_supply": [("Adjustable supply", [("Power stage", "Q1601"), ("Converter control", "U1601")]), ("Voltage jumpers and output", [("Output plug, 5 A, and current sense", "J1601"), ("Voltage jumpers", "JP1601"), ("Overvoltage comparator", "U1602"), ("Missing jumper", "Q1606"), ("Cutoff", "Q1605 R1625")])],
     "input_switch": [("Input switch", "Q1901"), ("Switch driver", "U1901")],
-    "claw": [("Protected output", [("Output switch", "Q801"), ("Switch driver", "U801")]), ("Voltage lockout and brake", [("Voltage lockout", "U802"), ("Brake switch", "J802"), ("Brake driver", "U803 D807 D808 R831"), ("Brake threshold", "U804")])],
+    "claw": [("Protected output", [("Claw switch and plug", "Q801"), ("Switch driver", "U801")]), ("Voltage lockout and brake", [("Voltage lockout", "U802"), ("Brake switch and resistor plug", "J802"), ("Brake driver", "U803 D807 D808 R831"), ("Brake threshold", "U804")])],
     "motor_supply": [("Motor supply", [("Power stage", "Q1101"), ("Output capacitors", "C1111"), ("Converter control", "U1101")]), ("Brake threshold", [("Brake threshold", "U1102")])],
-    "motor": [("Protected output", [("Output switch", "Q801"), ("Switch driver", "U801")]), ("Voltage ceiling and brake", [("Voltage ceiling", "U802"), ("Brake switch", "J802"), ("Brake driver", "U803")])],
+    "motor": [("Protected output", [("Motor switch and plug", "Q801"), ("Switch driver", "U801")]), ("Voltage ceiling and brake", [("Voltage ceiling", "U802"), ("Brake switch and resistor plug", "J802"), ("Brake driver", "U803")])],
     "switches": "captions"}
 HANG = {"charger": [((191.5, 48.26), ("C718", "C717", "C716"), 60.96, 194.31, 15.24), ((345.5, 38.1), ("C706", "C707", "C708"), 60.96, 344.17, 15.24)],
         "adj_supply": [((253.0, 30.48), ("C1607", "C1608", "C1609"), 45.72, 251.46, 15.24)], "motor_supply": [((253.0, 30.48), ("C1108", "C1109", "C1110"), 45.72, 251.46, 15.24)]}     # sheet: ((widen from this x on, mm), parts, height of the wire they hang from, first x, step)
-SQUEEZE = {"adj_supply": [("x", 326.0, 7.62, 0, 80), ("x", 360.0, 7.62, 0, 80), ("x", 387.0, 5.08, 0, 80), ("x", 405.5, 5.08, 0, 80), ("x", 424.0, 10.16, 0, 80)]}                                                # sheet: (axis, from here on, mm) to take out of an empty stretch
+SQUEEZE = {"adj_supply": [("x", 326.0, 7.62, 0, 80), ("x", 360.0, 7.62, 0, 80), ("x", 387.0, 2.54, 0, 80), ("x", 405.5, 2.54, 0, 80), ("x", 424.0, 10.16, 0, 80)]}                                                # sheet: (axis, from here on, mm) to take out of an empty stretch
 def index_sheets(pages, what):
     """The first page of a board: one box per page, no wires."""
     out = []
