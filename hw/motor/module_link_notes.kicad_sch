@@ -1,0 +1,9 @@
+(kicad_sch (version 20230121) (generator eeschema)
+(uuid "086f5126-5872-5366-bdb7-6f081d7de3f2")
+(paper "A3")
+(title_block (title "Plug and controller, notes") (date "2026-12-28") (rev "A0") (company "BattHub") (comment 1 "Motor module"))
+(lib_symbols
+
+)
+(text "NOTES\n1. The same plug, bus and supply circuit is on every module. The lead has the same plug on both ends,\n     wired 1 to 1.\n2. BUS is a one-wire serial line shared by all modules, on USART1 in single-wire mode (PB6). JP1501\n     gives a second module of the same kind its own address.\n3. RUN is high while the main switch is closed, and while the core switches the outputs off in order\n     after that. The Switches page cuts the outputs without firmware when it is low or its wire breaks.\n4. At start the outputs stay off until the core starts the sequence. If the core goes silent later, the\n     module keeps them as they are, except where a note says otherwise. Its switches and its short-\n     circuit cutoffs do not need the bus.\n5. U1501 supplies this module's own 3.3 V, about 150 mA. It runs only while the core feeds the port, so\n     a module draws nothing in standby. Fault lines without a resistor use the controller's internal\n     pull-ups.\n6. U1501 makes 5 V here, for the brake driver, and U1502 makes 3.3 V. Its accuracy scales the motor\n     voltage and the brake threshold.\n7. This module stops the motors when the core has been silent for 0.5 s. The short-circuit cutoff, the\n     voltage ceiling and the brake work without its controller.\n8. RT1501 sits next to Q1101 and L1101. Firmware lowers the power above 90 C and stops at 105 C.\n9. Use this instead of the pass-through module for the claw. Do not connect the claw to both." (at 24 24 0) (effects (font (size 4 4)) (justify left top)) (uuid "ec7daaaa-5ed9-5b07-bb0f-9bb2e3ae15c1"))
+)

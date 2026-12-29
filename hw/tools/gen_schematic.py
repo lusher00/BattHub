@@ -10,6 +10,7 @@ This file defines the sheets, and at the end BOARDS lists which sheets make up e
 import json, os, re, sys
 import kicad_lib as bb
 import paginate as pg
+from unhook import unhook
 from kicad_lib import Sym, Sheet, SY, FP, P, add, mkic, rect, r4
 
 HSOF = {"1": "1", "2": "2", "3": "3"}                      # symbol pin (1 G, 2 S, 3 D) to footprint pad
@@ -56,31 +57,32 @@ class Shifted:
 
 mkic("CONN2R", prefix="J", right=[("1", "+"), ("2", "-")])
 def pack_monitor():
-    s = Sheet("pack_monitor", "BattHub core - Pack input and cell monitor", base=0, paper=("A2", 594, 420))
-    Y = {k: 20.32 + (N - k) * 20.32 for k in range(N + 1)}                 # tap line y, top cell first
+    s = Sheet("pack_monitor", "BattHub core - Pack input and cell monitor", base=0, paper=("A2", 800, 420))
+    LX = {k: 450.0 if k > 6 else 560.0 for k in range(N + 1)}                # the cells stand in two equal columns, 13 to 7 and 6 to 1; x of a cell's column
+    LX = {k: r4(round(v / 1.27) * 1.27) for k, v in LX.items()}; Y = {k: 20.32 + ((N if k > 6 else 6) - k) * 20.32 for k in range(N + 1)}                 # tap line y
     DX, ICY = 12.7, 142.24
     XP = 139.7 + DX                                                        # IC left pin ends
     PINY = {k: 120.65 + 2.54 * (12 - k) for k in range(N)}; PINY[13] = 110.49
-    TURN = {k: 116.84 + 2.54 * ((k - 8) if k >= 8 else (7 - k)) for k in range(N + 1)}
     for k in range(N + 1):
-        y = Y[k]; tap, vcn = "TAP%d" % k, "VCN%d" % k
-        s.W((53.34, y), (86.36, y))
-        s.HL(tap, "passive", 53.34, y, 180)
-        s.C("R_H", "R%d" % (140 + k), "100R", 90.17, y, {"1": tap, "2": vcn}, FP["r0603"], **({} if k else dict(txt=(89.535, y - 2.54, "r", 90.805, y - 2.54, "l"))))
-        s.W((93.98, y), (TURN[k], y), (TURN[k], PINY[k]), (XP, PINY[k]))
+        y, x0 = Y[k], LX[k]; tap, vcn = "TAP%d" % k, "VCN%d" % k; LOCAL.add(vcn)
+        s.W((x0 + 53.34, y), (x0 + 86.36, y))
+        s.HL(tap, "passive", x0 + 53.34, y, 180)
+        s.C("R_H", "R%d" % (140 + k), "100R", x0 + 90.17, y, {"1": tap, "2": vcn}, FP["r0603"], **({} if k else dict(txt=(x0 + 89.535, y - 2.54, "r", x0 + 90.805, y - 2.54, "l"))))
+        s.lane((x0 + 93.98, y), 1, vcn, [("w", 15.24), loc(vcn)]); s.lane((XP, PINY[k]), -1, vcn, [("w", 10.16), loc(vcn)])
+    x0, y = LX[7], Y[7] + 20.32; s.W((x0 + 53.34, y), (x0 + 60.96, y)); s.W((x0 + 60.96, y), (x0 + 71.12, y)); s.HL("TAP6", "passive", x0 + 53.34, y, 180); s.lane((x0 + 99.06, y), 1, "VCN6", [("w", 10.16), loc("VCN6")])      # lower end of the first column
     s.W((XP - 2.54, 120.65), (XP - 2.54, 113.03), (XP, 113.03))            # VC15 = VC14 = VC13 = VC12
     for y in (115.57, 118.11): s.W((XP - 2.54, y), (XP, y))
     for k in range(1, N + 1):
-        yk, yb = Y[k], Y[k - 1]; yg = yk + 12.7
+        yk, x0 = Y[k], LX[k]; yb = yk + 20.32; yg = yk + 12.7
         tap, low, g, dr = "TAP%d" % k, "TAP%d" % (k - 1), "GATE%d" % k, "BLEED%d" % k
-        s.C("R_V", "R%d" % (100 + k), "22R 1W", 60.96, yk + 3.81, {"1": tap, "2": dr}, FP["r2512"], txt="L")
-        s.C("NFET_V_GR", "Q%d" % (100 + k), "N LVT", 60.96, yg, {"3": dr, "2": low, "1": g})
-        s.W((60.96, yg + 5.08), (60.96, yb)); s.W((66.04, yg), (74.93, yg))
-        s.C("DZ_V_KT", "D%d" % (100 + k), "5V1", 71.12, yg + 3.81, {"1": g, "2": low}, FP["sod123"], txt="R")
-        s.C("R_H", "R%d" % (120 + k), "1k", 78.74, yg, {"1": g, "2": "VCN%d" % (k - 1)}, FP["r0603"], txt=(78.74, yg - 2.54, "r", 79.375, yg - 2.54, "l"))
-        s.W((82.55, yg), (99.06, yg), (99.06, yb))
-        s.C("C_V", "C%d" % (100 + k), "220n", 104.14, yk + 10.16, {"1": "VCN%d" % k, "2": "VCN%d" % (k - 1)}, FP["c0603"])
-        s.W((104.14, yk), (104.14, yk + 6.35)); s.W((104.14, yk + 13.97), (104.14, yb))
+        s.C("R_V", "R%d" % (100 + k), "22R 1W", x0 + 60.96, yk + 3.81, {"1": tap, "2": dr}, FP["r2512"], txt="L")
+        s.C("NFET_V_GR", "Q%d" % (100 + k), "N LVT", x0 + 60.96, yg, {"3": dr, "2": low, "1": g})
+        s.W((x0 + 60.96, yg + 5.08), (x0 + 60.96, yb)); s.W((x0 + 66.04, yg), (x0 + 74.93, yg))
+        s.C("DZ_V_KT", "D%d" % (100 + k), "5V1", x0 + 71.12, yg + 3.81, {"1": g, "2": low}, FP["sod123"], txt="R")
+        s.C("R_H", "R%d" % (120 + k), "1k", x0 + 78.74, yg, {"1": g, "2": "VCN%d" % (k - 1)}, FP["r0603"], txt=(x0 + 78.74, yg - 2.54, "r", x0 + 79.375, yg - 2.54, "l"))
+        s.W((x0 + 82.55, yg), (x0 + 99.06, yg), (x0 + 99.06, yb))
+        s.C("C_V", "C%d" % (100 + k), "220n", x0 + 104.14, yk + 10.16, {"1": "VCN%d" % k, "2": "VCN%d" % (k - 1)}, FP["c0603"])
+        s.W((x0 + 104.14, yk), (x0 + 104.14, yk + 6.35)); s.W((x0 + 104.14, yk + 13.97), (x0 + 104.14, yb))
     t = Shifted(s, DX); C, W, PW, HL = t.C, t.W, t.PW, t.HL
     RX = 175.26
     icn = {num: "VCN%d" % (13 if v == 16 else min(v, 12)) for num, v in zip(VC, range(16, -1, -1))}
@@ -279,16 +281,15 @@ def protector():
     nets.update(VDD="PVDD", COUT="OV2_TRIP", DOUT="NC", TS="PTS", VSS="VSS")
     s.IC("BQ77216_13", "U601", "BQ7721606", ICX, ICY, nets, FP["tssop24"])
     Pn = lambda nm: s.P("U601", nm)
-    yj = Pn("V13")[1] - 5.08; yv = yj - 10.16; xl = 60.96
+    yj = Pn("V12")[1] - 10.16; yt = Pn("V13")[1] - 5.08; yv = yj - 17.78; xl = 60.96
     (xc, _), m = s.lane((xl, yj), 1, "TAP13", [("w", 5.08), ("m", "t"), ("w", 10.16), ("s", "R", s.ref("R"), "1k", FP["r0603"], "PV13"), ("w", 7.62)])
     s.HL("TAP13", "passive", xl, yj, 180)
-    s.W((xc, yj), (Pn("V16")[0], yj))
-    for i in range(N, 17): s.W(Pn("V%d" % i), (Pn("V%d" % i)[0], yj))
+    s.W((xc, yj), (xc + 10.16, yj), (xc + 10.16, yt), (Pn("V16")[0], yt))      # the ladder has equal steps; its top wire goes up to the top pins further on
+    for i in range(N, 17): s.W(Pn("V%d" % i), (Pn("V%d" % i)[0], yt))
     xt = m["t"][0]; s.W((xt, yj), (xt, yv))
-    (xd, _), m2 = s.lane((xt, yv), 1, "TAP13", [("w", 2.54), ("s", "R", s.ref("R"), "300R", FP["r0603"], "PVDD"), ("w", 5.08), ("m", "vd")])
+    (xd, _), m2 = s.lane((xt, yv), 1, "TAP13", [("w", 2.54), ("s", "R", s.ref("R"), "300R", FP["r0603"], "PVDD"), ("w", 10.16), ("m", "vd")])
     s.W((xd, yv), (Pn("VDD")[0], yv), Pn("VDD"))
-    s.W(m2["vd"], (m2["vd"][0], yv - 7.62))
-    s.lane((m2["vd"][0], yv - 7.62), 1, "PVDD", [("w", 2.54), ("s", "C", s.ref("C"), "100n 100V", FP["c0603"], "VSS"), ("w", 2.54), ("g", "VSS")])
+    s.hang(m2["vd"], "PVDD", [("s", "C", s.ref("C"), "100n 100V", FP["c0603"], "VSS"), ("g", "VSS")])
     ys = {N: yj}
     for i in range(N - 1, 0, -1):
         y = ys[i] = Pn("V%d" % i)[1]
@@ -875,7 +876,7 @@ def output():
     U3 = "U%s3" % b[:2]; y = SY["TLV3201"]
     s.IC("TLV3201", U3, "TLV3201", 414.02, 124.46 + y.hh0, {"IN+": "OVS", "IN-": "OVREF", "OUT": "OV_OUT", "VCC": "+3V3P", "GND": "GND"}, "Package_TO_SOT_SMD:SOT-23-5")
     _, m = L(U3, "IN+", "OVS", [("w", 7.62), ("m", "c"), ("w", 15.24), ("m", "d"), ("w", 15.24), ("m", "e"), ("w", 7.62), res("511k", "CONV"), ("w", 5.08), loc("CONV")])
-    s.hang(m["c"], "OVS", [cap("22p", "GND"), ("g", "GND")], up=True); s.lane(s.hang(m["d"], "OVS", [res("41k2", "GND")], up=True), -1, "GND", G)
+    s.hang(m["c"], "OVS", [cap("22p", "GND"), ("g", "GND")], up=True); s.hang(m["d"], "OVS", [res("41k2", "GND"), ("g", "GND")], up=True)
     xx, yy_ = m["e"]; s.W((xx, yy_), (xx, yy_ - 20.32)); s.lane((xx, yy_ - 20.32), -1, "OVS", [res("100k", "VSN"), ("w", 5.08), ("hl", N("VSET"), "input")]); s.labels[-1]["net"] = "VSN"
     _, m = L(U3, "IN-", "OVREF", [("w", 7.62), ("m", "z"), ("w", 27.94), ("m", "r")])
     s.hang(m["z"], "OVREF", [("s", "Z", s.ref("D"), "LM4041 1.225V", FP["sot23"], "GND"), ("g", "GND")], side="L"); s.hang(m["r"], "OVREF", [("w", 2.54), res("10k", "+3V3P")])
@@ -1600,20 +1601,40 @@ NAMES = {"pack_monitor": "Cell monitor and pack switch", "balance_relays": "Bala
          "ext_supply": "Bench supply", "wifi": "WiFi header", "indicators": "Lights and buzzer", "module_ports": "Module ports", "module_link": "Plug and controller", "switches": "Switches", "output": "USB-C output", "pc_link": "Computer plug",
          "robot_power": "5 V supply", "rail_cutoff": "5 V cutoff", "screen": "Screen", "adj_supply": "Adjustable supply", "input_switch": "Input switch", "claw": "Protected output", "motor_supply": "Motor supply", "motor": "Output and brake"}
 BOARD_TITLE = {"core": "Battery core", "usbc": "USB-C module", "lowvolt": "Low-voltage module", "adjustable": "Adjustable module", "passthrough": "Pass-through module", "motor": "Motor module"}
-CUTS = {"charger": [("x", 346.71, 160, 180), ("x", 424.18, 55, 65), ("y", 148.59, 500, 560)], "adj_supply": [("x", 331.47, 125, 134)]}                                                   # sheet: where a wire becomes two flags, to put a side circuit elsewhere on the same page
-PARTS = {}                                                  # sheet: (page title, some references of each circuit on it), for sheets that hold several functions
-KEEP = ("module_ports", "balance_relays", "indicators", "switches"); APART = ("module_ports",)     # pages of repeated circuits stay in order; notes on a page of their own
+CUTS = {"pack_monitor": [("y", 62, 205, 206.5), ("y", 80, 208, 290), ("y", 80, 144, 146), ("y", 190, 220, 245)], "charger": [("x", 346.71, 160, 180), ("x", 424.18, 55, 65), ("y", 148.59, 500, 560), ("y", 87.6, 140, 282), ("y", 87.6, 298, 320), ("x", 321, 60, 62)],
+        "adj_supply": [("x", 331.47, 125, 134), ("y", 75, 100, 236), ("y", 75, 255, 258), ("x", 330, 45, 46)], "motor_supply": [("y", 75, 100, 236), ("y", 75, 255, 258), ("x", 270, 45, 46)]}                                                   # sheet: where a wire becomes two flags, to put a side circuit elsewhere on the same page
+BLOCKS = {                                                  # sheet: the framed blocks of its page as (title, one part of each circuit in it)
+    "pack_monitor": [("Cell balancing", [("Cells 7 to 13", "R153"), ("Cells 1 to 6", "R146")]), ("Cell monitor and pack switch", [("Pack input and fuse", "J1"), ("Master disconnect", "J5"), ("Pack switch", "Q1 D4 D5"), ("Cell monitor", "U1"), ("Current sense and reverse battery protection", "R9")])],
+    "balance_relays": [("Balance plug", "J4"), ("Relays", " ".join("K180%d" % i for i in range(1, 8))), ("Relay supply", "U1801"), ("Links for packs under 13 cells", " ".join("R18%02d" % i for i in range(5, 15)))],
+    "charger": [("Balance charger", [("Power stage", "Q701"), ("Output capacitors", "C709"), ("Charge controller", "U701")]), ("Charger cell count", [("Cell count", "Q707")])],
+    "ext_supply": [("Bench supply input", [("Input fuse and switch", "J1901"), ("Reverse and overvoltage protection", "U1901"), ("Disconnect", "Q1903"), ("Slow start and detection", "R1903 D1902"), ("Controller supply", "D1904")]), ("Supply switchover", [("Bench supply to load bus", "R1908 U1902"), ("Pack to load bus", "Q1907 U1903 Q1908")])],
+    "controller": [("Controller", "U501"), ("Controller supply", "U502"), ("Main switch", "J505"), ("+3V3P switch", "Q501"), ("Programming and reset", "J504 C507"), ("Pull-ups, wake-up and status", "R501 R502 R503 R504 D502 R508")],
+    "module_ports": [("Port %d: %s" % (i + 1, n), "J140%d" % (i + 1)) for i, n in enumerate(("USB-C", "USB-C", "low voltage", "adjustable", "pass-through", "spare"))] + [("RUN line", "Q1401 Q1402"), ("Module bus and temperature", "R1413 RT2")],
+    "wifi": [("Input fuse and clamp", "F2001 D2001"), ("3.3 V converter", "U2001"), ("Current limit", "U2002"), ("WiFi header", "J2001"), ("Pull-ups", "R2004 R2005 R2006 R2007 R2008 R2016 R2017 R2018")],
+    "indicators": [("Charge lights", "R2101 R2102 R2103 R2104"), ("Buzzer", "Q2101"), ("Plug", "J2101")],
+    "module_link": [("Plug from the core", "J1501"), ("Module supply", "U1501 U1502"), ("Controller", "U1503"), ("Programming, reset, status, address and temperature", "J1503 C1508 C1510 R1507 JP1501 R1506")],
+    "output": [("USB-C converter", [("Converter", "U301"), ("Overvoltage cutoff", "U303 Q301 Q302")]), ("USB-C port", [("USB-C power controller and output switch", "U302"), ("USB-C socket", "J301")])],
+    "pc_link": [("Computer plug", "J601"), ("Pull-ups", "R609 R610 R611")],
+    "robot_power": [("5 V converter", "U1001"), ("Fan switch", "U1002"), ("Lidar switch", "U1003")],
+    "rail_cutoff": [("Series switch", "Q1301"), ("Reference", "R1301"), ("Overvoltage comparator", "U1302"), ("Gate driver", "U1301")],
+    "screen": [("Screen supply", "U1201 R1203"), ("Screen plug", "J1220")],
+    "adj_supply": [("Adjustable supply", [("Power stage", "Q1601"), ("Converter control", "U1601")]), ("Voltage jumpers and output", [("Output current sense and plug", "J1601"), ("Voltage jumpers", "JP1601"), ("Overvoltage comparator", "U1602"), ("Missing jumper", "Q1606"), ("Cutoff", "Q1605 R1625")])],
+    "input_switch": [("Input switch", "Q1901"), ("Switch driver", "U1901")],
+    "claw": [("Protected output", [("Output switch", "Q801"), ("Switch driver", "U801")]), ("Voltage lockout and brake", [("Voltage lockout", "U802"), ("Brake switch", "J802"), ("Brake driver", "U803 D807 D808 R831"), ("Brake threshold", "U804")])],
+    "motor_supply": [("Motor supply", [("Power stage", "Q1101"), ("Output capacitors", "C1111"), ("Converter control", "U1101")]), ("Brake threshold", [("Brake threshold", "U1102")])],
+    "motor": [("Protected output", [("Output switch", "Q801"), ("Switch driver", "U801")]), ("Voltage ceiling and brake", [("Voltage ceiling", "U802"), ("Brake switch", "J802"), ("Brake driver", "U803")])],
+    "switches": "captions"}
 SQUEEZE = {"adj_supply": [("x", 326.0, 7.62, 0, 80), ("x", 360.0, 7.62, 0, 80), ("x", 387.0, 5.08, 0, 80), ("x", 405.5, 5.08, 0, 80), ("x", 424.0, 10.16, 0, 80)]}                                                # sheet: (axis, from here on, mm) to take out of an empty stretch
 def index_sheets(pages, what):
     """The first page of a board: one box per page, no wires."""
     out = []
     for step in (20.32, 17.78, 15.24, 12.7, 10.16):         # the third column ends above the title block
-        r1, r3 = int(155 / step) + 1, int(118 / step) + 1
+        r1, r3 = int(144 / step) + 1, int(118 / step) + 1
         if 2 * r1 + r3 >= len(pages): break
     for i, p in enumerate(pages):
         c, r = divmod(i, r1); out.append(dict(name="%d  %s" % (i + 2, p.title), file=p.name + ".kicad_sch", x=r4(15.24 + c * 81.28), y=r4(33.02 + r * step), w=71.12, h=min(7.62, r4(step - 6.35)), uuid=bb.U("sheet", PROJECT, p.name), page=str(i + 2), pins=[], key=p.name))
-    s = Sheet("root", BOARD_TITLE[what], paper=("A4", 297, 210)); s.stubbed = True
-    s.sheetboxes = [(d["key"], (d["x"], d["y"] - 3, d["x"] + max(d["w"], len(d["name"]) * 1.56), d["y"] + d["h"])) for d in out] + [("title block", (155, 160, 284, 197))]
+    s = Sheet("root", BOARD_TITLE[what], paper=("A3", 280, 198)); s.stubbed = True; s.scale = 1.5; s.margin = 8
+    s.sheetboxes = [(d["key"], (d["x"], d["y"] - 3, d["x"] + max(d["w"], len(d["name"]) * 1.56), d["y"] + d["h"])) for d in out] + [("title block", (184, 167, 271, 190))]
     s.T("Draft. A flag with the same name on any page is the same net. The numbers in brackets are the pages it goes to.", 15.24, 17.78); s.texts[-1] += (2.0,)
     return s, out
 
@@ -1663,7 +1684,7 @@ def build(project, what, makers, _):
         bad += len(errs)
     extra = {}                                              # (sheet, label) -> room that the label needs; the pages it names are only known after a first round
     for turn in range(6):
-        LOCAL.clear(); subs = {sh.name: sh for sh in (f() for f in makers)}; where, pages, refs = {}, [], {}
+        LOCAL.clear(); subs = {sh.name: sh for sh in (unhook(f()) for f in makers)}; where, pages, refs = {}, [], {}
         for sh in subs.values():                            # the whole circuit is checked first, then cut into pages
             errs = bb.finalize(sh)
             for c in sh.comps:
@@ -1674,7 +1695,7 @@ def build(project, what, makers, _):
             if errs: continue
             board = {l["name"] for l in sh.labels if l["name"] not in LOCAL}
             sh.texts = [(re.sub(r"\b(\w+) sheet('s)?", lambda m: NAMES[m[1]] + " page" + ("'s" if m[2] else "") if m[1] in NAMES else m[0], t).replace("on this sheet", "on this page"), x, y) for t, x, y in sh.texts]
-            try: ps = pg.paginate(sh, NAMES[sh.name], CUTS.get(sh.name, ()), PARTS.get(sh.name, ()), {k[1]: v for k, v in extra.items() if k[0] == sh.name}, SQUEEZE.get(sh.name, ()), sh.name in KEEP, sh.name in APART)
+            try: ps = pg.paginate(sh, NAMES[sh.name], CUTS.get(sh.name, ()), {k[1]: v for k, v in extra.items() if k[0] == sh.name}, SQUEEZE.get(sh.name, ()), BLOCKS.get(sh.name, ()))
             except (ValueError, AssertionError) as e: report(sh, [str(e)]); continue
             for p in ps:
                 p.scope = {l["name"]: "" if l["name"] in board else sh.name for l in p.labels}; p.board = BOARD_TITLE[what]; p.source = sh.name; pages.append(p)
@@ -1707,17 +1728,17 @@ def build(project, what, makers, _):
         if f.endswith(".kicad_sch"): os.remove(os.path.join(out, f))
     def write(sh, name, path, **k):
         f = os.path.join(out, name); bb.write_sheet(sh, f, PROJECT, path, **k)
-        t = open(f).read().replace('"BusBar:', '"%s:' % PROJECT).replace(bb.q(bb.U("file", sh.name)), bb.q(bb.U("file", PROJECT, sh.name)), 1).replace('(date "2026-12-27")', '(date "2026-12-28")')
+        t = pg.scaled(open(f).read(), sh.scale).replace('"BusBar:', '"%s:' % PROJECT).replace(bb.q(bb.U("file", sh.name)), bb.q(bb.U("file", PROJECT, sh.name)), 1).replace('(date "2026-12-27")', '(date "2026-12-28")')
         open(f, "w").write(t)
     write(root, PROJECT + ".kicad_sch", "/" + ru, root=True, sheets=sheets)
     for p, d in zip(pages, sheets): write(p, d["file"], "/%s/%s" % (ru, d["uuid"]))
-    used = {c["sym"].name: c["sym"] for p in pages for c in p.comps}
-    open(os.path.join(out, PROJECT + ".kicad_sym"), "w").write('(kicad_symbol_lib (version 20220914) (generator kicad_symbol_editor)\n' + "\n".join(y.lib("") for y in used.values()) + "\n)\n")
+    used = {(c["sym"].name, p.scale): (c["sym"], p.scale) for p in pages for c in p.comps}.values()
+    open(os.path.join(out, PROJECT + ".kicad_sym"), "w").write('(kicad_symbol_lib (version 20220914) (generator kicad_symbol_editor)\n' + "\n".join(pg.scaled(y.lib(""), k, True).replace('(symbol "%s' % y.name, '(symbol "%s%s' % (y.name, pg.tag(k))) for y, k in sorted(used, key=lambda u: (u[0].name, u[1]))) + "\n)\n")
     open(os.path.join(out, "sym-lib-table"), "w").write('(sym_lib_table\n  (version 7)\n  (lib (name "%s")(type "KiCad")(uri "${KIPRJMOD}/%s.kicad_sym")(options "")(descr ""))\n)\n' % (PROJECT, PROJECT))
     pro = os.path.join(out, PROJECT + ".kicad_pro"); d = json.load(open(pro)) if os.path.exists(pro) else {"meta": {"filename": PROJECT + ".kicad_pro", "version": 1}}
     d.setdefault("schematic", {}).setdefault("drawing", {}).update(intersheets_ref_show=True, intersheets_ref_own_page=False, intersheets_ref_short=False, intersheets_ref_prefix="[", intersheets_ref_suffix="]")
     d["schematic"]["page_layout_descr_file"] = "../BattHub.kicad_wks"; open(os.path.join(sys.argv[1], "BattHub.kicad_wks"), "w").write(pg.drawing_sheet())
-    json.dump(d, open(pro, "w"), indent=2); print("%-12s %2d pages, all checks passed" % (what, len(pages) + 1)); return True
+    json.dump(d, open(pro, "w"), indent=2); print("%-12s %2d pages, all checks passed; scales: %s" % (what, len(pages) + 1, ", ".join("%s %g" % (p.name, p.scale) for p in pages))); return True
 
 if __name__ == "__main__":
     main()

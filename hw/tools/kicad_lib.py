@@ -62,6 +62,8 @@ add(Sym("C_V", "C", [poly((-2.032, 0.762), (2.032, 0.762)), poly((-2.032, -0.762
         [("1", "~", 0, 3.81, 270, 3.048, P), ("2", "~", 0, -3.81, 90, 3.048, P)], (-2.032, -0.762, 2.032, 0.762)))
 add(Sym("C_H", "C", [poly((-0.762, -2.032), (-0.762, 2.032)), poly((0.762, -2.032), (0.762, 2.032))],
         [("1", "~", -3.81, 0, 0, 3.048, P), ("2", "~", 3.81, 0, 180, 3.048, P)], (-0.762, -2.032, 0.762, 2.032)))
+for _n in ("R_V", "C_V"):                                    # the same with pin 2 on top
+    _b = SY[_n]; _s = Sym(_n + "F", _b.prefix, _b.gfx, [({"1": "2", "2": "1"}[p[0]],) + tuple(p[1:]) for p in _b.pins], _b.bbox); _s.base = _n; add(_s)
 # diodes: pin 1 = K, pin 2 = A
 add(Sym("D_V_KT", "D", [poly((-1.27, -1.27), (1.27, -1.27), (0, 1.27), (-1.27, -1.27)), poly((-1.27, 1.27), (1.27, 1.27))],
         [("1", "K", 0, 3.81, 270, 2.54, P), ("2", "A", 0, -3.81, 90, 2.54, P)], (-1.27, -1.27, 1.27, 1.27)))
@@ -72,6 +74,8 @@ add(Sym("D_V_AT", "D", [poly((-1.27, 1.27), (1.27, 1.27), (0, -1.27), (-1.27, 1.
         [("2", "A", 0, 3.81, 270, 2.54, P), ("1", "K", 0, -3.81, 90, 2.54, P)], (-1.27, -1.27, 1.27, 1.27)))
 add(Sym("D_H_AK", "D", [poly((-1.27, 1.27), (-1.27, -1.27), (1.27, 0), (-1.27, 1.27)), poly((1.27, 1.27), (1.27, -1.27))],
         [("2", "A", -3.81, 0, 0, 2.54, P), ("1", "K", 3.81, 0, 180, 2.54, P)], (-1.27, -1.27, 1.27, 1.27)))
+add(Sym("DZ_V_AT", "D", [poly((-1.27, 1.27), (1.27, 1.27), (0, -1.27), (-1.27, 1.27)), poly((-1.778, -1.778), (-1.27, -1.27), (1.27, -1.27), (1.778, -0.762))],
+        [("2", "A", 0, 3.81, 270, 2.54, P), ("1", "K", 0, -3.81, 90, 2.54, P)], (-1.778, -1.778, 1.778, 1.27)))
 # FETs: pin 1 = G, 2 = S, 3 = D
 add(Sym("NFET_V_GR", "Q", [circ(0.635, 0, 2.794), poly((1.905, -1.905), (1.905, 1.905)), poly((1.27, -2.286), (1.27, 2.286)),
                             poly((0, 2.54), (0, 1.778), (1.27, 1.778)), poly((0, -2.54), (0, -1.778), (1.27, -1.778)),
@@ -260,7 +264,7 @@ def autofp(sym, value):
 class Sheet:
     def __init__(s, name, title, base=0, paper=("A3", 420, 297)):
         s.name, s.title, s.base, s.paper = name, title, base, paper
-        s.comps, s.wires, s.labels, s.ncs, s.texts, s.pwr, s.cnt, s.xpins, s.sheetboxes = [], [], [], [], [], 0, {}, [], []
+        s.comps, s.wires, s.labels, s.ncs, s.texts, s.pwr, s.cnt, s.xpins, s.sheetboxes, s.hooks = [], [], [], [], [], 0, {}, [], [], []
     def ref(s, pfx):
         s.cnt[pfx] = s.cnt.get(pfx, 0) + 1
         return "%s%d" % (pfx, s.base + s.cnt[pfx])
@@ -336,7 +340,7 @@ class Sheet:
         return (r4(x), r4(y)), marks
     def hang(s, pt, net, items, up=False, side="R"):
         """Vertical chain starting at pt, travelling down (or up)."""
-        x, y = pt; d = -1 if up else 1
+        x, y = pt; d = -1 if up else 1; c0, w0 = len(s.comps), len(s.wires)
         for it in items:
             k = it[0]
             if k == "w":
@@ -358,6 +362,7 @@ class Sheet:
                 else: s.PW(it[1], x, y)
             elif k == "u": s.PW(it[1], x, y)
             else: raise ValueError(k)
+        if up and items[-1][0] == "g": s.hooks.append(dict(pt=(r4(pt[0]), r4(pt[1])), refs=[c["ref"] for c in s.comps[c0:]], kinds=["s"] * (len(s.comps) - c0), wires=s.wires[w0:]))      # unhook.py turns these over
         return (r4(x), r4(y))
 
 def r4(v): return round(v, 4)
@@ -375,7 +380,7 @@ def text_items(c):
     elif nm in ("R_H", "C_H", "D_H_AK", "D_H_KA", "FUSE_H", "L_H", "TVS_H", "SW_H"):
         o = 3.81 if nm in ("C_H", "SW_H") else 2.54
         r = [(x, y - o, "c"), (x, y + (2.54 if nm == "SW_H" else o), "c")]
-    elif nm in ("R_V", "C_V", "D_V_KT", "D_V_AT", "DZ_V_KT"):
+    elif nm in ("R_V", "C_V", "D_V_KT", "D_V_AT", "DZ_V_KT", "DZ_V_AT"):
         o = 3.048 if nm == "C_V" else 2.54
         r = [(x - o, y - 1.27, "r"), (x - o, y + 1.27, "r")] if t == "L" else [(x + o, y - 1.27, "l"), (x + o, y + 1.27, "l")]
     elif nm == "NFET_V_GR": r = [(x - 3.81, y - 1.27, "r"), (x - 3.81, y + 1.27, "r")]
@@ -416,8 +421,8 @@ def _short(sy):
     """Copy of a symbol whose pins end STUB closer to the body, so that a wire can leave every pin straight."""
     if hasattr(sy, "short"): return sy.short
     def conv(gfx, pins, bbox):
-        if sy.name in ("R_H", "R_V", "FUSE_H"):
-            a, b = (1.651, 0.889) if sy.name != "R_V" else (0.889, 1.651)
+        if sy.name in ("R_H", "R_V", "R_VF", "FUSE_H"):
+            a, b = (1.651, 0.889) if sy.name not in ("R_V", "R_VF") else (0.889, 1.651)
             gfx = [rect(-a, -b, a, b)] + ([poly((-a, 0), (a, 0))] if sy.name == "FUSE_H" else [])
         elif sy.name == "L_H": gfx = gfx[2:]
         box = len(gfx) == 1 and gfx[0].startswith("(rectangle") and not sy.name.startswith("R_")
@@ -594,10 +599,11 @@ def finalize(s):
         for a, c_ in segs:
             if a[0] < b[2] - m and c_[0] > b[0] + m and a[1] < b[3] - m and c_[1] > b[1] + m:
                 errs.append("WIRE through %s: %s-%s" % (nme, a, c_))
+    mg = getattr(s, "margin", 12)
     for nme, b, k, o in boxes:
-        if b[0] < 12 or b[1] < 12 or b[2] > s.paper[1] - 12 or b[3] > s.paper[2] - 12: errs.append("off sheet: %s %s" % (nme, tuple(round(v, 1) for v in b)))
+        if b[0] < mg or b[1] < mg or b[2] > s.paper[1] - mg or b[3] > s.paper[2] - mg: errs.append("off sheet: %s %s" % (nme, tuple(round(v, 1) for v in b)))
     for a, b in segs:
-        if min(a[0], b[0]) < 12 or min(a[1], b[1]) < 12 or max(a[0], b[0]) > s.paper[1] - 12 or max(a[1], b[1]) > s.paper[2] - 12: errs.append("wire off sheet %s" % (a,))
+        if min(a[0], b[0]) < mg or min(a[1], b[1]) < mg or max(a[0], b[0]) > s.paper[1] - mg or max(a[1], b[1]) > s.paper[2] - mg: errs.append("wire off sheet %s" % (a,))
     errs += pin_rule(s, segs)
     s.segs, s.juncs, s.crossings, s.boxes, s.netcount = segs, juncs, crossings, boxes, len(seen)
     return errs
@@ -615,6 +621,7 @@ def write_sheet(s, path, project, sheet_path, root=False, sheets=()):
         o.append('(wire (pts (xy %s %s) (xy %s %s)) (stroke (width 0) (type default)) (uuid %s))' % (n(a[0]), n(a[1]), n(b[0]), n(b[1]), q(U(s.name, "w", a, b))))
     for i, (text, x, y, *size) in enumerate(s.texts):
         z = n((size or [1.27])[0]); o.append('(text %s (at %s %s 0) (effects (font (size %s %s)) (justify left top)) (uuid %s))' % (q(text), n(x), n(y), z, z, q(U(s.name, "t", i))))
+    for i, b in enumerate(getattr(s, "frames", ())): o.append('(rectangle (start %s %s) (end %s %s) (stroke (width 0.15) (type default)) (fill (type none)) (uuid %s))' % (*map(n, b), q(U(s.name, "frame", i))))
     for l in s.labels:
         j = {0: "left", 180: "right", 90: "left", 270: "right"}[l["ang"]]
         uid = q(U(s.name, "hl", l["name"], l["x"], l["y"]))
@@ -705,9 +712,9 @@ def stage(s, ic, n, yt, PY, v):
     W((X("HB2"), yt), (X("HB2"), yb)); s.C("C_H", s.ref("C"), "100n", xS2 + 3.81, yb, {"1": "SW2", "2": "HB2"}, FP["c0603"])
     for i, val in enumerate(cin):
         s.hang((xV - 15.24 - i * 15.24, PY), "PIN", [("s", "C", s.ref("C"), val, cfp(val), "GND"), ("g", "GND")])
-    s.hang((xQ4 + 15.24, PY), "PMID", [("s", "C", s.ref("C"), cmid[0], cfp(cmid[0]), "GND"), ("g", "GND")], side="L")
-    for i, val in enumerate(cmid[1:]):
-        s.hang((xQ4 + 10.16 + i * 7.62, PY), "PMID", [("w", 10.16), ("s", "C", s.ref("C"), val, cfp(val), "GND"), ("g", "GND")], up=True, side="LR"[i])
+    for i, val in enumerate(cmid):                          # a column of capacitors under the wire
+        y0 = PY + 13.97 * i; s.hang((xQ4 + 17.78, y0), "PMID", [("s", "C", s.ref("C"), val, cfp(val), "GND"), ("g", "GND")], side="L")
+        if i: c = s.comps[-2]; c["sym"] = SY["C_VF"]; c["nets"] = {"1": "GND", "2": "PMID"}; W((xQ4 + 5.08, y0 - 13.97), (xQ4 + 5.08, y0), (xQ4 + 17.78, y0))
     for i, val in enumerate(cout):
         s.hang((xN + 10.16 + i * 15.24, PY), "POUT", [("s", "C", s.ref("C"), val, cfp(val), "GND"), ("g", "GND")])
     if v.get("cpcs"):                           # switching-loop capacitors on the FET side of the input sense resistor

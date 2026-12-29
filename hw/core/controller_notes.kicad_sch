@@ -1,0 +1,9 @@
+(kicad_sch (version 20230121) (generator eeschema)
+(uuid "dc525a8c-2b3e-5f0d-bc64-cbb3007a2d75")
+(paper "A3")
+(title_block (title "Controller, notes") (date "2026-12-28") (rev "A0") (company "BattHub") (comment 1 "Battery core"))
+(lib_symbols
+
+)
+(text "NOTES\n1. STM32G0B1CBT6, LQFP-48, the same chip as on the USB-C module. It runs the charger, the cell monitor,\n     the bench supply switchover and the module bus.\n2. U502 runs from the pack (master disconnect closed), the bench supply jack or a USB-C charger, so the\n     controller always sees the charger (CHG_DET) and the main switch. Both are on wake-up pins.\n3. J505 is the main switch, closed = on. It carries only a signal. Open: the controller runs the\n     switch-off sequence and then drops RUN. If the controller is not running, RUN drops by itself\n     (Module ports page, note 5). Then the pack FETs open and all modules lose power. Charging still\n     works with it open. The contact that isolates the pack is J5 on the Cell monitor and pack switch\n     page.\n4. +3V3P powers the PD chip on the charge port, its I2C bus, the module bus and the WiFi switch. It is\n     off in standby. The 1u on P_ON_N keeps it on through a controller restart, so a restart does not\n     drop RUN.\n5. The BAT54 pulls TS2_WAKE low for a moment to wake the cell monitor after a shutdown.\n6. BUS is USART3 in single-wire mode (PB10). WF_TX and WF_RX are USART2, for the WiFi header.\n7. LAMP1 to LAMP4 are on PA8, PB15, PD0 and PD2, USB-C pins with their own pull-downs: the lamps stay\n     dark until firmware drives them. Every pin is now used.\n8. BOOT0 is shared with SWCLK (PA14). Firmware updates over the charge port need this checked.\n9. CHECK: ILIM and HYS connections of U502, PC14/PC15 drive limits." (at 24 24 0) (effects (font (size 4 4)) (justify left top)) (uuid "201f2c14-93d8-5099-94db-fb2a4a47df2c"))
+)

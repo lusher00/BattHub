@@ -1,0 +1,9 @@
+(kicad_sch (version 20230121) (generator eeschema)
+(uuid "8426bf1c-33fd-5389-9822-08422602e7d2")
+(paper "A3")
+(title_block (title "Plug and controller, notes") (date "2026-12-28") (rev "A0") (company "BattHub") (comment 1 "Low-voltage module"))
+(lib_symbols
+
+)
+(text "NOTES\n1. The same plug, bus and supply circuit is on every module. The lead has the same plug on both ends,\n     wired 1 to 1.\n2. BUS is a one-wire serial line shared by all modules, on USART1 in single-wire mode (PB6). JP1501\n     gives a second module of the same kind its own address.\n3. RUN is high while the main switch is closed, and while the core switches the outputs off in order\n     after that. The Switches page cuts the outputs without firmware when it is low or its wire breaks.\n4. At start the outputs stay off until the core starts the sequence. If the core goes silent later, the\n     module keeps them as they are, except where a note says otherwise. Its switches and its short-\n     circuit cutoffs do not need the bus.\n5. U1501 supplies this module's own 3.3 V, about 150 mA. It runs only while the core feeds the port, so\n     a module draws nothing in standby. Fault lines without a resistor use the controller's internal\n     pull-ups.\n6. SCR_TX and SCR_RX are USART2, for the screen. The screen talks to this controller, which passes its\n     messages on over BUS.\n7. RT1501 sits next to the 5 V converter. Every pin of the controller is used." (at 24 24 0) (effects (font (size 4 4)) (justify left top)) (uuid "ec7daaaa-5ed9-5b07-bb0f-9bb2e3ae15c1"))
+)

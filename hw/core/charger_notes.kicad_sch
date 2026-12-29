@@ -1,9 +1,0 @@
-(kicad_sch (version 20230121) (generator eeschema)
-(uuid "19c26032-a646-55ef-98c8-ce63407fcb15")
-(paper "A4")
-(title_block (title "Balance charger, notes") (date "2026-12-28") (rev "A0") (company "BattHub") (comment 1 "Battery core"))
-(lib_symbols
-
-)
-(text "NOTES\n1. BusBar's charger with 100 V parts on the pack side. Pin numbers from the BQ25756 pin table (SLUSEN5).\n     Pins 32 and 33 are both VAC.\n2. Charge voltage = 1.536 V x (1 + 249k x G). CELL_SEL0..3 add 1, 2, 3 and 4 cells to the 3S base. All\n     four on = 13S, so no combination can ask for more than 13S. Fine trim is the VFB_REG register: 1530\n     to 1545 mV is needed, and it covers 1504 to 1566 mV.\n3. CHG_EN high enables charging. CE is pulled high (off) by default. OV2_TRIP from the BQ77216 forces CE\n     high through Q706 whatever the controller does.\n4. Input power comes from VEXT: the USB-C charge port (28 V contract) or the bench supply jack (12 to 28\n     V). Hardware undervoltage lockout: 1.1 V x (1M + 130k) / 130k = 9.6 V. Firmware checks the 28 V\n     contract before it closes the USB-C switch. The output is the pack side of Q1907 (VPK), so all\n     charging current passes the pack FETs.\n5. ICHG and ILIM_HIZ grounded: limits are set over I2C. The TS divider holds TS in the normal window; the\n     pack thermistor is on the BQ76952.\n6. D701 with F701 is the overvoltage crowbar on the charger input.\n7. CHECK: inductor ripple when boosting 28 V to 54.6 V, capacitance left on the pack side at 54.6 V (the\n     BQ25756 asks for 160 uF), gate resistors, sense filter capacitors." (at 19 19.5 0) (effects (font (size 2.8 2.8)) (justify left top)) (uuid "df3a3f29-d463-524b-ab2d-61943bee72c5"))
-)

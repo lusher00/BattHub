@@ -11,7 +11,7 @@ This is a draft. The schematics are drawn and every part is placed on its board,
 | `docs/requirements.md` | Requirements, limits and open checks |
 | `docs/block-diagram.svg` | The block diagram above, as an editable drawing |
 | `docs/panel.png` | How one set of boards could share a panel |
-| `hw/BattHub-draft.pdf` | All schematic pages (A4 and A3), core first |
+| `hw/BattHub-draft.pdf` | All schematic pages (A3), core first |
 | `hw/core/` | Battery core |
 | `hw/usbc/` | USB-C PD output module |
 | `hw/lowvolt/` | 5 V module for a fan, a lidar and the screen |
@@ -22,7 +22,7 @@ This is a draft. The schematics are drawn and every part is placed on its board,
 | `hw/BattHub.kicad_wks` | Drawing sheet with a large title block |
 | `hw/tools/` | Python generators for the schematics, footprints, 3D shapes and boards |
 
-Each board is its own KiCad project. The generator (Python with numpy and scipy) writes them all, one whole circuit per page, and checks every net against the intended connections. It also checks the drawing rule: every pin gets its own wire, leaving in the direction of the pin, and no two pins touch. It overwrites edits made to the schematics in KiCad:
+Each board is its own KiCad project. The generator writes them all, A3 pages divided into framed blocks, and checks every net against the intended connections. It also checks the drawing rule: every pin gets its own wire, leaving in the direction of the pin, and no two pins touch. It overwrites edits made to the schematics in KiCad:
 
 ```
 python3 hw/tools/gen_schematic.py hw

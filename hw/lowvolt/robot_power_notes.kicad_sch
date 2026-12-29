@@ -1,0 +1,9 @@
+(kicad_sch (version 20230121) (generator eeschema)
+(uuid "4d14a8b6-df86-5ad7-8852-ecc3c4552d72")
+(paper "A3")
+(title_block (title "5 V supply, notes") (date "2026-12-28") (rev "A0") (company "BattHub") (comment 1 "Low-voltage module"))
+(lib_symbols
+
+)
+(text "NOTES\n1. U1001: LM70880 buck, 5 V at up to 8 A from the protected bus. Worst case 2.9 A: fan and lidar at\n     1.04 A each and the screen at 0.8 A. The part is larger than needed here, but it is the one the\n     USB-C modules use, so the order needs one converter type less Same circuit and pin numbers as the\n     USB-C outputs, with a fixed feedback divider (4.98 V). It replaces the 5 V that used to come back\n     from the Raspberry Pi. It is off until A5_EN is high. V5RAW reaches +5V through the cutoff on the\n     5 V cutoff page.\n2. U1002, U1003: current-limited switches for the fan and the lidar, about 1.0 A each. They hold that\n     current into a short, and the controller then turns the output off.\n3. OUT_FLT_N is shared by the fan, the lidar and the cutoff. The controller tells the sources apart by\n     switching them one at a time.\n4. CHECK: load step at 5 V, fan and lidar current, footprint of U1001.\n5. Loop, calculated and simulated with a simplified model: crossover 29 to 34 kHz, phase margin 42\n     degrees or more, dip 0.2 V when 0.3 A jumps to 2.9 A." (at 24 24 0) (effects (font (size 4 4)) (justify left top)) (uuid "328254fd-bad7-55e9-9949-abc4657ed00d"))
+)

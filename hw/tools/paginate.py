@@ -3,24 +3,25 @@
 Takes a checked sheet and spreads its circuits evenly over one page.
 A net that is on more than one page of a board gets a global label, a net that stays on one page a local one.
 """
-import math, random, textwrap
-import numpy as np
-from scipy.ndimage import binary_dilation
-from scipy.signal import fftconvolve
+import math, re, textwrap
 import kicad_lib as bb
 from kicad_lib import Sheet, r4, tbox, lbox, pin_pos
 
-W, H = 297.0, 210.0
-X0, Y0, X1, Y1 = 13.0, 13.5, 284.0, 196.0           # drawing area
-TBX, TBY = 155.0, 160.0                              # corner of the area kept free for the title block
-NOTE = 2.0                                           # height of the notes' type
-U = 2.54
-PAPER = {"A4": (1, 297.0, 210.0), "A3": (1.35, 420.0, 297.0)}      # scale of the notes, width, height
+NOTE = 2.7                                           # height of the notes' type
+PAPER = ("A3", 420.0, 297.0)
+SCALES = (2, 1.75, 1.5, 1.25, 1)                     # a drawing gets as large as its page allows. The page is laid out in unscaled units; scaled() enlarges the written file
 TB = (130.0, 34.0)                                   # title block, the same on every page: KiCad has one drawing sheet per project
 up = lambda v, g=2.54: math.ceil(v / g - 1e-6) * g
 
 class Piece:
     def __init__(s): s.comps, s.labels, s.segs, s.ncs, s.texts = [], [], [], [], []
+    def move(s, dx, dy):
+        m = lambda q: (r4(q[0] + dx), r4(q[1] + dy))
+        for c in s.comps:
+            c["x"], c["y"] = m((c["x"], c["y"]))
+            if isinstance(c["txt"], tuple): t = c["txt"]; c["txt"] = (t[0] + dx, t[1] + dy, t[2], t[3] + dx, t[4] + dy, t[5])
+        for l in s.labels: l["x"], l["y"] = m((l["x"], l["y"]))
+        s.segs = [(m(a), m(b)) for a, b in s.segs]; s.ncs = [m(q) for q in s.ncs]; s.texts = [(t[0],) + m(t[1:3]) + tuple(t[3:]) for t in s.texts]
     def items(s):
         b = []
         for c in s.comps:
@@ -95,12 +96,13 @@ def pieces(s):
     for i, l in enumerate(s.labels): G.setdefault(h(("l", i)), Piece()).labels.append(l)
     for sg in s.segs: G[h(f(sg[0]))].segs.append(sg)
     for p in s.ncs: G[h(f((r4(p[0]), r4(p[1]))))].ncs.append((r4(p[0]), r4(p[1])))
-    out = [p for p in G.values() if p.comps or len({l["name"] for l in p.labels}) > 1]; notes = ""     # a wire between two labels of one name is not needed
+    P = list(G.values())
+    out = [p for p in P if p.comps or len({l["name"] for l in p.labels}) > 1]; notes = ""     # a wire between two labels of one name is not needed
     for t in s.texts:
         if t[0].startswith("NOTES"): notes = t[0]; continue
         def far(p):                                         # a caption belongs to the circuit right below it
             b = p.box(); return max(b[0] - t[1], t[1] - b[2], 0) + max(b[1] - t[2], 0) + 5 * max(t[2] - b[1], 0)
-        p = min(out, key=far); p.texts.append(tuple(t[:3]) + (1.8,))
+        p = min(out, key=far); p.texts.append(tuple(t[:3]) + (1.8,)) if s.name not in ("module_ports", "switches") else setattr(p, "caption", t[0])
     return out, notes
 
 def wrap(notes, width, size=NOTE):
@@ -110,111 +112,116 @@ def wrap(notes, width, size=NOTE):
         elif ln.strip(): out.append(ln.strip())
     return "\n".join("\n".join(textwrap.wrap(p, n, subsequent_indent="     " if p[:1].isdigit() else "")) for p in out)
 
-def mask(p, b, solid=True):
-    """The grid cells that a piece covers. Gaps between its parts count as covered, so that nothing else is put inside a circuit; open corners stay free."""
-    i0, j0 = math.floor(b[0] / U), math.floor(b[1] / U); w, h = math.ceil(b[2] / U) - i0, math.ceil(b[3] / U) - j0; m = np.zeros((h, w), bool)
-    for q in p.items(): m[int(q[1] / U - j0):max(math.ceil(q[3] / U - j0), int(q[1] / U - j0) + 1), int(q[0] / U - i0):max(math.ceil(q[2] / U - i0), int(q[0] / U - i0) + 1)] = True
-    A = np.maximum.accumulate; m |= A(m, 1) & A(m[:, ::-1], 1)[:, ::-1] & A(m, 0) & A(m[::-1], 0)[::-1]
-    return m, i0, j0
+edge = lambda k: up(11.4 / k, 1.27)                          # margin in unscaled units
+PAD, HEAD, GAP = 2.54, 5.08, 5.08                           # inside a frame: border, title line, between two circuits
 
-def arrange(ps, paper, note, gap, seed, sheet):
-    """Puts every piece on one page, near its place in the original drawing. None if they do not fit with this gap."""
-    k, pw, ph = paper; cols, rows = int((pw - 24.2) / U), int((ph - 24.2) / U); rnd = random.Random(seed); occ = np.zeros((rows, cols), bool)
-    occ[int((ph - 13 - TB[1]) / U) - 5:, int((pw - 13 - TB[0]) / U) - 6:] = True      # title block
-    out = []; todo = [(p, *mask(p, b), b) for p, b in ps]; todo.sort(key=lambda t: -t[1].size * (rnd.uniform(.5, 1.5) if seed else 1))
-    if note:                                                # the notes go to the bottom left
-        m = np.ones((math.ceil(note[2] / U), math.ceil(note[1] / U)), bool); j = rows - m.shape[0]
-        if j < 0 or m.shape[1] > cols or occ[j:, :m.shape[1]].any(): return None
-        occ[j:, :m.shape[1]] = True; out.append((None, 0, j))
-    sx0, sy0, sx1, sy1 = sheet
-    for p, m, i0, j0, b in todo:
-        g = np.pad(m, gap); g = binary_dilation(g, iterations=gap) if gap else g; h, w = m.shape
-        if h > rows or w > cols: return None
-        o = np.pad(occ, gap); free = fftconvolve(o.astype(float), g[::-1, ::-1].astype(float), "valid") < .5
-        fx, fy = (b[0] - sx0) / max(sx1 - sx0 - (b[2] - b[0]), 1), (b[1] - sy0) / max(sy1 - sy0 - (b[3] - b[1]), 1)
-        tx, ty = fx * (cols - w), fy * (rows - h)
-        if seed >= 1: tx, ty = min(max(tx + rnd.gauss(0, cols / 4), 0), cols - w), min(max(ty + rnd.gauss(0, rows / 4), 0), rows - h)
-        J, I = np.nonzero(free)
-        if not len(I): return None
-        q = np.argmin(abs(I - tx) + 1.3 * abs(J - ty)); i, j = I[q], J[q]; occ[j:j + h, i:i + w] |= m; out.append((p, i - i0, j - j0))
-    return out
+class Block:
+    """A framed part of the page with a title. It holds one or more circuits, or the notes."""
+    def __init__(s, title, ps):
+        s.title, s.ps, s.shapes = title, ps, []; B = [p.box() for p in ps]; grid = lambda v: up(v, 1.27)
+        for n in range(1, len(ps) + 1):                     # n circuits side by side, in columns of equal width where that costs little
+            rows = [list(range(r, min(r + n, len(ps)))) for r in range(0, len(ps), n)]; col = [max(B[r[c]][2] - B[r[c]][0] for r in rows if c < len(r)) for c in range(n)]
+            y, at = 0, []
+            for r in rows:
+                x = 0
+                for c, q in enumerate(r): at.append((q, x, y)); x = grid(x + col[c] + GAP)
+                y = grid(y + max(B[q][3] - B[q][1] for q in r) + GAP)
+            w, h = sum(grid(c + GAP) for c in col) - GAP, y - GAP; s.shapes.append((max(w + 2 * PAD, len(title) * bb.CW / 1.27 * 2.1 + 6), h + 2 * PAD + (HEAD if title else 0), at, w, h))
 
-TRIES = 40
-def center(r, B, paper, note):
-    """Moves the circuits together towards the middle of the page, as far as the notes and the title block allow."""
-    k, pw, ph = paper; cols, rows = int((pw - 24.2) / U), int((ph - 24.2) / U); b = {id(p): q for p, q in B}; bad = np.zeros((rows, cols), bool)
-    bad[int((ph - 13 - TB[1]) / U) - 5:, int((pw - 13 - TB[0]) / U) - 6:] = True
-    if note: j = rows - math.ceil(note[2] / U); bad[j - 3:, :math.ceil(note[1] / U) + 3] = True
-    M = [(m, i0 + i, j0 + j) for p, i, j in r if p for m, i0, j0 in [mask(p, b[id(p)])]]; x0, x1 = min(i for m, i, j in M), max(i + m.shape[1] for m, i, j in M); y0, y1 = min(j for m, i, j in M), max(j + m.shape[0] for m, i, j in M)
-    best = (0, 0); ty = rows if not note else rows - math.ceil(note[2] / U)
-    for fx in range(10, -1, -1):
-        for fy in range(10, -1, -1):
-            dx, dy = round((cols - x1 - x0) / 2 * fx / 10), max(round((max(ty, y1) - y1 - y0) / 2 * fy / 10), -y0)
-            if fx + fy > best[0] + best[1] and all(j + dy >= 0 and j + dy + m.shape[0] <= rows and not (bad[j + dy:j + dy + m.shape[0], i + dx:i + dx + m.shape[1]] & m).any() for m, i, j in M): best = (fx, fy); D = (dx, dy)
-    return [(p, i + D[0], j + D[1]) if p else (p, i, j) for p, i, j in r] if sum(best) else r
+def tile(sizes, W, H):
+    """Cuts the page into frames, one for each list of possible (width, height). The last one is the title block. Returns the frames and the size picked for each."""
+    n = len(sizes); best = {}
+    def prune(c):
+        c.sort(key=lambda q: (q[0], q[1])); out = []
+        for q in c:
+            if q[0] <= W and q[1] <= H and (not out or q[1] < out[-1][1] - 1): out.append(q)
+        return out if len(out) <= 10 else [out[round(i * (len(out) - 1) / 9)] for i in range(10)]
+    for i, z in enumerate(sizes): best[1 << i] = prune([(q[0], q[1], ("leaf", i, k)) for k, q in enumerate(z)])
+    for m in sorted(range(1, 1 << n), key=lambda m: bin(m).count("1")):
+        if m in best: continue
+        c = []; a = (m - 1) & m
+        while a:
+            b = m ^ a
+            if a > b:
+                for p in best[a]:
+                    for q in best[b]:
+                        if p[0] + q[0] <= W: c.append((p[0] + q[0], max(p[1], q[1]), ("h", p, q, a, b)))
+                        if p[1] + q[1] <= H: c.append((max(p[0], q[0]), p[1] + q[1], ("v", p, q, a, b)))
+            a = (a - 1) & m
+        best[m] = prune(c)
+    if not best[(1 << n) - 1]: return None
+    T = 1 << (n - 1); low = lambda m: m & -m
+    def place(node, x, y, w, h, out):
+        kind = node[2][0]
+        if kind == "leaf": out[node[2][1]] = (x, y, w, h, node[2][2]); return
+        _, p, q, a, b = node[2]
+        if (a & T) or (not b & T and low(b) < low(a)): p, q, a, b = q, p, b, a
+        i = 0 if kind == "h" else 1; size = (w, h)[i]; spare = size - p[i] - q[i]; f = 1 if b == T else p[i] / (p[i] + q[i]); d = up(p[i] + spare * f, 1.27) if spare > 1.3 else p[i]
+        if i == 0: place(p, x, y, d, h, out); place(q, x + d, y, w - d, h, out)
+        else: place(p, x, y, w, d, out); place(q, x, y + d, w, h - d, out)
+    def waste(out): return sum(max(0, w / (sizes[i][k][0]) - 1) ** 2 + max(0, h / (sizes[i][k][1]) - 1) ** 2 for i, (x, y, w, h, k) in out.items() if i < n - 1)
+    res = []
+    for node in best[(1 << n) - 1]: out = {}; place(node, 0, 0, W, H, out); res.append(out)
+    return min(res, key=waste)
 
-def layout(ps, notes, keep=False):
-    """The smallest page that takes everything, with the widest gaps that fit. The notes come along if there is room, otherwise they get a page of their own."""
-    B = [(p, p.box()) for p in ps]; sheet = (min(b[0] for _, b in B), min(b[1] for _, b in B), max(b[2] for _, b in B), max(b[3] for _, b in B))
-    names = {id(p): {l["name"] for l in p.labels} for p, _ in B}; size = {id(p): (b[2] - b[0], b[3] - b[1], b[0], b[1]) for p, b in B}
-    count = {}
-    for v in names.values():
-        for n in v: count[n] = count.get(n, 0) + 1
-    def spread(r):                                          # how far apart the circuits are that share nets; a net on two of them weighs more than one on many
-        at = [(p, i * U + size[id(p)][2] + size[id(p)][0] / 2, j * U + size[id(p)][3] + size[id(p)][1] / 2) for p, i, j in r if p]
-        return sum(sum(1 / (count[n] - 1) for n in names[id(a[0])] & names[id(c[0])]) * (abs(a[1] - c[1]) + abs(a[2] - c[2])) for k, a in enumerate(at) for c in at[:k])
-    def attempt(paper, note, gaps):
-        for gap in gaps:
-            if not any(arrange(B, paper, note, gap, seed / 100 if keep else seed, sheet) for seed in range(12)): continue
-            if keep: return center(next(x for seed in range(12) for x in [arrange(B, paper, note, gap, seed / 100, sheet)] if x), B, paper, note)
-            all_ = [x for g in (gap, max(gap - 1, 2), max(gap - 2, 2)) for seed in range(TRIES if len(B) > 2 else 1) for x in [arrange(B, paper, note, g, seed, sheet)] if x]
-            return center(min(all_, key=spread), B, paper, note)
-    for with_notes in ((True, False) if notes else (False,)):
-        for name, paper in PAPER.items():
-            k, pw, ph = paper; gaps = range(8, 2, -1) if with_notes else range(8, 1, -1)
-            if not with_notes: r = attempt(paper, None, gaps); note = None
-            else:
-                r = None
-                for width in (pw - 30 - TB[0] - 16, (pw - 30) * .42, (pw - 30) * .33):
-                    t = wrap(notes, width, NOTE * k); note = (t, max(len(l) for l in t.split("\n")) * bb.CW / 1.27 * NOTE * k + 2, (t.count("\n") + 1) * 1.65 * NOTE * k + 2.5)
-                    r = attempt(paper, note, gaps)
-                    if r: break
-            if r: return name, paper, r, note
-    raise ValueError("does not fit on one page: %s" % [tuple(round(v) for v in (b[2] - b[0], b[3] - b[1])) for _, b in B])
+def layout(blocks, notes):
+    """The largest scale at which all frames fit. Notes stay on the page if the drawing is still large enough to read beside them."""
+    def on_page(k, with_notes):
+        W, H = PAPER[1] / k - 2 * edge(k), PAPER[2] / k - 2 * edge(k); z = NOTE / k; sizes = [[(s[0], s[1]) for s in b.shapes] for b in blocks]; N = []
+        if with_notes:
+            for f in (.25, .33, .42, .5, .62): t = wrap(notes, W * f - 2 * PAD, z); N.append((max(len(l) for l in t.split("\n")) * bb.CW / 1.27 * z + 2 * PAD, (t.count("\n") + 1) * 1.65 * z + 2 * PAD, t))
+            sizes.append([q[:2] for q in N])
+        r = tile(sizes + [[((TB[0] + .5) / k, (TB[1] + .5) / k)]], W, H); return r and (k, r, N)
+    alone = next((q for k in SCALES for q in [on_page(k, False)] if q), None)
+    if not alone: raise ValueError("does not fit on one page: %s" % [(b.title, [tuple(round(v) for v in s[:2]) for s in b.shapes[:3]]) for b in blocks])
+    if notes:
+        for k in SCALES:
+            if k > alone[0] or k < min(alone[0], 1.5): continue
+            q = on_page(k, True)
+            if q: return q
+    return alone
 
-def paginate(s, short, cuts=(), parts=(), extra={}, tight=(), keep=False, apart=False):
-    """keep: repeated circuits stay in their order. apart: the notes always get their own page."""
-    """parts: (title, references) of circuits that get their own page. extra: label name -> room for its flag and page numbers, from an earlier round."""
+def paginate(s, short, cuts=(), extra={}, tight=(), blocks=()):
+    """blocks: (title, parts), one part or ~label of each circuit in the frame. extra: label name -> room for its flag and page numbers, from an earlier round."""
     for c in cuts: cut(s, *c)
     for q in sorted(tight, key=lambda q: -q[1]): squeeze(s, *q)
     for l in s.labels: l["extra"] = extra.get(l["name"], 9.0)
-    ps, notes = pieces(s); groups = [(short, ps)]
-    if parts:
-        refs = lambda p: {c["ref"] for c in p.comps}; groups = [(title, [p for p in ps if refs(p) & set(want.split())]) for title, want in parts[:-1]]
-        used = [id(p) for _, g in groups for p in g]; assert len(used) == len(set(used)), "a circuit on two pages"; groups.append((parts[-1][0], [p for p in ps if id(p) not in used]))
-    out = []
-    for n, (title, ps) in enumerate(groups):
-        name, (k, pw, ph), r, note = layout(ps, notes if n == len(groups) - 1 and not apart else "", keep); sh = Sheet(s.name if n == 0 else "%s_%d" % (s.name, n + 1), "", base=s.base, paper=(name, pw, ph)); out.append(sh); sh.section = short; sh.title = title; sh.scale = k
-        for p, i, j in r:
-            if p is None: sh.texts.append((note[0], 13 + 2, 13 + j * U, NOTE * k)); notes = ""; continue
-            dx, dy = i * U + 12.7, j * U + 12.7; m = lambda q: (round(q[0] + dx, 2), round(q[1] + dy, 2))
-            for c in p.comps:
-                c["x"], c["y"] = m((c["x"], c["y"]))
-                if isinstance(c["txt"], tuple): t = c["txt"]; c["txt"] = (t[0] + dx, t[1] + dy, t[2], t[3] + dx, t[4] + dy, t[5])
-                sh.comps.append(c)
-            for l in p.labels: l["x"], l["y"] = m((l["x"], l["y"])); sh.labels.append(l)
-            sh.wires += [(m(a), m(c)) for a, c in p.segs]; sh.ncs += [m(q) for q in p.ncs]
-            for t in p.texts: sh.texts.append((t[0],) + m(t[1:3]) + (t[3],))
+    ps, notes = pieces(s); left = list(ps); B = []
+    if blocks == "captions":                                # each output with its switch input, then the rest
+        names = [p.caption for p in ps if hasattr(p, "caption") and not p.caption.endswith(" SWITCH")]; blocks = [(n[0] + n[1:].lower() if n != "USB-C" else n, "^%s ^%s_SWITCH" % (n, n)) for n in names] + [("Switch plug and RUN", "J1701 ~RUN,SWRET")]
+    pages = blocks if blocks and isinstance(blocks[0][1], list) else [(short, blocks)]; out = []
+    for num, (name, blocks) in enumerate(pages):
+        B = []
+        for title, want in blocks:
+            g = []
+            for w in want.split():
+                for p in list(left):
+                    if (w[0] == "^" and getattr(p, "caption", "").replace(" ", "_") == w[1:]) or (w[0] == "~" and {l["name"] for l in p.labels} == set(w[1:].split(","))) or any(c["ref"] == w for c in p.comps): g.append(p); left.remove(p)
+            if g: B.append(Block(title, g))
+        last = num == len(pages) - 1
+        if blocks and left and last: raise ValueError("in no block: %s" % [[c["ref"] for c in p.comps][:5] + [l["name"] for l in p.labels][:4] for p in left])
+        if not blocks: B = [Block("", [p]) for p in left]
+        k, frames, N = layout(B, notes if last else ""); m0 = edge(k); sh = Sheet(s.name if num == 0 else "%s_%d" % (s.name, num + 1), "", base=s.base, paper=("A3", PAPER[1] / k, PAPER[2] / k)); sh.section = sh.title = name; sh.scale = k; out.append(sh); sh.frames = []
+        for n, (x, y, w, h, pick) in sorted(frames.items()):
+            x += m0; y += m0
+            if n == len(frames) - 1: continue
+            if len(frames) > 2: sh.frames.append((x + .635, y + .635, x + w - .635, y + h - .635))
+            if n >= len(B): sh.texts.append((N[pick][2], x + PAD, y + PAD, NOTE / k)); notes = ""; continue
+            b = B[n]; _, _, at, cw, ch = b.shapes[pick]; head = HEAD if b.title else 0; ox, oy = x + (w - cw) / 2, y + head + (h - head - ch) / 2          # the whole drawing, labels and all, sits in the middle of its frame
+            if b.title: sh.texts.append((b.title, x + 2.54, y + 1.9, min(2.1, max(1.8, 2.6 / k))))
+            for q, dx, dy in at:
+                p = b.ps[q]; z = p.box(); g = lambda v: round(v / 1.27) * 1.27; p.move(r4(g(ox + dx - z[0])), r4(g(oy + dy - z[1])))
+                sh.comps += p.comps; sh.labels += p.labels; sh.wires += p.segs; sh.ncs += p.ncs; sh.texts += [tuple(t) for t in p.texts]
         sh.wires = merge(sh.wires)
     if notes:                                               # a page of their own, in the largest type that fits
-        sh = Sheet(s.name + "_notes", "", base=s.base, paper=("A4", W, H)); sh.section = short; sh.title = short + ", notes"; sh.isnotes = True; sh.scale = 1; out.append(sh)
-        for z, right, bottom in [(z / 10, *e) for z in range(28, 19, -2) for e in ((X1, TBY), (TBX, Y1))]:
-            t = wrap(notes, right - X0 - 12, z)
-            if (t.count("\n") + 1) * z * 1.65 < bottom - Y0 - 8: break
+        sh = Sheet(s.name + "_notes", "", base=s.base, paper=PAPER); sh.section = short; sh.title = short + ", notes"; sh.isnotes = True; sh.scale = 1; sh.frames = []; out.append(sh); W, H = PAPER[1:]
+        for z, wide, bottom in [(z / 10, *e) for z in range(40, 24, -2) for e in ((W - 60, H - 13 - TB[1]), (W - TB[0] - 45, H - 15))]:
+            t = wrap(notes, min(wide, 110 * bb.CW / 1.27 * z), z)
+            if (t.count("\n") + 1) * z * 1.65 < bottom - 30: break
         else: raise AssertionError("notes too long: " + s.name)
-        sh.texts.append((t, X0 + 6, Y0 + 6, z))
+        sh.texts.append((t, 24, 24, z))
     for p in out:
-        p.stubbed = True; k, pw, ph = p.scale, *p.paper[1:]; p.sheetboxes.append(("title block", (pw - 11 - TB[0], ph - 11 - TB[1], pw - 13, ph - 13)))
+        p.stubbed = True; p.margin = 10.8 / p.scale; k, pw, ph = p.scale, *p.paper[1:]; p.sheetboxes.append(("title block", (pw - 11 - TB[0] / k, ph - 11 - TB[1] / k, pw - 13 / k, ph - 13 / k)) if k == 1 else ("title block", (pw - (11 + TB[0]) / k, ph - (11 + TB[1]) / k, pw - 13 / k, ph - 13 / k)))
     return out
 
 def merge(wires):
@@ -237,3 +244,13 @@ def drawing_sheet():
     w, h = TB; return "\n".join(["(kicad_wks (version 20220228) (generator batthub)", "  (setup (textsize 1.5 1.5)(linewidth 0.15)(textlinewidth 0.15)", "  (left_margin 10)(right_margin 10)(top_margin 10)(bottom_margin 10))",
         '  (rect (name "") (start 0 0 ltcorner) (end 0 0))', '  (rect (name "") (start %g %g) (end 0 0))' % (w, h), L(w, 21, 0, 21), L(w, 9, 0, 9), L(45, 9, 45, 0),
         T("${COMPANY}  ${COMMENT1}", w - 3, 27.5, 4, 1), T("${TITLE}", w - 3, 15, 4.4, 1), T("Rev ${REVISION}    ${ISSUE_DATE}    Draft", w - 3, 4.5, 2.6), T("Page ${#} of ${##}", 42, 4.5, 3, 1), ")", ""])
+
+tag = lambda k: "" if k == 1 else "_x%g" % (k * 100)
+def scaled(text, k, lib=False):
+    """Enlarges a written page or symbol library k times: places, sizes, line widths and symbols alike."""
+    num = lambda v: bb.n(float(v) * k)
+    head = 0 if lib else text.index("(lib_symbols"); a, b = text[:head], text[head:]
+    b = re.sub(r'"(?:[^"\\]|\\.)*"|\((at|xy|start|end|mid|center|size|radius|length|offset|width)((?: -?[\d.]+)+)', lambda m: "(%s %s" % (m[1], " ".join([num(v) for v in m[2].split()[:2]] + m[2].split()[2:])) if m[1] else m[0], b)
+    if not lib:                                             # the symbols of an enlarged page have names of their own
+        b = re.sub(r'\(symbol "([^":]+)_(\d+_\d+)"', lambda m: '(symbol "%s%s_%s"' % (m[1], tag(k), m[2]), b); b = re.sub(r'"BusBar:([^"]+)"', lambda m: '"BusBar:%s%s"' % (m[1], tag(k)), b)
+    return a + b
