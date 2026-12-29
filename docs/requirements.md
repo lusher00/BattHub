@@ -1,12 +1,12 @@
 # BattHub: requirements
 
-Dec 28, 2026
+Dec 29, 2026
 
 A battery core balance charges a 3S to 13S LiPo and protects it. Small modules plug into the core and make the supplies: USB-C at up to 60 W, 5 V, an adjustable 3.3 to 24 V, and switched battery power. Once it is installed, nothing gets unplugged: each output has a switch input, and the pack stays connected. BusBar’s charger chip stays; its cell monitor has to change, because it stops at 10 cells.
 
 ## Drafted scope: replace the robot’s wiring
 
-BattHub would replace the fuse, main switch, both USB-C modules and the 5 V feed from the Pi. The request is a 3S to 13S pack, a switched battery pass-through for the claw, an easy way to add regulator boards, and a design split into modules that share one panel. The adjustable motor supply is an optional module. The rest is a proposal, drawn in the draft schematic. The split into a core and modules is agreed. The schematic has not been reviewed yet, and board layout waits for that.
+BattHub would replace the fuse, main switch, both USB-C modules and the 5 V feed from the Pi. The request is a 3S to 13S pack, a switched battery pass-through for the claw, an easy way to add regulator boards, and a design split into modules that share one panel. The adjustable motor supply is an optional module. The rest is a proposal, drawn in the draft schematic. The split into a core and modules is agreed. Every part is placed on its board and nothing is routed. The project is on hold since 2026-12-29 because of its cost.
 
 | In the robot today | On BattHub | Change to the draft |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Every module lead has the same plug on both ends, a 4-way plug-in screw terminal
 
 Rules for a module: accept 60 V in, make its own low-voltage supply, keep its loads off until the run wire is high, have at most about 100 µF at its input, protect its own outputs, and never feed energy back, except braking energy from the claw.
 
-The basic set was estimated to fit on one panel of about 180 x 158 mm; with the parts placed it needs a larger one, not worked out yet. It holds the core, two USB-C, low voltage, adjustable and pass-through modules. JLC [charges assembly setup again for each extra design](https://jlcpcb.com/help/article/pcb-assembly-price), about $51 for boards with parts on both sides, so roughly $205 more per order. Later orders can hold only the modules that change.
+The basic set was estimated to fit on one panel of about 180 x 158 mm; with the parts placed it needs a larger one, not worked out yet. It holds the core, two USB-C, low voltage, adjustable and pass-through modules. JLC [charges assembly setup again for each extra design](https://jlcpcb.com/help/article/pcb-assembly-price), about $26 for boards with parts on one side, so roughly $100 more per order. Later orders can hold only the modules that change.
 
 ### Connectors
 
@@ -440,6 +440,22 @@ The core goes in end first. The sizes come from a first placement with all parts
 Each output makes about 2.5 to 3.2 W of heat at 60 W.
 
 Charging at 140 W makes about 5 W of heat. Bleeding all 13 cells at once would add about 10 W, so firmware should limit how many cells bleed together. Four at a time is about 3 W.
+
+## Cost
+
+About $1,150 for one assembled basic set delivered to the US, and about $350 more for a second. This is an estimate from 2026-12-29, not a quote: the likely range for two sets is $1,250 to $2,200.
+
+| For two sets | Estimate |
+| --- | --- |
+| Parts | $500 |
+| JLC assembly | $510 |
+| Bare boards | $100 |
+| US tariff, 35% assumed | $390 |
+| Shipping | $40 |
+
+- **Setup fees dominate a single set:** JLC charges about $1.53 for each of roughly 210 different parts and about $26 for each of the five board designs, however many sets are built.
+- **What would lower it:** fewer different resistor and capacitor values, fewer board designs, or building only the core.
+- **The tariff is the biggest unknown.** A real quote needs routed boards.
 
 ## First use: 4S robot
 

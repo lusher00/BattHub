@@ -2,7 +2,7 @@
 
 A battery core and a set of small power modules for 3S to 13S LiPo packs. The core balance charges the pack from USB-C or a 12 to 28 V supply, protects it, and has six identical module ports. The modules make USB-C PD, 5 V, an adjustable 3.3 to 24 V, and switched battery power, and all of them fit on one panel. A bench supply can also run everything with or without the pack.
 
-This is a draft. The schematics are drawn and every part is placed on its board, but nothing is routed. There is no firmware, and nothing has been built or tested. Only the supply modules’ control loops have been simulated, with simplified models.
+This is a draft, and it is on hold: one assembled set was estimated at about $1,150 (see Cost in `docs/requirements.md`). The schematics are drawn and every part is placed on its board, but nothing is routed. There is no firmware, and nothing has been built or tested. Only the supply modules’ control loops have been simulated, with simplified models.
 
 ![BattHub block diagram](docs/block-diagram.png)
 
@@ -22,7 +22,7 @@ This is a draft. The schematics are drawn and every part is placed on its board,
 | `hw/BattHub.kicad_wks` | Drawing sheet with a large title block |
 | `hw/tools/` | Python generators for the schematics, footprints, 3D shapes and boards |
 
-Each board is its own KiCad project. The generator writes them all, A3 pages divided into framed blocks, and checks every net against the intended connections. It also checks the drawing rule: every pin gets its own wire, leaving in the direction of the pin, and no two pins touch. It overwrites edits made to the schematics in KiCad:
+Each board is its own KiCad project. The generator writes them all, A3 pages divided into framed blocks, and checks every net against the intended connections. It also checks the drawing rule: every pin gets its own wire, leaving in the direction of the pin, no two pins touch, and no text overlaps. It overwrites edits made to the schematics in KiCad:
 
 ```
 python3 hw/tools/gen_schematic.py hw
