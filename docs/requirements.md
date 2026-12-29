@@ -50,7 +50,7 @@ The core works alone as a balance charger and battery protector. It has six iden
 | Board | What it does | Its switches |
 | --- | --- | --- |
 | Core | Fuse, master disconnect, cell monitor, balance relays, charger, USB-C charge port, bench supply, main controller, WiFi header, plug for the lights and buzzer | Main |
-| USB-C module, two fitted | 5 to 20 V, up to 60 W. Data plug for the computer it feeds | One |
+| USB-C module, two fitted | 5 to 20 V, up to 60 W. Data plug for the SBC (single-board computer, such as a Pi or a Bone) it feeds | One |
 | Low-voltage module | 5 V for the fan, the lidar and the screen | Two |
 | Adjustable module | 3.3 to 24 V, about 60 W, set by a solder jumper. 12 V for the Bone. The same data plug | One |
 | Pass-through module | Battery voltage for the claw, with a brake resistor plug | One |
@@ -80,7 +80,7 @@ Every wire the installer connects goes into a plug-in screw terminal (Phoenix st
 
 | Used for | Pitch | Rating | Wire |
 | --- | --- | --- | --- |
-| Switches, computers, 5 V outputs, pack temperature sensor, lights and buzzer | 2.54 mm | 4 A | 28 to 20 AWG |
+| Switches, SBCs, 5 V outputs, pack temperature sensor, lights and buzzer | 2.54 mm | 4 A | 28 to 20 AWG |
 | Adjustable output, 5 A | 3.5 mm | 8 A | 28 to 16 AWG |
 | Module leads, claw, brake resistor, bench supply | 5.08 mm | 15 A by IEC, 10 A by UL | 24 to 12 AWG |
 
@@ -181,24 +181,24 @@ Decided: the master is a real disconnect, and every other switch turns its outpu
 - **Balance leads:** each one runs through a small relay contact that opens by itself without power. A 4S pack needs 2 of the 7 relays, a 13S pack all of them. They use about 0.1 W each while the board runs. Below 13S, solder links join the unused inputs; never plug a bigger pack into a board with links.
 - **Small main switch:** starts the off sequence: the claw goes off first, and the Pi and the Bone get time to shut down. Then the core drops the run wire and opens the pack switch, and all modules lose power. If the core’s controller is not running, the run wire drops by itself. Use this switch before opening the disconnect, which cuts everything at once.
 - **Without a screen or network:** the saved power states and sequences decide what starts, and in what order. See Power states and sequences.
-- **Digital control:** a computer or a screen on the data link can also turn every output on and off while its switch is on. Nothing depends on it. An output turned off this way comes back by command, or when its switch is turned off and on. After a restart the digital “off” is forgotten, unless it was saved in the power state.
+- **Digital control:** an SBC or a screen on the data link can also turn every output on and off while its switch is on. Nothing depends on it. An output turned off this way comes back by command, or when its switch is turned off and on. After a restart the digital “off” is forgotten, unless it was saved in the power state.
 - **Off always wins:** an open switch, or a broken switch wire, holds its output off. No software can override it.
-- **The Pi’s and the Bone’s switches are the exception:** they ask the computer to shut down first and cut the power within 30 seconds, or at once if no computer is plugged into the module’s data plug. A solder jumper makes them cut at once in hardware like the others.
+- **The Pi’s and the Bone’s switches are the exception:** they ask the SBC to shut down first and cut the power within 30 seconds, or at once if no SBC is plugged into the module’s data plug. A solder jumper makes them cut at once in hardware like the others.
 - **No switch fitted:** bridge that output’s solder jumper, and it is controlled digitally only.
 - **Changing the settings:** from a laptop on the charge port, or over the data link.
 - **The screen:** a separate, general-purpose device. BattHub only gives it 5 V and an optional data link.
 
 ### The Pi and the Bone: clean shutdown, and each can switch the other off
 
-The USB-C and adjustable modules have the same 5-way plug-in terminal for the computer they power. It carries a 3.3 V serial link and two optional shutdown wires.
+The USB-C and adjustable modules have the same 5-way plug-in terminal for the SBC they power. It carries a 3.3 V serial link and two optional shutdown wires.
 
-- **Clean shutdown:** the module asks the computer to shut down, and cuts the power once it has halted, 30 seconds later at most. This happens when its switch or the main switch opens, when the pack is nearly empty, or when the other computer asks.
+- **Clean shutdown:** the module asks the SBC to shut down, and cuts the power once it has halted, 30 seconds later at most. This happens when its switch or the main switch opens, when the pack is nearly empty, or when the other SBC asks.
 - **Switching each other off:** the Pi can switch the Bone off and on, and the Bone can do the same to the Pi. If one hangs, the other can cut it at once and start it again.
-- **Switches still win:** a computer cannot turn on an output whose switch is open.
-- **Starting again:** after a switch-off by request, ask from the other computer, or turn that switch off and on.
-- **Data:** pack voltage, current, cell voltages and faults are available to both computers over the same link.
-- **Wiring:** three wires are enough, two for data and ground. Each computer needs a small service program, which is not written yet. A Pi can use the two shutdown wires without one.
-- **A computer that is off gets no power from the plug,** because the module only pulls its lines low.
+- **Switches still win:** an SBC cannot turn on an output whose switch is open.
+- **Starting again:** after a switch-off by request, ask from the other SBC, or turn that switch off and on.
+- **Data:** pack voltage, current, cell voltages and faults are available to both SBCs over the same link.
+- **Wiring:** three wires are enough, two for data and ground. Each SBC needs a small service program, which is not written yet. A Pi can use the two shutdown wires without one.
+- **An SBC that is off gets no power from the plug,** because the module only pulls its lines low.
 
 ### Power states and sequences
 
@@ -208,12 +208,12 @@ A **power state** names which outputs are on, and at what voltage. Off, Charging
 
 | Part of a step | Choices |
 | --- | --- |
-| Do | Turn an output on or off, set a voltage, or ask a computer to shut down |
-| Then wait for | A fixed time, voltage reached, no fault, or a computer reporting “ready” or “halted” |
+| Do | Turn an output on or off, set a voltage, or ask an SBC to shut down |
+| Then wait for | A fixed time, voltage reached, no fault, or an SBC reporting “ready” or “halted” |
 | Time limit | From 1 ms to 5 minutes |
 | If it takes too long | Carry on, try again, or back out to another state |
 
-- **Tight timing:** the core loads each module with its steps in advance, then starts them all with one broadcast. Fixed times should land within about 1 ms of each other. That is a design target, not a measurement. A step that waits for a voltage or a computer adds a few milliseconds.
+- **Tight timing:** the core loads each module with its steps in advance, then starts them all with one broadcast. Fixed times should land within about 1 ms of each other. That is a design target, not a measurement. A step that waits for a voltage or an SBC adds a few milliseconds.
 - **Rigid:** nothing turns on before its step. Module outputs stay off until the core starts the sequence. A new table is checked before it is accepted, and it cannot change while a sequence runs.
 - **Repeatable:** the same table gives the same order every time. The core logs the time and result of every step, so two runs can be compared.
 - **Dependencies:** an output can need another one. If the Bone goes off for any reason, the claw can go off first or with it. If a needed output fails or its switch is off, the ones that depend on it stay off.
@@ -221,7 +221,7 @@ A **power state** names which outputs are on, and at what voltage. Off, Charging
 - **Switching off in order:** when the main switch opens, the core keeps the run wire high until the off sequence is done, 60 s at most. If the core’s controller is not running, the run wire drops by itself after about 0.1 s.
 - **What each module can see:** the USB-C, adjustable, pass-through and motor modules measure their output voltage. The outputs of the low-voltage module only report “no fault”.
 
-The table can be changed from a laptop on the charge port or from a computer on a data plug, and saved as a file to copy to another BattHub. This is the starting table for the first robot. The router is only needed out of WiFi range, so its own switch decides: with the switch off, the sequence skips it without waiting. Switched on later, it starts at once.
+The table can be changed from a laptop on the charge port or from an SBC on a data plug, and saved as a file to copy to another BattHub. This is the starting table for the first robot. The router is only needed out of WiFi range, so its own switch decides: with the switch off, the sequence skips it without waiting. Switched on later, it starts at once.
 
 | Order | Switching on | Switching off |
 | --- | --- | --- |
@@ -233,7 +233,7 @@ The table can be changed from a laptop on the charge port or from a computer on 
 
 - **Why the router goes first:** the Pi and the Bone prefer its WiFi. If it is missing when they boot, they join another network and stay there until they are told to change or reboot.
 - **The 60 s is an estimate,** because the router does not report when it is ready. Measure it from power-on until its WiFi appears, and add a margin.
-- **Router switched on later:** the core tells both computers over their data plugs once the wait is over, and their service program can move them to the router’s WiFi without a reboot.
+- **Router switched on later:** the core tells both SBCs over their data plugs once the wait is over, and their service program can move them to the router’s WiFi without a reboot.
 
 ### Bench supply: charge, run, or both
 
@@ -291,7 +291,7 @@ The rule: a short must not blow up the board. Every output now has its own cutof
 | Fan and lidar | TPS2553 holds the current at about 1 A | 2 µs | Controller turns it off; switch off and on to retry |
 | Screen supply | TPS2553-1 holds the current at about 0.8 A, then turns off | 2 µs to limit, about 7.5 ms to turn off | The controller resets it |
 | Switch and data wires touching ground | Nothing needed; a switch wire reads as “on” |  | When the short is removed |
-| Switch and data wires touching pack voltage, up to 54.6 V | Series resistors and clamps protect the controller, but not the computer on the data plug | At once | When the fault is removed |
+| Switch and data wires touching pack voltage, up to 54.6 V | Series resistors and clamps protect the controller, but not the SBC on the data plug | At once | When the fault is removed |
 | Module lead or module input | The cell monitor opens the pack FETs at about 100 A, or that port’s fuse blows | Which comes first still has to be checked | The core retries. Remove the short, and replace the fuse if it blew |
 | Any output whose own cutoff fails | Cell monitor opens the pack FETs at about 100 A | Set in firmware, above 50 µs | Everything drops; the controller stays on and retries |
 | Pack connected backwards | The reverse-polarity FET stays off | At once | Connect it correctly |

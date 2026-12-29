@@ -959,7 +959,7 @@ P20 = [("20", "PB6"), ("17", "PA12"), ("1", "PB7"), ("16", "PA11"), ("3", "PC15"
        ("13", "PA6"), ("12", "PA5"), ("14", "PA7"), ("15", "PB0"), ("11", "PA4"), ("7", "PA0"), ("8", "PA1"), ("9", "PA2"), ("10", "PA3")]
 mkic("STM32G030F6P6", lp=5.08, left=P20[:9], right=P20[9:], top=[("4", "VDD")], bottom=[("5", "VSS")], minhw=17.78)
 MCUFP = {"STM32G0B1CBT6": "Package_QFP:LQFP-48_7x7mm_P0.5mm", "STM32G030C8T6": "Package_QFP:LQFP-48_7x7mm_P0.5mm", "STM32G030F6P6": "Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm"}
-OUTPUT_PINS = ("OUT_FLT_N", "M_FAULT", "CHG_DET", "CHG_INT", "ALERT", "CHG_PG", "PD_INT", "DC_DET", "DCS_FLT", "WF_RX", "SCR_RX", "PC_RX", "PC_HALTED", "BR_SNS")
+OUTPUT_PINS = ("OUT_FLT_N", "M_FAULT", "CHG_DET", "CHG_INT", "ALERT", "CHG_PG", "PD_INT", "DC_DET", "DCS_FLT", "WF_RX", "SCR_RX", "SBC_RX", "SBC_HALTED", "BR_SNS")
 def place_mcu(s, U, part, x, yt, use, rail):              # the chip, a wire and a label on every used pin, decoupling
     y = SY[part]; pins = P20 if part.endswith("F6P6") else P48
     nets = {nm: "NC" for _, nm in pins}; assert set(use) <= set(nets), set(use) - set(nets)
@@ -1178,18 +1178,18 @@ def switches(what, cuts, notes, rail="+3V3P"):
         "CHECK: BSS138W at 3.3 V gate drive through 1M, leakage of long switch wires.", 30.48, 312.42)
     return s
 
-def pc_link(what, i2c=False):                               # USB-C and adjustable modules: plug for the computer they power
-    s = Sheet("pc_link", "BattHub %s - Computer plug" % what, base=600, paper=("A2", 594, 420))
+def sbc_link(what, i2c=False):                               # USB-C and adjustable modules: plug for the SBC they power
+    s = Sheet("sbc_link", "BattHub %s - SBC plug" % what, base=600, paper=("A2", 594, 420))
     res = lambda val, net2, fp="r0603": ("s", "R", s.ref("R"), val, FP[fp], net2)
-    if "CONN5_PC" not in SY: mkic("CONN5_PC", prefix="J", lp=40.64, left=[(str(i + 1), nm) for i, nm in enumerate(("SHUTDOWN", "HALTED", "FROM PC", "TO PC", "GND"))], minhw=20.32)
-    y = SY["CONN5_PC"]; J = "J601"
-    s.IC("CONN5_PC", J, "COMPUTER", 254.0 + y.hw, 50.8 + y.hh0, {"SHUTDOWN": "JSD", "HALTED": "JHL", "FROM PC": "JRX", "TO PC": "JTX", "GND": "GND"}, TB(5, "2.54")); P = lambda nm: s.P(J, nm)
-    for pin, net, q, gate in (("SHUTDOWN", "JSD", "QSD", "PC_SHDN"), ("TO PC", "JTX", "QTX", "PC_TX")):      # open drain: can pull low, never drives high
+    if "CONN5_SBC" not in SY: mkic("CONN5_SBC", prefix="J", lp=40.64, left=[(str(i + 1), nm) for i, nm in enumerate(("SHUTDOWN", "HALTED", "FROM SBC", "TO SBC", "GND"))], minhw=20.32)
+    y = SY["CONN5_SBC"]; J = "J601"
+    s.IC("CONN5_SBC", J, "SBC", 254.0 + y.hw, 50.8 + y.hh0, {"SHUTDOWN": "JSD", "HALTED": "JHL", "FROM SBC": "JRX", "TO SBC": "JTX", "GND": "GND"}, TB(5, "2.54")); P = lambda nm: s.P(J, nm)
+    for pin, net, q, gate in (("SHUTDOWN", "JSD", "QSD", "SBC_SHDN"), ("TO SBC", "JTX", "QTX", "SBC_TX")):      # open drain: can pull low, never drives high
         (xd, yd), _ = s.lane(P(pin), -1, net, [("w", 7.62), res("4k7", q, "r1206"), ("w", 15.24)])
         s.C("NFET_V_GR", s.ref("Q"), "2N7002", xd, yd + 7.62, {"3": q, "2": "GND", "1": gate}, FP["sot23"], txt="auto"); s.W((xd, yd), (xd, yd + 2.54)); s.PW("GND", xd, yd + 12.7)
         s.W((xd + 5.08, yd + 7.62), (xd + 7.62, yd + 7.62), (xd + 7.62, yd + 25.4)); _, m = s.lane((xd + 7.62, yd + 25.4), -1, gate, [("w", 25.4), ("m", "r"), ("w", 17.78), ("hl", gate, "input")])
         s.hang(m["r"], gate, [res("100k", "GND"), ("g", "GND")])
-    for pin, net, out in (("HALTED", "JHL", "PC_HALTED"), ("FROM PC", "JRX", "PC_RX")):
+    for pin, net, out in (("HALTED", "JHL", "SBC_HALTED"), ("FROM SBC", "JRX", "SBC_RX")):
         _, m = s.lane(P(pin), -1, net, [("w", 7.62), res("22k", out, "r1206"), ("w", 12.7), ("m", "r"), ("w", 17.78), ("m", "z"), ("w", 12.7), ("hl", out, "output")])
         s.hang(m["r"], out, [res("470k", "GND"), ("g", "GND")]); s.hang(m["z"], out, [("s", "Z", s.ref("D"), "ESD 5V", "Diode_SMD:D_SOD-323", "GND"), ("g", "GND")])
     s.lane(P("GND"), -1, "GND", [("w", 5.08), ("g", "GND")])
@@ -1197,18 +1197,18 @@ def pc_link(what, i2c=False):                               # USB-C and adjustab
         for i, net in enumerate(("SCL2", "SDA2", "OUT_FLT_N")):
             x = 391.16 + 45.72 * i; s.lane((x, 81.28), -1, net, [("w", 5.08), ("hl", net, "bidirectional")]); s.hang((x, 81.28), net, [res("4k7", "+3V3P"), ("u", "+3V3P")], up=True)
     s.T("NOTES\n"
-        "1. J601 goes to the computer this module powers, for example a Raspberry Pi or a BeagleBone. All signals are 3.3 V. The same plug is on the USB-C and the adjustable module.\n"
-        "2. TO PC and FROM PC are a serial link, 57600 baud or slower: pack voltage, current, cell voltages and faults go to the computer, and requests come back. The module passes them on over BUS.\n"
-        "3. Clean shutdown: the request goes over the serial link, and SHUTDOWN is also pulled low for 1 s. Power is cut once the computer has halted, 30 s after the request at the latest.\n"
-        "   It is sent when this output's switch opens, when RUN goes low, when the pack is nearly empty, or when the other computer asks for it.\n"
-        "4. One computer can switch the other off, cleanly or at once if it hangs, and on again. An open switch still wins: no request can turn its output on.\n"
-        "   To start a computer that was switched off by request, ask from the other one, or turn its switch off and on.\n"
-        "5. How the module knows it has halted: HALTED goes high (Raspberry Pi: dtoverlay=gpio-poweroff), or FROM PC stays low for 2 s because the computer's 3.3 V is gone. With neither, it waits the full 30 s.\n"
-        "6. Smallest wiring is three wires: FROM PC, TO PC and GND, with a small service on the computer. Without a service, a Raspberry Pi can use SHUTDOWN (dtoverlay=gpio-shutdown) and HALTED instead.\n"
-        "7. FROM PC has never been high since the output started: no computer is plugged in, and the output is cut at once. For a computer without the serial link, a saved setting keeps the 30 s.\n"
-        "8. The module never drives a line high, so it cannot feed a computer that is off through its pins. The computer's own pull-ups make the high level, so set PC_TX inverted (TXINV).\n"
-        "9. 4k7, 22k and the clamps protect the controller against a wire that touches pack voltage. The computer itself is not protected against that.\n"
-        "10. CHECK: pull-up strength on the computer's receive and shutdown pins, whether the BeagleBone's 3.3 V drops after a halt, edge speed at 57600 baud."
+        "1. J601 goes to the SBC this module powers, for example a Raspberry Pi or a BeagleBone. All signals are 3.3 V. The same plug is on the USB-C and the adjustable module.\n"
+        "2. TO SBC and FROM SBC are a serial link, 57600 baud or slower: pack voltage, current, cell voltages and faults go to the SBC, and requests come back. The module passes them on over BUS.\n"
+        "3. Clean shutdown: the request goes over the serial link, and SHUTDOWN is also pulled low for 1 s. Power is cut once the SBC has halted, 30 s after the request at the latest.\n"
+        "   It is sent when this output's switch opens, when RUN goes low, when the pack is nearly empty, or when the other SBC asks for it.\n"
+        "4. One SBC can switch the other off, cleanly or at once if it hangs, and on again. An open switch still wins: no request can turn its output on.\n"
+        "   To start an SBC that was switched off by request, ask from the other one, or turn its switch off and on.\n"
+        "5. How the module knows it has halted: HALTED goes high (Raspberry Pi: dtoverlay=gpio-poweroff), or FROM SBC stays low for 2 s because the SBC's 3.3 V is gone. With neither, it waits the full 30 s.\n"
+        "6. Smallest wiring is three wires: FROM SBC, TO SBC and GND, with a small service on the SBC. Without a service, a Raspberry Pi can use SHUTDOWN (dtoverlay=gpio-shutdown) and HALTED instead.\n"
+        "7. FROM SBC has never been high since the output started: no SBC is plugged in, and the output is cut at once. For an SBC without the serial link, a saved setting keeps the 30 s.\n"
+        "8. The module never drives a line high, so it cannot feed an SBC that is off through its pins. The SBC's own pull-ups make the high level, so set SBC_TX inverted (TXINV).\n"
+        "9. 4k7, 22k and the clamps protect the controller against a wire that touches pack voltage. The SBC itself is not protected against that.\n"
+        "10. CHECK: pull-up strength on the SBC's receive and shutdown pins, whether the BeagleBone's 3.3 V drops after a halt, edge speed at 57600 baud."
         + ("\n11. The pull-ups on the right belong to the output sheet's I2C and fault lines." if i2c else ""), 30.48, 279.4)
     return s
 
@@ -1598,7 +1598,7 @@ def indicators():                                          # core: plug for the 
     return s
 
 NAMES = {"pack_monitor": "Cell monitor and pack switch", "balance_relays": "Balance lead relays", "protector": "Overcharge stop", "charger": "Balance charger", "usb_in": "Charge port", "controller": "Controller",
-         "ext_supply": "Bench supply", "wifi": "WiFi header", "indicators": "Lights and buzzer", "module_ports": "Module ports", "module_link": "Plug and controller", "switches": "Switches", "output": "USB-C output", "pc_link": "Computer plug",
+         "ext_supply": "Bench supply", "wifi": "WiFi header", "indicators": "Lights and buzzer", "module_ports": "Module ports", "module_link": "Plug and controller", "switches": "Switches", "output": "USB-C output", "sbc_link": "SBC plug",
          "robot_power": "5 V supply", "rail_cutoff": "5 V cutoff", "screen": "Screen", "adj_supply": "Adjustable supply", "input_switch": "Input switch", "claw": "Protected output", "motor_supply": "Motor supply", "motor": "Output and brake"}
 BOARD_TITLE = {"core": "Battery core", "usbc": "USB-C module", "lowvolt": "Low-voltage module", "adjustable": "Adjustable module", "passthrough": "Pass-through module", "motor": "Motor module"}
 CUTS = {"pack_monitor": [("y", 62, 205, 206.5), ("y", 80, 208, 290), ("y", 80, 144, 146), ("y", 190, 220, 245)], "charger": [("x", 346.71, 160, 180), ("x", 424.18, 55, 65), ("y", 148.59, 500, 560), ("y", 87.6, 140, 282), ("y", 87.6, 298, 320), ("x", 321, 60, 62)],
@@ -1615,7 +1615,7 @@ BLOCKS = {                                                  # sheet: the framed 
     "indicators": [("Charge lights", "R2101 R2102 R2103 R2104"), ("Buzzer", "Q2101"), ("Plug for lights and buzzer", "J2101")],
     "module_link": [("Plug from the core", "J1501"), ("Module supply", "U1501 U1502"), ("Controller", "U1503"), ("Programming plug, reset, status, address and temperature", "J1503 C1508 C1510 R1507 JP1501 R1506")],
     "output": [("USB-C converter", [("Converter", "U301"), ("Overvoltage cutoff", "U303 Q301 Q302")]), ("USB-C port", [("USB-C power controller and output switch", "U302"), ("USB-C socket", "J301")])],
-    "pc_link": [("Computer plug", "J601"), ("Pull-ups", "R609 R610 R611")],
+    "sbc_link": [("SBC plug", "J601"), ("Pull-ups", "R609 R610 R611")],
     "robot_power": [("5 V converter", "U1001"), ("Fan switch and plug, 5 V", "U1002"), ("Lidar switch and plug, 5 V", "U1003")],
     "rail_cutoff": [("Series switch", "Q1301"), ("Reference", "R1301"), ("Overvoltage comparator", "U1302"), ("Gate driver", "U1301")],
     "screen": [("Screen supply", "U1201 R1203"), ("Screen plug", "J1220")],
@@ -1642,11 +1642,11 @@ def index_sheets(pages, what):
     return s, out
 
 NM = lambda k: "BattHub-" + k
-USBC_USE = dict(PB6="BUS", PC13="RUN", PA0="IANA1", PA1="VMON1", PA2="SW1_N", PA3="RQ_OUT1", PA4="VSET1", PA5="TS_MOD", PB0="PC_SHDN", PB1="PC_HALTED", PB10="PC_TX", PB11="PC_RX", PB2="ADDR", PB13="SCL2", PB14="SDA2", PB15="CC2_1", PA8="CC1_1",
+USBC_USE = dict(PB6="BUS", PC13="RUN", PA0="IANA1", PA1="VMON1", PA2="SW1_N", PA3="RQ_OUT1", PA4="VSET1", PA5="TS_MOD", PB0="SBC_SHDN", PB1="SBC_HALTED", PB10="SBC_TX", PB11="SBC_RX", PB2="ADDR", PB13="SCL2", PB14="SDA2", PB15="CC2_1", PA8="CC1_1",
                 PA9="GND", PA10="GND", PA13="SWDIO", PA14="SWCLK", PA15="OUT_FLT_N", PB9="LED", NRST="NRST")
 SMALL = dict(PB6="BUS", PA12="RUN", PC15="ADDR", PC14="LED", PA13="SWDIO", PA14="SWCLK", NRST="NRST", PA3="TS_MOD")
 LV_USE = dict(SMALL, PB7="SWF_N", PB0="SWL_N", PA11="RQ_FAN", PA1="RQ_LID", PA0="A5_EN", PA2="SCR_TX", PA3="SCR_RX", PA4="EN_SCR", PA5="TS_MOD", PA6="FLT_SCR", PA7="OUT_FLT_N")
-ADJ_USE = dict(SMALL, PB7="SWV_N", PA11="RQ_ADJ", PA4="OUT_FLT_N", PA6="V_SET", PA0="V_MON", PA1="I_MON", PA2="PC_TX", PA3="PC_RX", PA5="TS_MOD", PA7="PC_SHDN", PB0="PC_HALTED")
+ADJ_USE = dict(SMALL, PB7="SWV_N", PA11="RQ_ADJ", PA4="OUT_FLT_N", PA6="V_SET", PA0="V_MON", PA1="I_MON", PA2="SBC_TX", PA3="SBC_RX", PA5="TS_MOD", PA7="SBC_SHDN", PB0="SBC_HALTED")
 SW_USE = dict(SMALL, PA2="BR_SNS", PA6="BR_RQ", PB7="SWC_N", PA11="RQ_CLAW", PA7="M_PRE", PB0="M_ON", PA4="M_FAULT", PA0="M_VMON")
 MOT_USE = dict(SMALL, PB7="SWX_N", PA11="RQ_MOT", PA6="M_SET", PA7="M_PRE", PB0="M_ON", PA4="M_FAULT", PA0="M_VMON", PA1="M_IMON", PA2="BR_SNS")
 BOARDS = {
@@ -1654,17 +1654,17 @@ BOARDS = {
     "usbc": ((lambda: module_link("USB-C module", "STM32G0B1CBT6", USBC_USE,
                 "6. Same chip as the core: it has the USB-C PD hardware and the DAC that sets the output voltage. The core tells it the power limit, for example lower on a 4S pack.\n"
                 "7. PA9 and PA10 are grounded: they switch the chip's own USB-C pull-downs, which a power source must not have.\n"
-                "8. RT1501 sits next to the converter.\n9. PC_TX and PC_RX are USART3."),
-              output, lambda: pc_link("USB-C module", True),
+                "8. RT1501 sits next to the converter.\n9. SBC_TX and SBC_RX are USART3."),
+              output, lambda: sbc_link("USB-C module", True),
               lambda: switches("USB-C module", [("USB-C", "SW1_N", "RQ_OUT1", "EN_OUT1", False)],
-                "7. As built, the switch and RUN ask a computer on J601 to shut down first, and the controller cuts the power at most 30 s later, or at once if none is plugged in.\n   Bridge JP1701 to cut at once in hardware.\n")), 2),
+                "7. As built, the switch and RUN ask an SBC on J601 to shut down first, and the controller cuts the power at most 30 s later, or at once if none is plugged in.\n   Bridge JP1701 to cut at once in hardware.\n")), 2),
     "lowvolt": ((lambda: module_link("low-voltage module", "STM32G030F6P6", LV_USE,
                 "6. SCR_TX and SCR_RX are USART2, for the screen. The screen talks to this controller, which passes its messages on over BUS.\n"
                 "7. RT1501 sits next to the 5 V converter. Every pin of the controller is used."),
               robot_power, rail_cutoff, screen,
               lambda: switches("low-voltage module", [("FAN", "SWF_N", "RQ_FAN", "FAN_EN", True), ("LIDAR", "SWL_N", "RQ_LID", "LID_EN", True)], "")), 2),
-    "adjustable": ((lambda: module_link("adjustable supply module", "STM32G030F6P6", ADJ_USE, "6. RT1501 sits next to L1601.\n7. V_SET is PA6 (TIM3): a PWM signal that sets the output voltage. It has to run before RQ_ADJ goes high.\n8. PC_TX and PC_RX are USART2. Every pin of the controller is used."), adj_supply, input_switch, lambda: pc_link("adjustable supply module"),
-              lambda: switches("adjustable supply module", [("OUTPUT", "SWV_N", "RQ_ADJ", "ADJ_EN", False)], "7. RQ_ADJ is pulled low on the adj_supply sheet, so this output is off until the controller has set its voltage.\n8. As built, the switch and RUN ask a computer on J601 to shut down first, and the controller cuts the power at most 30 s later, or at once if none is plugged in.\n   Bridge JP1701 to cut at once in hardware.\n")), 2),
+    "adjustable": ((lambda: module_link("adjustable supply module", "STM32G030F6P6", ADJ_USE, "6. RT1501 sits next to L1601.\n7. V_SET is PA6 (TIM3): a PWM signal that sets the output voltage. It has to run before RQ_ADJ goes high.\n8. SBC_TX and SBC_RX are USART2. Every pin of the controller is used."), adj_supply, input_switch, lambda: sbc_link("adjustable supply module"),
+              lambda: switches("adjustable supply module", [("OUTPUT", "SWV_N", "RQ_ADJ", "ADJ_EN", False)], "7. RQ_ADJ is pulled low on the adj_supply sheet, so this output is off until the controller has set its voltage.\n8. As built, the switch and RUN ask an SBC on J601 to shut down first, and the controller cuts the power at most 30 s later, or at once if none is plugged in.\n   Bridge JP1701 to cut at once in hardware.\n")), 2),
     "passthrough": ((lambda: module_link("pass-through module", "STM32G030F6P6", SW_USE, "6. The core tells this module how many cells the pack has, for the lockout in note 6 of the claw sheet.\n7. RT1501 sits next to Q801.\n8. U1501 makes 5 V here, for the brake driver, and U1502 makes 3.3 V.", five=True), claw,
               lambda: switches("pass-through module", [("CLAW", "SWC_N", "RQ_CLAW", "M_EN", True)], "7. 330R because M_EN also supplies the lockout comparator, about 0.7 mA.\n")), 1),
     "motor": ((lambda: module_link("motor module", "STM32G030F6P6", MOT_USE,
