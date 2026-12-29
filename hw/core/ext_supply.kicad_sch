@@ -329,7 +329,7 @@
 (symbol (lib_id "BattHub-core:LM74800") (at 213.36 104.14 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "24d71e5b-28b9-551d-af2b-7f2ffa885e78")
 (property "Reference" "U1901" (at 213.36 102.87 0) (effects (font (size 1.27 1.27))))
 (property "Value" "LM74800-Q1" (at 213.36 105.41 0) (effects (font (size 1.27 1.27))))
-(property "Footprint" "Package_SON:WSON-12-1EP_3x3mm_P0.5mm_EP1.7x2.5mm" (at 213.36 104.14 0) (effects (font (size 1.27 1.27)) hide))
+(property "Footprint" "BattHub:WSON-12_DRR0012E" (at 213.36 104.14 0) (effects (font (size 1.27 1.27)) hide))
 (property "Datasheet" "" (at 213.36 104.14 0) (effects (font (size 1.27 1.27)) hide))
 (pin "2" (uuid "53bd21b3-491e-53d9-b6bb-8d6ebc10d2a7"))
 (pin "1" (uuid "3f8d007c-0973-51a4-9158-64b76013005f"))

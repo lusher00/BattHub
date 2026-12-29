@@ -23,4 +23,5 @@
   (fp_line (start -2.33 9.01) (end 15.03 9.01) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))
   (fp_line (start 15.03 9.01) (end 15.03 -1.31) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))
   (fp_circle (center -2.77 0) (end -2.62 0) (stroke (width 0.12) (type solid)) (fill solid) (layer "F.SilkS"))
+  (model "${KIPRJMOD}/../BattHub.3dshapes/KF2EDGR-2.54-6P.wrl" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))
 )

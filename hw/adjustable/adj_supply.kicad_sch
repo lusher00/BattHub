@@ -283,7 +283,7 @@
 (symbol (lib_id "BattHub-adjustable:L_H") (at 99.06 45.72 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "8ca052e8-3ce2-5a65-bac5-0bbdd7dc9cc5")
 (property "Reference" "L1601" (at 99.06 43.18 0) (effects (font (size 1.27 1.27))))
 (property "Value" "10u 10A" (at 99.06 48.26 0) (effects (font (size 1.27 1.27))))
-(property "Footprint" "Inductor_SMD:L_Bourns_SRP1245A" (at 99.06 45.72 0) (effects (font (size 1.27 1.27)) hide))
+(property "Footprint" "BattHub:L_Bourns_SRP1265A" (at 99.06 45.72 0) (effects (font (size 1.27 1.27)) hide))
 (property "Datasheet" "" (at 99.06 45.72 0) (effects (font (size 1.27 1.27)) hide))
 (pin "1" (uuid "8a283e49-f5be-5193-87f6-efb744847490"))
 (pin "2" (uuid "34595eda-4a18-536d-9fdb-08a5751df7af"))

@@ -126,7 +126,7 @@
 (symbol (lib_id "BattHub-motor:LM51770") (at 134.62 96.52 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "63d25a47-a69d-546b-aecf-dc58e90c8fc1")
 (property "Reference" "U1101" (at 134.62 95.25 0) (effects (font (size 1.27 1.27))))
 (property "Value" "LM51770" (at 134.62 97.79 0) (effects (font (size 1.27 1.27))))
-(property "Footprint" "Package_SO:HTSSOP-38-1EP_4.4x9.7mm_P0.5mm_EP3.3x4.7mm" (at 134.62 96.52 0) (effects (font (size 1.27 1.27)) hide))
+(property "Footprint" "BattHub:HTSSOP-38_DCP" (at 134.62 96.52 0) (effects (font (size 1.27 1.27)) hide))
 (property "Datasheet" "" (at 134.62 96.52 0) (effects (font (size 1.27 1.27)) hide))
 (pin "4" (uuid "697945f5-c16a-55e0-a286-2d2d7e9a3526"))
 (pin "10" (uuid "f5177eab-e955-5fd1-b5d1-939a4a11503f"))

@@ -251,7 +251,7 @@
 (symbol (lib_id "BattHub-lowvolt:LM70880") (at 121.92 73.66 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "72eb586f-abde-5b4d-9191-ba3d4c03ff7b")
 (property "Reference" "U1001" (at 121.92 72.39 0) (effects (font (size 1.27 1.27))))
 (property "Value" "LM70880" (at 121.92 74.93 0) (effects (font (size 1.27 1.27))))
-(property "Footprint" "" (at 121.92 73.66 0) (effects (font (size 1.27 1.27)) hide))
+(property "Footprint" "BattHub:VQFN-29_RRX" (at 121.92 73.66 0) (effects (font (size 1.27 1.27)) hide))
 (property "Datasheet" "" (at 121.92 73.66 0) (effects (font (size 1.27 1.27)) hide))
 (pin "1" (uuid "fa82d8b1-7ade-56ac-8cad-fa0a6d6060cc"))
 (pin "2" (uuid "644d58a9-347b-5545-97a9-d9ab8727e6d7"))

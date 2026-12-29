@@ -246,7 +246,7 @@
 (symbol (lib_id "BattHub-motor:L_H") (at 139.7 45.72 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "93c2a275-f2dc-50a6-a21f-7329a37e87e6")
 (property "Reference" "L1101" (at 139.7 43.18 0) (effects (font (size 1.27 1.27))))
 (property "Value" "6u8 26A" (at 139.7 48.26 0) (effects (font (size 1.27 1.27))))
-(property "Footprint" "" (at 139.7 45.72 0) (effects (font (size 1.27 1.27)) hide))
+(property "Footprint" "Inductor_SMD:L_Coilcraft_XAL1510-682" (at 139.7 45.72 0) (effects (font (size 1.27 1.27)) hide))
 (property "Datasheet" "" (at 139.7 45.72 0) (effects (font (size 1.27 1.27)) hide))
 (pin "1" (uuid "8a82a097-f742-5691-86fe-43448f627344"))
 (pin "2" (uuid "0b524dfc-b613-5fba-9ea2-e8f60919e7cf"))

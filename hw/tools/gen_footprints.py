@@ -29,8 +29,9 @@ class FP:
         return ['  (fp_text reference "REF**" (at %s %s) (layer "F.SilkS") %s)' % (N(x), N(y1 - .9), f), '  (fp_text value "%s" (at %s %s) (layer "F.Fab") %s)' % (s.name, N(x), N(y2 + .9), f),
                 '  (fp_text user "${REFERENCE}" (at %s %s) (layer "F.Fab") %s)' % (N(x), N((y1 + y2) / 2), f)]
     def write(s, d):
-        t = ['(footprint "%s" (version 20221018) (generator batthub)' % s.name, '  (layer "F.Cu")', '  (descr "%s")' % s.d, "  (attr %s)" % s.kind] + s.text() + s.o + [")", ""]
+        t = ['(footprint "%s" (version 20221018) (generator batthub)' % s.name, '  (layer "F.Cu")', '  (descr "%s")' % s.d, "  (attr %s)" % s.kind] + s.text() + s.o + ['  (model "${KIPRJMOD}/../BattHub.3dshapes/%s.wrl" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))' % MODEL.get(s.name, s.name), ")", ""]
         open(os.path.join(d, s.name + ".kicad_mod"), "w").write("\n".join(t))
+MODEL = {"WSON-12_DRR0012E": "WSON-12_DRR", "XT60PW-M_or_Lugs_M4": "XT60PW-M", "XT60PW-F_or_Lugs_M4": "XT60PW-F"}      # footprints whose shape has another name (gen_models.py); swap XT60PW-M for Lugs_M4_M to see the lugs
 ALL = []
 def fp(*a): ALL.append(FP(*a)); return ALL[-1]
 
@@ -79,20 +80,43 @@ def relay():
     for i in range(4): f.smd(str(i + 1), -3.5, -3.81 + 2.54 * i, 2.0, 0.8); f.smd(str(8 - i), 3.5, -3.81 + 2.54 * i, 2.0, 0.8)
     f.body(-3.35, -5.05, 3.35, 5.05); f.line(-3.35, -5.16, 3.35, -5.16, "F.SilkS", .12); f.line(-3.35, 5.16, 3.35, 5.16, "F.SilkS", .12); f.dot(-4.9, -3.81)
 
-def provisional():
-    """Body size and pin count are from the data sheets, the pads are not: TI's package drawings are still to be read."""
-    f = fp("HTSSOP-38_DCP", "PROVISIONAL, exposed pad size not checked: TI DCP0038 HTSSOP, 4.4 x 9.7 mm, 0.5 mm pitch", "smd")
-    for i in range(38): f.smd(str(i + 1), -2.85 if i < 19 else 2.85, -4.5 + .5 * i if i < 19 else 4.5 - .5 * (i - 19), 1.5, .3)
-    f.smd("39", 0, 0, 2.7, 4.7, "F.Cu F.Mask", 0); f.body(-2.2, -4.85, 2.2, 4.85); f.dot(-3.9, -4.5)
-    f = fp("VQFN-29_RRX", "PROVISIONAL, do not route: only the 6 x 6 mm body and the pin count of TI RRX0029B are right", "smd")
-    for i in range(8): f.smd(str(i + 1), -2.85, -2.275 + .65 * i, .8, .35)
-    for i in range(7): f.smd(str(i + 9), -1.95 + .65 * i, 2.85, .35, .8)
-    for i in range(7): f.smd(str(i + 16), 2.85, 1.95 - .65 * i, .8, .35)
-    for i in range(7): f.smd(str(i + 23), 1.95 - .65 * i, -2.85, .35, .8)
-    f.smd("30", 0, 0, 3, 3, "F.Cu F.Mask", 0); f.body(-3, -3, 3, 3); f.dot(-3.6, -2.275)
+def lugs():
+    """Either an XT60 or two ring lugs on M4 bolts. Pad 1 is the plus side; the connector and the wires leave at the top edge of this drawing."""
+    for k, plus, minus in (("M", 7.2, 0), ("F", -7.2, 0)):
+        f = fp("XT60PW-%s_or_Lugs_M4" % k, "AMASS XT60PW-%s, or two ring lugs (10 to 14 AWG) on M4 bolts, 14.8 mm apart, in the same copper. Pad 1 is the connector's plus contact. Board edge 8.35 mm above the XT60 pins." % k, "through_hole"); sgn = 1 if plus > 0 else -1
+        for n, x, o in (("1", plus, sgn), ("2", minus, -sgn)):
+            q = lambda t: f.o.append('  (pad "%s" thru_hole %s (layers "*.Cu" "*.Mask"))' % (n, t))
+            q("circle (at %s -2) (size 10 10) (drill 4.3)" % N(x + 3.8 * o)); q("circle (at %s 0) (size 4.1 4.1) (drill 2.7)" % N(x)); q("rect (at %s -6) (size 0.9 2) (drill oval 0.6 1.7)" % N(x + 3.15 * o)); f.pads.append((n, x + 3.8 * o, -2, 10, 10))
+        c = (plus + minus) / 2; f.line(c, -7.6, c, 2.2, "F.SilkS", .3); big = k == "M"       # J5 (F) sits in the plus lead, so it gets IN and OUT, not + and -
+        for n, a in (("+" if big else "IN", sgn), ("-" if big else "OUT", -sgn)): f.o.append('  (fp_text user "%s" (at %s -5) (layer "F.SilkS") (effects (font (size %s) (thickness %s))))' % ((n, N(c + 1.35 * a)) + (("1.8 1.8", "0.3") if big else ("1 0.65", "0.13"))))
+        f.body(c - 7.75, -16.35 if k == "M" else -15.35, c + 7.75, 1.85, .4)
+
+def ti_power():
+    f = fp("HTSSOP-38_DCP", "TI DCP0038A PowerPAD HTSSOP, 4.4 x 9.7 mm, 0.5 mm pitch, bare pad 2.9 x 4.7 mm (drawing 4218816/A)", "smd")
+    for i in range(38): f.smd(str(i + 1), -2.9 if i < 19 else 2.9, -4.5 + .5 * i if i < 19 else 4.5 - .5 * (i - 19), 1.5, .3)
+    f.smd("39", 0, 0, 3.4, 9.7, "F.Cu", 0); f.smd("39", 0, 0, 2.9, 4.7, "F.Cu F.Mask", 0)
+    for x in (-.72, .72):
+        for y in (-1.17, 1.17): f.paste(x, y, 1.3, 2.2)
+    f.body(-2.2, -4.85, 2.2, 4.85); f.line(-2.2, -4.96, 2.2, -4.96, "F.SilkS", .12); f.line(-2.2, 4.96, 2.2, 4.96, "F.SilkS", .12); f.dot(-3.95, -4.5)
+    f = fp("VQFN-29_RRX", "TI RRX0029B VQFN, 6 x 6 mm, pads 1, 2, 27, 28, 29 joined and 20, 21, 22 joined (drawing 4228757/D)", "smd")
+    for n, y in ((3, -1.25), (4, -.25), (5, .25), (6, 1.25), (7, 1.75), (8, 2.25)): f.smd(str(n), -2.9, y, .6, .25)
+    for n, x in zip(range(9, 17), (-2, -1.5, -1, 0, .5, 1, 1.5, 2)): f.smd(str(n), x, 2.9, .25, .6)
+    for n, y in ((17, 1.75), (18, 1.25), (19, .75)): f.smd(str(n), 2.9, y, .6, .25)
+    for n, x in ((23, 2), (24, 1.5), (25, 1), (26, .5)): f.smd(str(n), x, -2.9, .25, .6)
+    def area(n, x1, y1, x2, y2): f.smd(str(n), (x1 + x2) / 2, (y1 + y2) / 2, x2 - x1, y2 - y1, "F.Cu F.Mask", 0)
+    area(1, -2.35, -2.8, -.625, -.761); area(1, -2.084, -.9, -.625, -.484); area(1, -2.8, -2.6, -2.3, -1.625)      # VIN
+    for n, y in ((1, -2.25), (2, -1.75)): area(n, -3.2, y - .125, -2.7, y + .125); f.paste(-3.066, y, .267, .25)
+    for n, x in ((27, -1), (28, -1.5), (29, -2)): area(n, x - .125, -3.2, x + .125, -2.7); f.paste(x, -3.071, .25, .258)
+    f.paste(-2.573, -2.192, .32, .9); f.paste(-1.463, -2.242, 1.5, 1); f.paste(-1.463, -1.042, 1.5, 1)
+    area(21, -.125, -2.1, 2.8, -.14)                                                                               # SW
+    for n, y in ((20, -.75), (21, -1.25), (22, -1.75)): area(n, 2.7, y - .125, 3.2, y + .125); f.paste(3.054, y, .293, .25)
+    f.paste(.602, -1.095, 1.27, 1.75); f.paste(2.072, -1.095, 1.27, 1.75)
+    f.smd("30", .037, 1.308, 3.125, 1.584, "F.Cu F.Mask", 0); f.paste(-.738, 1.308, 1.35, 1.42); f.paste(.812, 1.308, 1.35, 1.42)
+    f.body(-3, -3, 3, 3); f.dot(-3.45, -2.75)
+    for sx, sy in ((1, 1), (1, -1), (-1, 1)): f.line(sx * 3.11, sy * 3.11, sx * 3.11, sy * 2.6, "F.SilkS", .12); f.line(sx * 3.11, sy * 3.11, sx * 2.6, sy * 3.11, "F.SilkS", .12)
 
 def main():
-    d = sys.argv[1]; os.makedirs(d, exist_ok=True); terminals(); ics(); relay(); provisional()
+    d = sys.argv[1]; os.makedirs(d, exist_ok=True); terminals(); ics(); relay(); lugs(); ti_power()
     for f in ALL: f.write(d)
     print("wrote %d footprints" % len(ALL))
 main()

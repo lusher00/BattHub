@@ -92,7 +92,7 @@ def pack_monitor():
     for y in (125.73, 135.89, 138.43, 158.75): t.NC(RX, y)
     W((139.7, 158.75), (134.62, 158.75)); PW("VSS", 134.62, 158.75)
     # ---- pack + input, fuse, TVS
-    _y = SY["CONN2R"]; s.IC("CONN2R", "J1", "PACK XT60", DX + 151.13 - 2.54 - _y.hw, 50.8 + _y.hh0, {"+": "PACK_IN", "-": "PACK_NEG"}, "Connector_AMASS:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal")
+    _y = SY["CONN2R"]; s.IC("CONN2R", "J1", "PACK", DX + 151.13 - 2.54 - _y.hw, 50.8 + _y.hh0, {"+": "PACK_IN", "-": "PACK_NEG"}, "BattHub:XT60PW-M_or_Lugs_M4")
     LOCAL.add("PACK_NEG"); W((151.13, 60.96), (151.13, 68.58)); HL("PACK_NEG", "passive", 151.13, 68.58, 270)
     C("FUSE_H", "F1", "30A 58V", 154.94, 40.64, {"1": "PACK_IN", "2": "PFU"}, "Fuse:Fuseholder_Blade_Mini_Keystone_3568")
     W((151.13, 50.8), (151.13, 40.64)); W((158.75, 40.64), (161.29, 40.64)); LOCAL.add("PFU"); HL("PFU", "passive", 161.29, 40.64, 0); W((165.1, 50.8), (203.2, 50.8))
@@ -157,7 +157,7 @@ def pack_monitor():
         W((RX, y), (187.96, y)); HL(nm, shape, 187.96, y, 0)
     # ---- master disconnect: a real contact on two heavy wires, right behind the fuse, in front of everything on the board
     s.lane((386.08, 50.8), -1, "PFU", [("w", 25.4), loc("PFU")])
-    s.C("CONN2", "J5", "MASTER DISCONNECT", 391.16, 50.8, {"1": "PFU", "2": "VBAT"}, "Connector_AMASS:AMASS_XT60PW-F_1x02_P7.20mm_Horizontal")
+    s.C("CONN2", "J5", "MASTER SWITCH", 391.16, 50.8, {"1": "PFU", "2": "VBAT"}, "BattHub:XT60PW-F_or_Lugs_M4")
     s.W((386.08, 53.34), (381.0, 53.34), (381.0, 71.12)); s.lane((381.0, 71.12), -1, "VBAT", [("w", 20.32), ("hl", "VBAT", "output")])
     W((RX, 168.91), (187.96, 168.91)); HL("RLY_EN", "output", 187.96, 168.91, 0)
     # ---- gate clamps for Q1 and Q2
@@ -208,7 +208,8 @@ def pack_monitor():
         "11. J5 = master disconnect: a panel switch on two heavy wires, right behind the fuse. Open = nothing on this board has a path to pack plus. The relays on the\n"
         "   balance_relays sheet then drop out and open the balance leads too, so the pack drains only by its own self-discharge. Charging needs the disconnect closed.\n"
         "   Switch: DC, rated for the fuse current at the pack's full voltage. A 32 V DC switch is enough up to 7S. Without a switch, plug in a wired link.\n"
-        "   Pin 1 is always live: J5 is female.\n"
+        "   J1 and pin 1 of J5 are always live while the pack is wired in: cover the bare lugs. Fuse the pack lead at the pack, and take the fuse out before touching a lug.\n"
+        "   J1 and J5 each take an XT60 or two M4 ring lugs, in the same copper. XT60: male at J1, female at J5, because its pin 1 is live.\n"
         "12. Closing J5 only charges C5: Q1, Q2 and the relays are off until the controller has started. It closes the relays (RLY_EN), checks every cell,\n"
         "   then fills the bus through R6 and turns Q1 and Q2 on. Before that U1 must not act on the missing cell voltages.\n"
         "13. Opening J5 cuts the Pi at once. For a clean shutdown turn the small Main switch off first.\n"

@@ -255,7 +255,7 @@
 (symbol (lib_id "BattHub-usbc:LM70880") (at 137.16 78.74 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "eac9241c-cba3-546d-8287-04e3ca9b76f9")
 (property "Reference" "U301" (at 137.16 77.47 0) (effects (font (size 1.27 1.27))))
 (property "Value" "LM70880" (at 137.16 80.01 0) (effects (font (size 1.27 1.27))))
-(property "Footprint" "" (at 137.16 78.74 0) (effects (font (size 1.27 1.27)) hide))
+(property "Footprint" "BattHub:VQFN-29_RRX" (at 137.16 78.74 0) (effects (font (size 1.27 1.27)) hide))
 (property "Datasheet" "" (at 137.16 78.74 0) (effects (font (size 1.27 1.27)) hide))
 (pin "1" (uuid "71752e41-f27b-5002-88d8-63408da739fa"))
 (pin "2" (uuid "758fdd12-409f-5de9-bb5e-12349d592146"))

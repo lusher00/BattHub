@@ -20,7 +20,7 @@ BattHub would replace the fuse, main switch, both USB-C modules and the 5 V feed
 
 All seven switches become small signal inputs. The main switch plugs into the core, and every other switch into the module it controls. The existing switches can stay but no longer carry load current.
 
-**Size:** about 130 x 90 mm for the core, and 45 x 40 to 45 x 54 mm for the modules. The optional motor module is about 95 x 55 mm, plus its brake resistor. See Size and heat. BusBar is 184 cm². Areas are estimates.
+**Size:** 150 x 100 mm for the core, and 56 x 50 to 64 x 54 mm for the modules. The optional motor module is 74 x 62 mm, plus its brake resistor. See Size and heat. BusBar is 184 cm². These are the sizes with every part placed on one side; routing may change them.
 
 ### Claw: switched battery pass-through
 
@@ -72,7 +72,7 @@ Every module lead has the same plug on both ends, a 4-way plug-in screw terminal
 
 Rules for a module: accept 60 V in, make its own low-voltage supply, keep its loads off until the run wire is high, have at most about 100 µF at its input, protect its own outputs, and never feed energy back, except braking energy from the claw.
 
-The basic set fits on one panel of about 180 x 158 mm: the core, two USB-C, low voltage, adjustable and pass-through modules. JLC [charges assembly setup again for each extra design](https://jlcpcb.com/help/article/pcb-assembly-price), about $51 for boards with parts on both sides, so roughly $205 more per order. Later orders can hold only the modules that change.
+The basic set was estimated to fit on one panel of about 180 x 158 mm; with the parts placed it needs a larger one, not worked out yet. It holds the core, two USB-C, low voltage, adjustable and pass-through modules. JLC [charges assembly setup again for each extra design](https://jlcpcb.com/help/article/pcb-assembly-price), about $51 for boards with parts on both sides, so roughly $205 more per order. Later orders can hold only the modules that change.
 
 ### Connectors
 
@@ -84,7 +84,7 @@ Every wire the installer connects goes into a plug-in screw terminal (Phoenix st
 | Adjustable output, 5 A | 3.5 mm | 8 A | 28 to 16 AWG |
 | Module leads, claw, brake resistor, bench supply | 5.08 mm | 15 A by IEC, 10 A by UL | 24 to 12 AWG |
 
-- **Not terminals:** the pack and the master disconnect stay XT60, because no small terminal carries 23 A. The balance lead (JST XH), USB-C and the screen’s plug match what they connect to, and the WiFi and programming headers stay pin headers.
+- **Not terminals:** the pack and the master disconnect each take an XT60 or two ring lugs on M4 bolts (10 to 14 AWG), in the same spot. Bare lugs are live while the pack is wired in, so they need a cover. The balance lead (JST XH), USB-C and the screen’s plug match what they connect to, and the WiFi and programming headers stay pin headers.
 - **Module leads:** four wires, 1 to 1. The core’s pins are live, recessed in the housing. Unplug a lead only with the main switch off.
 - **Vibration:** the plugs hold by friction, so tie the wires down close to them.
 
@@ -426,16 +426,16 @@ JLC stock on 2026-12-28: BQ25756 7,432; BQ76952 8,570; BQ7721606 4,909; LM70880 
 
 BattHub is a battery core plus modules, wired together inside the robot. The limit is the opening the boards have to pass through, 118 x 85 mm. There is more room inside, so length matters less than width.
 
-| Board | Size | Board area needed |
+| Board | Size | Area |
 | --- | --- | --- |
-| Core | About 130 x 90 mm, about 20 mm tall | 107 to 127 cm² |
-| USB-C module, each | About 45 x 40 mm | 16 to 20 cm² |
-| Low-voltage module | About 45 x 40 mm | 17 to 20 cm² |
-| Adjustable module | About 45 x 54 mm | 22 to 26 cm² |
-| Pass-through module | About 40 x 50 mm | 18 to 21 cm² |
-| Motor module, optional | About 95 x 55 mm | 42 to 50 cm², parts on one side |
+| Core | 150 x 100 mm, about 20 mm tall | 150 cm² |
+| USB-C module, each | 56 x 50 mm | 28 cm² |
+| Low-voltage module | 56 x 50 mm | 28 cm² |
+| Adjustable module | 64 x 54 mm | 35 cm² |
+| Pass-through module | 56 x 50 mm | 28 cm² |
+| Motor module, optional | 74 x 62 mm | 46 cm² |
 
-The core goes in end first. All sizes assume parts on both sides, except the motor module, whose back lies flat against the chassis. They are calculated from part sizes; nothing has been placed yet. The basic set adds up to about 215 cm², against 151 cm² for the earlier single board. The extra area is plugs, port fuses, and a supply and controller on every module.
+The core goes in end first. The sizes come from a first placement with all parts on the top side; nothing is routed yet. Parts on both sides would make the boards smaller, but assembly costs more. The basic set adds up to about 296 cm², against 151 cm² for the earlier single board. The extra area is plugs, port fuses, and a supply and controller on every module.
 
 Each output makes about 2.5 to 3.2 W of heat at 60 W.
 
@@ -450,7 +450,7 @@ This board was chosen for a 4S robot that runs a Raspberry Pi and a 5 V pocket r
 | Pi 5 at 5 V, 5 A | Yes on paper, from the 5 V output; its connector needs changing | One USB-C module | An output designed for it |
 | Router at 5 V | Adjustable output set to 5.0 V, up to 3 A | The second USB-C module | Second output |
 | Charge with both connected | Yes, it has its own charge port | Yes, it has its own charge port | Only with a separate charge port |
-| Estimated board area | 184 cm² (230 x 80 mm) | About 215 cm² over six boards, with the claw pass-through, Bone, fan and lidar outputs | 40 to 55 cm², plus the charge port |
+| Estimated board area | 184 cm² (230 x 80 mm) | About 296 cm² over six boards, with the claw pass-through, Bone, fan and lidar outputs | 40 to 55 cm², plus the charge port |
 
 A Pi 5 [asks only for 5 V](https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-009856-WP-1-USB%20Power%20delivery%20on%20Raspberry%20Pi%205.pdf). If it is not offered 5 A, it still runs, but limits its USB ports to 600 mA in total instead of 1.6 A.
 

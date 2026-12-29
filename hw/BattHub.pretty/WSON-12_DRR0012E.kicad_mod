@@ -31,4 +31,5 @@
   (fp_line (start -1.3 -1.61) (end 1.5 -1.61) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))
   (fp_line (start -1.5 1.61) (end 1.5 1.61) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))
   (fp_circle (center -1.95 -1.25) (end -1.8 -1.25) (stroke (width 0.12) (type solid)) (fill solid) (layer "F.SilkS"))
+  (model "${KIPRJMOD}/../BattHub.3dshapes/WSON-12_DRR.wrl" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))
 )

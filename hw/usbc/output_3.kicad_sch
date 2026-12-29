@@ -170,7 +170,7 @@
 (symbol (lib_id "BattHub-usbc:TCPP02-M18") (at 101.6 104.14 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "c7b719fe-6c2e-5fbc-8e26-72bfd09237f1")
 (property "Reference" "U302" (at 101.6 102.87 0) (effects (font (size 1.27 1.27))))
 (property "Value" "TCPP02-M18" (at 101.6 105.41 0) (effects (font (size 1.27 1.27))))
-(property "Footprint" "" (at 101.6 104.14 0) (effects (font (size 1.27 1.27)) hide))
+(property "Footprint" "BattHub:QFN-18_TCPP02" (at 101.6 104.14 0) (effects (font (size 1.27 1.27)) hide))
 (property "Datasheet" "" (at 101.6 104.14 0) (effects (font (size 1.27 1.27)) hide))
 (pin "3" (uuid "e293527c-6007-58da-852d-3217a4745f34"))
 (pin "1" (uuid "e86e341c-0864-52ae-a954-fb664f629173"))

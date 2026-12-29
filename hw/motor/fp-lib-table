@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "BattHub")(type "KiCad")(uri "${KIPRJMOD}/../BattHub.pretty")(options "")(descr "Footprints KiCad does not have, written by hw/tools/gen_footprints.py"))
+)

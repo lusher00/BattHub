@@ -10,6 +10,13 @@ MM = lambda v: pcbnew.FromMM(float(v)); V = lambda x, y: pcbnew.VECTOR2I(MM(x), 
 OX, OY = 60.0, 50.0                                          # where the board's top left corner sits on the page
 TITLES = {"core": "Battery core", "usbc": "USB-C module", "lowvolt": "Low-voltage module", "adjustable": "Adjustable module", "passthrough": "Pass-through module", "motor": "Motor module"}
 
+K = "${KICAD7_3DMODEL_DIR}/"; B = "${KIPRJMOD}/../BattHub.3dshapes/"
+MODEL = {                                                    # footprints from KiCad's library whose 3D model KiCad does not have: model, or (model, offset in mm)
+    "VSONP-8-1EP_5x6_P1.27mm": K + "Package_TO_SOT_SMD.3dshapes/TDSON-8-1.wrl", "USB_C_Receptacle_HRO_TYPE-C-31-M-12": (K + "Connector_USB.3dshapes/USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal.wrl", (0, .365, 0)),
+    "Molex_PicoBlade_53048-0410_1x04_P1.25mm_Horizontal": B + "PicoBlade_53048-0410.wrl", "Fuse_1812_4532Metric": B + "Fuse_1812.wrl", "Fuse_Littelfuse-NANO2-451_453": B + "Fuse_NANO2.wrl",
+    "L_Bourns_SRN8040TA": B + "L_Bourns_SRN8040TA.wrl", "L_Bourns_SRP7028A_7.3x6.6mm": B + "L_Bourns_SRP7028A.wrl", "QFN-16-1EP_3x3mm_P0.5mm_EP1.45x1.45mm": B + "QFN-16_3x3.wrl",
+    "QFN-36-1EP_5x6mm_P0.5mm_EP3.6x4.1mm": B + "QFN-36_5x6.wrl", "Texas_DRC0010J": B + "VSON-10_DRC.wrl"}
+
 def netlist(sch):
     with tempfile.TemporaryDirectory() as d:
         out = os.path.join(d, "n.net"); subprocess.run(["kicad-cli", "sch", "export", "netlist", "-o", out, sch], check=True, capture_output=True); t = open(out).read()
@@ -31,10 +38,12 @@ def build(name, hw, lib, place, force):
     for i, n in enumerate(sorted(set(nets.values()))): k = pcbnew.NETINFO_ITEM(b, n, i + 1); b.Add(k); codes[n] = k
     def load(fp):
         l, n = fp.split(":", 1); f = pcbnew.FootprintLoad(os.path.join(hw, "BattHub.pretty") if l == "BattHub" else os.path.join(lib, l + ".pretty"), n); assert f, fp
+        if n in MODEL:
+            q = MODEL[n]; q = q if isinstance(q, tuple) else (q, (0, 0, 0)); m = pcbnew.FP_3DMODEL(); m.m_Filename = q[0]; m.m_Offset = pcbnew.VECTOR3D(*q[1]); f.Models().clear(); f.Add3DModel(m)
         f.SetFPID(pcbnew.LIB_ID(l, n)); return f
     for ref, (val, fp, tp) in comps.items():
         f = load(fp); f.SetReference(ref); f.SetValue(val); f.SetPath(pcbnew.KIID_PATH(tp)); x, y, r = P["parts"][ref]; b.Add(f); f.SetPosition(V(OX + x, OY + y)); f.SetOrientationDegrees(90 * r)
-        t = f.Reference(); t.SetTextSize(V(.7, .7)); t.SetTextThickness(MM(.12)); t.SetKeepUpright(True)
+        t = f.Reference(); t.SetTextSize(V(.8, .8)); t.SetTextThickness(MM(.13)); t.SetKeepUpright(True)
         c = f.GetBoundingBox(False, False).GetCenter() if ref[0] in "RCD" or ref[:2] == "RT" else None
         if c: t.SetPosition(c); t.SetLayer(pcbnew.F_Fab); t.SetTextSize(V(.5, .5)); t.SetTextThickness(MM(.08))   # small parts: their names go on the assembly drawing, not on the board
         for p in f.Pads():
@@ -49,6 +58,7 @@ def build(name, hw, lib, place, force):
         g = pcbnew.PCB_SHAPE(b, pcbnew.SHAPE_T_ARC); g.SetArcGeometry(*[V(OX + q[0], OY + q[1]) for q in (a, m, c)]); g.SetLayer(pcbnew.Edge_Cuts); g.SetWidth(MM(.1)); b.Add(g)
     seg((R, 0), (W - R, 0)); seg((W, R), (W, H - R)); seg((W - R, H), (R, H)); seg((0, H - R), (0, R))
     arc((0, R), (s, s), (R, 0)); arc((W - R, 0), (W - s, s), (W, R)); arc((W, H - R), (W - s, H - s), (W - R, H)); arc((R, H), (s, H - s), (0, H - R))
+    open(os.path.join(hw, name, "fp-lib-table"), "w").write('(fp_lib_table\n  (version 7)\n  (lib (name "BattHub")(type "KiCad")(uri "${KIPRJMOD}/../BattHub.pretty")(options "")(descr "Footprints KiCad does not have, written by hw/tools/gen_footprints.py"))\n)\n')
     b.BuildListOfNets(); b.BuildConnectivity(); pcbnew.SaveBoard(path, b, True)
     print("%-12s %3d parts, %g x %g mm" % (name, len(comps), W, H)); return True
 

@@ -404,7 +404,7 @@
 (symbol (lib_id "BattHub-core:FUSE_H") (at 242.57 53.34 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "93a2a20c-1a7b-570b-9b9c-c71698156bc1")
 (property "Reference" "F2001" (at 242.57 50.8 0) (effects (font (size 1.27 1.27))))
 (property "Value" "2A 125V" (at 242.57 55.88 0) (effects (font (size 1.27 1.27))))
-(property "Footprint" "Fuse:Fuse_2410_6125Metric" (at 242.57 53.34 0) (effects (font (size 1.27 1.27)) hide))
+(property "Footprint" "Fuse:Fuse_Littelfuse-NANO2-451_453" (at 242.57 53.34 0) (effects (font (size 1.27 1.27)) hide))
 (property "Datasheet" "" (at 242.57 53.34 0) (effects (font (size 1.27 1.27)) hide))
 (pin "1" (uuid "3f71cd80-f3ba-5132-85b2-4f2fd945dbdf"))
 (pin "2" (uuid "2e24408e-5ef5-5598-9184-37ba8f552085"))
