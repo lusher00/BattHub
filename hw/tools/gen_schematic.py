@@ -347,7 +347,7 @@ def charger():
     xg, yg = m["g2"]
     s.C("NFET_V_GL", s.ref("Q"), "2N7002", xg, yg + 10.16, {"3": "CE_G", "2": "GND", "1": "OV_G"}, FP["sot23"])
     s.W((xg, yg), (xg, yg + 5.08)); s.PW("GND", xg, yg + 15.24)
-    _, m = s.lane((xg - 5.08, yg + 10.16), -1, "OV_G", [("w", 2.54), ("m", "g3"), ("w", 5.08), ("s", "R", s.ref("R"), "10k", FP["r0603"], "OV2_TRIP"), ("w", 2.54), ("hl", "OV2_TRIP", "input")])
+    _, m = s.lane((xg - 5.08, yg + 10.16), -1, "OV_G", [("w", 2.54), ("m", "g3"), ("w", 7.62), ("s", "R", s.ref("R"), "10k", FP["r0603"], "OV2_TRIP"), ("w", 2.54), ("hl", "OV2_TRIP", "input")])
     s.hang(m["g3"], "OV_G", [("s", "R", s.ref("R"), "100k", FP["r0603"], "GND"), ("g", "GND")], side="L")
     # right side
     Rr = lambda nm, items: s.lane(P(nm), 1, nets[nm], items)
@@ -1624,6 +1624,8 @@ BLOCKS = {                                                  # sheet: the framed 
     "motor_supply": [("Motor supply", [("Power stage", "Q1101"), ("Output capacitors", "C1111"), ("Converter control", "U1101")]), ("Brake threshold", [("Brake threshold", "U1102")])],
     "motor": [("Protected output", [("Output switch", "Q801"), ("Switch driver", "U801")]), ("Voltage ceiling and brake", [("Voltage ceiling", "U802"), ("Brake switch", "J802"), ("Brake driver", "U803")])],
     "switches": "captions"}
+HANG = {"charger": [((191.5, 48.26), ("C718", "C717", "C716"), 60.96, 194.31, 15.24), ((345.5, 38.1), ("C706", "C707", "C708"), 60.96, 344.17, 15.24)],
+        "adj_supply": [((253.0, 30.48), ("C1607", "C1608", "C1609"), 45.72, 251.46, 15.24)], "motor_supply": [((253.0, 30.48), ("C1108", "C1109", "C1110"), 45.72, 251.46, 15.24)]}     # sheet: ((widen from this x on, mm), parts, height of the wire they hang from, first x, step)
 SQUEEZE = {"adj_supply": [("x", 326.0, 7.62, 0, 80), ("x", 360.0, 7.62, 0, 80), ("x", 387.0, 5.08, 0, 80), ("x", 405.5, 5.08, 0, 80), ("x", 424.0, 10.16, 0, 80)]}                                                # sheet: (axis, from here on, mm) to take out of an empty stretch
 def index_sheets(pages, what):
     """The first page of a board: one box per page, no wires."""
@@ -1695,7 +1697,7 @@ def build(project, what, makers, _):
             if errs: continue
             board = {l["name"] for l in sh.labels if l["name"] not in LOCAL}
             sh.texts = [(re.sub(r"\b(\w+) sheet('s)?", lambda m: NAMES[m[1]] + " page" + ("'s" if m[2] else "") if m[1] in NAMES else m[0], t).replace("on this sheet", "on this page"), x, y) for t, x, y in sh.texts]
-            try: ps = pg.paginate(sh, NAMES[sh.name], CUTS.get(sh.name, ()), {k[1]: v for k, v in extra.items() if k[0] == sh.name}, SQUEEZE.get(sh.name, ()), BLOCKS.get(sh.name, ()))
+            try: ps = pg.paginate(sh, NAMES[sh.name], CUTS.get(sh.name, ()), {k[1]: v for k, v in extra.items() if k[0] == sh.name}, SQUEEZE.get(sh.name, ()), BLOCKS.get(sh.name, ()), HANG.get(sh.name, ()))
             except (ValueError, AssertionError) as e: report(sh, [str(e)]); continue
             for p in ps:
                 p.scope = {l["name"]: "" if l["name"] in board else sh.name for l in p.labels}; p.board = BOARD_TITLE[what]; p.source = sh.name; pages.append(p)

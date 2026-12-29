@@ -81,6 +81,32 @@ def squeeze(s, axis, at, d, lo=-1e9, hi=1e9):
     for l in s.labels: l["x"], l["y"] = m((l["x"], l["y"]))
     s.segs = [(m(a), m(b)) for a, b in s.segs]; s.ncs = [m(q) for q in s.ncs]; s.texts = [(t[0],) + m(t[1:3]) + tuple(t[3:]) for t in s.texts]
 
+def rehang(s, refs, y, at, step):
+    """s: a circuit. Hangs branches (a part, its ground and their wires) straight from the wire at height y, from x = at on, and drops the side wires they hung on."""
+    own = [next(c for c in s.comps if c["ref"] == r) for r in refs]; rng = {}
+    for o in own:                               # each branch: from its top down to its ground
+        gnd = min((c for c in s.comps if c["txt"] == "pwr" and c["x"] == o["x"] and c["y"] > o["y"]), key=lambda c: c["y"]); top = o["y"]
+        while True:
+            up = [min(p[1], q[1]) for p, q in s.segs if p[0] == q[0] == o["x"] and min(p[1], q[1]) < top <= max(p[1], q[1]) + 3.82]
+            if not up: break
+            top = min(up)
+        rng[o["ref"]] = (top, gnd["y"])
+    inside = lambda o, p: p[0] == o["x"] and rng[o["ref"]][0] <= p[1] <= rng[o["ref"]][1]
+    lead = [[sg for sg in s.segs if inside(o, sg[0]) and inside(o, sg[1])] for o in own]; rest = [sg for sg in s.segs if not any(sg in l for l in lead)]
+    todo = [(o["x"], rng[o["ref"]][0]) for o in own if rng[o["ref"]][0] != y]; seen = set(todo)
+    while todo:                                 # the side wires, up to the main wire
+        p = todo.pop()
+        for sg in [q for q in rest if p in q or q[0][1] == q[1][1] == p[1] and min(q[0][0], q[1][0]) <= p[0] <= max(q[0][0], q[1][0]) or q[0][0] == q[1][0] == p[0] and min(q[0][1], q[1][1]) <= p[1] <= max(q[0][1], q[1][1])]:
+            if sg[0][1] == sg[1][1] == y: continue
+            rest.remove(sg); new = [q for q in sg if q[1] != y and q not in seen]; seen.update(new); todo += new
+    grounds = [next(c for c in s.comps if c["txt"] == "pwr" and (c["x"], c["y"]) == (o["x"], rng[o["ref"]][1])) for o in own]
+    for i, (o, g) in enumerate(zip(own, grounds)):
+        x1, d = r4(at + i * step), y - rng[o["ref"]][0]; m = lambda q: (x1, r4(q[1] + d)); rest += [(m(p), m(q)) for p, q in lead[i]]
+        for c in (o, g): c["x"], c["y"] = m((c["x"], c["y"]))
+        o["txt"] = "auto"
+        rest = [q for p, r in rest for q in ([(p, (x1, y)), ((x1, y), r)] if p[1] == r[1] == y and min(p[0], r[0]) < x1 < max(p[0], r[0]) else [(p, r)])]
+    s.segs = rest
+
 def pieces(s):
     f = _groups(s, s.segs)
     par = {}
@@ -181,12 +207,14 @@ def layout(blocks, notes):
             if q: return q
     return alone
 
-def paginate(s, short, cuts=(), extra={}, tight=(), blocks=()):
+def paginate(s, short, cuts=(), extra={}, tight=(), blocks=(), hang=()):
     """blocks: (title, parts), one part or ~label of each circuit in the frame. extra: label name -> room for its flag and page numbers, from an earlier round."""
     for c in cuts: cut(s, *c)
     for q in sorted(tight, key=lambda q: -q[1]): squeeze(s, *q)
     for l in s.labels: l["extra"] = extra.get(l["name"], 9.0)
-    ps, notes = pieces(s); left = list(ps); B = []
+    ps, notes = pieces(s)
+    for (gap, wide), refs, *h in hang: p = next(p for p in ps if any(c["ref"] in refs for c in p.comps)); squeeze(p, "x", gap, -wide); rehang(p, refs, *h)
+    left = list(ps); B = []
     if blocks == "captions":                                # each output with its switch input, then the rest
         names = [p.caption for p in ps if hasattr(p, "caption") and not p.caption.endswith(" SWITCH")]; blocks = [(n[0] + n[1:].lower() if n != "USB-C" else n, "^%s ^%s_SWITCH" % (n, n)) for n in names] + [("Switch plug and RUN", "J1701 ~RUN,SWRET")]
     pages = blocks if blocks and isinstance(blocks[0][1], list) else [(short, blocks)]; out = []
