@@ -2,7 +2,7 @@
 
 Dec 28, 2026
 
-A battery core balance charges a 3S to 13S LiPo and protects it. Small modules plug into the core and make the supplies: USB-C at up to 60 W, 5 V and 3.3 V, an adjustable 3.3 to 24 V, and switched battery power. Once it is installed, nothing gets unplugged: each output has a switch input, and the pack stays connected. BusBar’s charger chip stays; its cell monitor has to change, because it stops at 10 cells.
+A battery core balance charges a 3S to 13S LiPo and protects it. Small modules plug into the core and make the supplies: USB-C at up to 60 W, 5 V, an adjustable 3.3 to 24 V, and switched battery power. Once it is installed, nothing gets unplugged: each output has a switch input, and the pack stays connected. BusBar’s charger chip stays; its cell monitor has to change, because it stops at 10 cells.
 
 ## Drafted scope: replace the robot’s wiring
 
@@ -16,11 +16,11 @@ BattHub would replace the fuse, main switch, both USB-C modules and the 5 V feed
 | Switch to the Pi’s USB-C module | USB-C module | None |
 | Switch to the router’s USB-C module | A second, identical USB-C module | None |
 | 5 V rail fed from the Pi | 5 V, 8 A converter on the low-voltage module | New |
-| Switches to the fan and lidar | Two switched 5 V outputs, about 1 A each, plus two spare 5 V and two spare 3.3 V outputs | New |
+| Switches to the fan and lidar | Two switched 5 V outputs, about 1 A each | New |
 
 All seven switches become small signal inputs. The main switch plugs into the core, and every other switch into the module it controls. The existing switches can stay but no longer carry load current.
 
-**Size:** about 130 x 90 mm for the core, and 45 x 40 to 45 x 72 mm for the modules. The optional motor module is about 95 x 55 mm, plus its brake resistor. See Size and heat. BusBar is 184 cm². Areas are estimates.
+**Size:** about 130 x 90 mm for the core, and 45 x 40 to 45 x 54 mm for the modules. The optional motor module is about 95 x 55 mm, plus its brake resistor. See Size and heat. BusBar is 184 cm². Areas are estimates.
 
 ### Claw: switched battery pass-through
 
@@ -51,7 +51,7 @@ The core works alone as a balance charger and battery protector. It has six iden
 | --- | --- | --- |
 | Core | Fuse, master disconnect, cell monitor, balance relays, charger, USB-C charge port, bench supply, main controller, WiFi header, plug for the lights and buzzer | Main |
 | USB-C module, two fitted | 5 to 20 V, up to 60 W. Data plug for the computer it feeds | One |
-| Low-voltage module | 5 V for the fan, the lidar and two spares, 3.3 V for two spares, and the screen | Six |
+| Low-voltage module | 5 V for the fan, the lidar and the screen | Two |
 | Adjustable module | 3.3 to 24 V, about 60 W, set by a solder jumper. 12 V for the Bone. The same data plug | One |
 | Switch module | Battery voltage for the claw, with a brake resistor plug | One |
 | Motor module, optional | 3.6 to 30 V for the motors, with a brake | One |
@@ -64,7 +64,7 @@ Every module lead has the same plug on both ends, a 4-way plug-in screw terminal
 | Data | One serial wire shared by all modules. The core asks, and one module answers at a time |
 | Run | High while the main switch is on. When it drops, or the wire breaks, the module cuts its outputs in hardware |
 
-- **A processor on every module:** the USB-C module needs one with USB-C PD hardware, about $7 at JLC. The others need a simple one, about $1.30 to $1.50.
+- **A processor on every module:** the USB-C module needs one with USB-C PD hardware, about $7 at JLC. The others need a simple one, about $1.45.
 - **Why one data wire:** it needs no bus chips. It suits short leads inside one robot, not long cables.
 - **If the data wire fails:** the switches, the run wire and the short-circuit cutoffs still work.
 - **A plain regulator without a processor** can use a port too. It then runs whenever the pack switch is on.
@@ -72,7 +72,7 @@ Every module lead has the same plug on both ends, a 4-way plug-in screw terminal
 
 Rules for a module: accept 60 V in, make its own low-voltage supply, keep its loads off until the run wire is high, have at most about 100 µF at its input, protect its own outputs, and never feed energy back, except braking energy from the claw.
 
-The basic set fits on one panel of about 180 x 175 mm: the core, two USB-C, low voltage, adjustable and two switch modules. JLC [charges assembly setup again for each extra design](https://jlcpcb.com/help/article/pcb-assembly-price), about $51 for boards with parts on both sides, so roughly $205 more per order. Later orders can hold only the modules that change.
+The basic set fits on one panel of about 180 x 165 mm: the core, two USB-C, low voltage, adjustable and two switch modules. JLC [charges assembly setup again for each extra design](https://jlcpcb.com/help/article/pcb-assembly-price), about $51 for boards with parts on both sides, so roughly $205 more per order. Later orders can hold only the modules that change.
 
 ### Connectors
 
@@ -80,7 +80,7 @@ Every wire the installer connects goes into a plug-in screw terminal (Phoenix st
 
 | Used for | Pitch | Rating | Wire |
 | --- | --- | --- | --- |
-| Switches, computers, 5 V and 3.3 V outputs, pack temperature sensor, lights and buzzer | 2.54 mm | 4 A | 28 to 20 AWG |
+| Switches, computers, 5 V outputs, pack temperature sensor, lights and buzzer | 2.54 mm | 4 A | 28 to 20 AWG |
 | Adjustable output, 5 A | 3.5 mm | 8 A | 28 to 16 AWG |
 | Module leads, claw, brake resistor, bench supply | 5.08 mm | 15 A by IEC, 10 A by UL | 24 to 12 AWG |
 
@@ -160,20 +160,17 @@ One module makes any voltage from 3.3 to 24 V, at up to 5 A and about 60 W: 5 A 
 
 The Bone takes 9 to 18 V, so its module gets the 12 V jumper. The converter runs straight from the battery and steps up or down, so the output holds when the pack dips. The balance-bot log shows a 3S pack dipping from 10.5 to 7.6 V under motor load, which a step-down supply alone would pass on to the Bone. A fault on the 5 V supply does not reach it. BattHub’s own low-voltage cutoff needs a delay longer than those dips.
 
-### Switched 5 V and 3.3 V outputs
+### Switched 5 V outputs
 
-The request includes some switched 5 V and 3.3 V circuits for sensors or dev boards, not decided yet. The count and current below are assumptions.
+The fan, the lidar and the screen run from the low-voltage module. The currents are assumptions. The spare 5 V and 3.3 V outputs planned earlier are dropped, which saves about $14 in parts per set. A second adjustable module can make either voltage if one is needed later.
 
 | Output | Count | Current each | Connector |
 | --- | --- | --- | --- |
-| 5 V: fan, lidar and two spare | 4 | About 1 A | 2-way plug-in terminal |
-| 3.3 V, spare | 2 | About 1 A | 3-way plug-in terminal, middle one unused |
+| 5 V: fan and lidar | 2 | About 1 A | 2-way plug-in terminal |
 | 5 V for the screen | 1 | About 0.8 A | 4-pin, with the screen’s two signal wires |
 
-- **Connectors:** they differ so that a 3.3 V lead cannot go into a 5 V output. Voltage and polarity get printed beside each one.
 - **Switches:** every output has its own switch input, except the screen, which follows the main switch.
-- **5 V supply:** now 8 A instead of 4 A. The worst case adds up to 5 A, because the Bone no longer draws from it.
-- **3.3 V supply:** its own 2 A converter, separate from the controller’s 3.3 V, so a fault out there cannot take the controller down.
+- **5 V supply:** now 8 A instead of 4 A. The worst case adds up to 2.9 A. The converter is larger than needed because it is the same part as in the USB-C modules.
 - **On a 3S or 4S pack:** everything at full load at once would pass the 23 A the pack path is sized for. Firmware lowers the motor power first.
 
 ### Switches and digital control
@@ -222,7 +219,7 @@ A **power state** names which outputs are on, and at what voltage. Off, Charging
 - **Dependencies:** an output can need another one. If the Bone goes off for any reason, the claw can go off first or with it. If a needed output fails or its switch is off, the ones that depend on it stay off.
 - **What always wins:** an open output switch, a short-circuit cutoff and the master disconnect act at once, whatever the sequence says.
 - **Switching off in order:** when the main switch opens, the core keeps the run wire high until the off sequence is done, 60 s at most. If the core’s controller is not running, the run wire drops by itself after about 0.1 s.
-- **What each module can see:** the USB-C, adjustable, switch and motor modules measure their output voltage. The six outputs of the low-voltage module only report “no fault”.
+- **What each module can see:** the USB-C, adjustable, switch and motor modules measure their output voltage. The outputs of the low-voltage module only report “no fault”.
 
 The table can be changed from a laptop on the charge port or from a computer on a data plug, and saved as a file to copy to another BattHub. This is the starting table for the first robot. The router is only needed out of WiFi range, so its own switch decides: with the switch off, the sequence skips it without waiting. Switched on later, it starts at once.
 
@@ -287,12 +284,12 @@ The rule: a short must not blow up the board. Every output now has its own cutof
 | --- | --- | --- | --- |
 | USB-C outputs 1 and 2 | TCPP02-M18 opens the output at about 6 A; the converter also limits its own current | 3 to 8 µs | Controller resets it and retries |
 | USB-C output if its converter fails shorted | Hardware cutoff, about 1.4 V above the set voltage | A few µs, calculated | Stays off; needs repair |
-| 5 V or 3.3 V converter fails shorted | Hardware cutoff above 5.8 V or 3.7 V. The loads see a peak of about 6.5 V or 4.4 V | 2 to 3 µs, calculated | The port’s fuse blows or the core turns off; replace the module |
+| 5 V converter fails shorted | Hardware cutoff above 5.8 V. The loads see a peak of about 6.5 V | 2 to 3 µs, calculated | The port’s fuse blows or the core turns off; replace the module |
 | Claw or motor module output, dead short | TPS48111 opens the FET at about 60 A | 1.2 µs | Stays off until its switch is turned off and on |
 | The same two, overload | TPS48111, above about 36 A for the claw, and 24 A on the motor module | About 15 ms | Same |
 | Adjustable output | The converter limits the current to 5 A. If it fails and the output goes 22 % above the jumper’s voltage (14.8 V at 12 V), a TPS48111 cuts its input | About 1 µs for the input cutoff | Overload and short: retries by itself. Input cutoff: stays off until its switch is turned off and on |
 | Fan and lidar | TPS2553 holds the current at about 1 A | 2 µs | Controller turns it off; switch off and on to retry |
-| Spare 5 V, spare 3.3 V and screen supply | TPS2553-1 holds the current at about 1 A (screen 0.8 A), then turns off | 2 µs to limit, about 7.5 ms to turn off | Stays off until its switch is turned off and on; the controller resets the screen |
+| Screen supply | TPS2553-1 holds the current at about 0.8 A, then turns off | 2 µs to limit, about 7.5 ms to turn off | The controller resets it |
 | Switch and data wires touching ground | Nothing needed; a switch wire reads as “on” |  | When the short is removed |
 | Switch and data wires touching pack voltage, up to 54.6 V | Series resistors and clamps protect the controller, but not the computer on the data plug | At once | When the fault is removed |
 | Module lead or module input | The cell monitor opens the pack FETs at about 100 A, or that port’s fuse blows | Which comes first still has to be checked | The core retries. Remove the short, and replace the fuse if it blew |
@@ -342,7 +339,7 @@ Rows marked Assumed are proposals. The rest was asked for or follows from BusBar
 | Charge port | Its own USB-C port, used only for power in and firmware updates | Asked for; the updates are assumed |
 | Modules | A battery core with six identical ports, and small modules made together on one panel | Asked for |
 | USB-C outputs | Two identical USB-C modules, up to 60 W each | Asked for |
-| Switch inputs | Main on the core. On the modules: one per USB-C output, claw, Bone, fan, lidar, and one for each spare output. Closed is on, open is off | Asked for; the polarity is assumed |
+| Switch inputs | Main on the core. On the modules: one per USB-C output, claw, Bone, fan and lidar. Closed is on, open is off | Asked for; the polarity is assumed |
 | Output voltages | 5, 9, 15 and 20 V at up to 3 A, and 5 V at 5 A | Assumed. Only 5 V at 5 A needs a 5 A cable; it is there for a Pi 5 |
 | Outputs while charging | Both can stay on | Assumed |
 | Charge input | USB-C: 28 V, 5 A (140 W). Bench supply: 12 to 28 V, up to about 10 A, which can also run the system with or without a pack | Same as BusBar |
@@ -350,7 +347,7 @@ Rows marked Assumed are proposals. The rest was asked for or follows from BusBar
 | Balancing | External bleed, 22 ohm per cell, about 190 mA | Same as BusBar |
 | Cell protection | BusBar’s cell-count interlock and separate overvoltage protector | Same as BusBar |
 | Output power on small packs | Throttled by cell count, as in the table below | Agreed, to save space |
-| Other outputs | Switched battery pass-through for the claw, a free port for another module, an adjustable 3.3 to 24 V output at about 60 W (12 V for the Bone), four 5 V outputs (fan, lidar, two spare), two 3.3 V outputs and a screen connector. Optional module: adjustable motor output, 3.6 to 30 V, about 200 W | Pass-through, add-on boards and motor range asked for; the rest drafted from the robot’s wiring |
+| Other outputs | Switched battery pass-through for the claw, a free port for another module, an adjustable 3.3 to 24 V output at about 60 W (12 V for the Bone), two 5 V outputs (fan and lidar) and a screen connector. Optional module: adjustable motor output, 3.6 to 30 V, about 200 W | Pass-through, add-on boards and motor range asked for; the rest drafted from the robot’s wiring |
 
 Power limits hold down to 3.0 V per cell, so they do not change as the pack drains:
 
@@ -419,7 +416,7 @@ The charger, second-level protector and controller family carry over. The cell m
 | Output converters, two | none | [LM70880](https://www.ti.com/lit/pdf/SNVSCD3) | 80 V, 8 A buck with the FETs inside, in a 6 x 6 mm package. The 4 A LM70840 cannot give 5 A |
 | Output PD control, two | none | Controller, with [TCPP02-M18](https://st.com/en/protections-and-emi-filters/tcpp02-m18.html) | The controller has the PD hardware built in |
 | Controller, core and USB-C module | STM32G0B1, 64 pin | [STM32G0B1](https://www.st.com/resource/en/datasheet/stm32g0b1re.pdf), 48 pin | One part number for both. JLC had 1,918 of the STM32G0B1CBT6 on 2026-12-28, at about $7.20 |
-| Controller, other modules | none | STM32G030C8T6 (low voltage) and STM32G030F6P6 (adjustable, switch, motor) | About $1.40 and $1.45, with 7,427 and 7,065 in stock |
+| Controller, other modules | none | STM32G030F6P6, the same part on all of them | About $1.45, with 7,065 in stock |
 | Always-on supply | LM5165 | [LM5165](https://www.ti.com/lit/gpn/LM5165) | Rated to 65 V |
 | Power FETs | 60 V | 100 V: IPT015N10N5 in the pack path, BSC040N10NS5 in the claw and motor switches, BSC0805LS elsewhere | 54.6 V leaves too little margin on 60 V parts |
 
@@ -433,12 +430,12 @@ BattHub is a battery core plus modules, wired together inside the robot. The lim
 | --- | --- | --- |
 | Core | About 130 x 90 mm, about 20 mm tall | 107 to 127 cm² |
 | USB-C module, each | About 45 x 40 mm | 16 to 20 cm² |
-| Low-voltage module | About 45 x 72 mm | 30 to 35 cm² |
+| Low-voltage module | About 45 x 40 mm | 17 to 20 cm² |
 | Adjustable module | About 45 x 54 mm | 22 to 26 cm² |
 | Switch module, each | About 40 x 50 mm | 18 to 21 cm² |
 | Motor module, optional | About 95 x 55 mm | 42 to 50 cm², parts on one side |
 
-The core goes in end first. All sizes assume parts on both sides, except the motor module, whose back lies flat against the chassis. They are calculated from part sizes; nothing has been placed yet. The basic set adds up to about 250 cm², against 151 cm² for the earlier single board. The extra area is plugs, port fuses, and a supply and controller on every module.
+The core goes in end first. All sizes assume parts on both sides, except the motor module, whose back lies flat against the chassis. They are calculated from part sizes; nothing has been placed yet. The basic set adds up to about 235 cm², against 151 cm² for the earlier single board. The extra area is plugs, port fuses, and a supply and controller on every module.
 
 Each output makes about 2.5 to 3.2 W of heat at 60 W.
 
@@ -453,7 +450,7 @@ This board was chosen for a 4S robot that runs a Raspberry Pi and a 5 V pocket r
 | Pi 5 at 5 V, 5 A | Yes on paper, from the 5 V output; its connector needs changing | One USB-C module | An output designed for it |
 | Router at 5 V | Adjustable output set to 5.0 V, up to 3 A | The second USB-C module | Second output |
 | Charge with both connected | Yes, it has its own charge port | Yes, it has its own charge port | Only with a separate charge port |
-| Estimated board area | 184 cm² (230 x 80 mm) | About 250 cm² over seven boards, with the claw pass-through, Bone, fan and lidar outputs | 40 to 55 cm², plus the charge port |
+| Estimated board area | 184 cm² (230 x 80 mm) | About 235 cm² over seven boards, with the claw pass-through, Bone, fan and lidar outputs | 40 to 55 cm², plus the charge port |
 
 A Pi 5 [asks only for 5 V](https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-009856-WP-1-USB%20Power%20delivery%20on%20Raspberry%20Pi%205.pdf). If it is not offered 5 A, it still runs, but limits its USB ports to 600 mA in total instead of 1.6 A.
 

@@ -1,6 +1,6 @@
 # BattHub
 
-A battery core and a set of small power modules for 3S to 13S LiPo packs. The core balance charges the pack from USB-C or a 12 to 28 V supply, protects it, and has six identical module ports. The modules make USB-C PD, 5 V and 3.3 V, an adjustable 3.3 to 24 V, and switched battery power, and all of them fit on one panel. A bench supply can also run everything with or without the pack.
+A battery core and a set of small power modules for 3S to 13S LiPo packs. The core balance charges the pack from USB-C or a 12 to 28 V supply, protects it, and has six identical module ports. The modules make USB-C PD, 5 V, an adjustable 3.3 to 24 V, and switched battery power, and all of them fit on one panel. A bench supply can also run everything with or without the pack.
 
 This is a schematic draft. There is no board layout or firmware, and nothing has been built, simulated or tested.
 
@@ -14,7 +14,7 @@ This is a schematic draft. There is no board layout or firmware, and nothing has
 | `hw/BattHub-draft.pdf` | All schematic pages, core first |
 | `hw/core/` | Battery core |
 | `hw/usbc/` | USB-C PD output module |
-| `hw/lowvolt/` | 5 V and 3.3 V module, with the screen connector |
+| `hw/lowvolt/` | 5 V module for a fan, a lidar and the screen |
 | `hw/adjustable/` | Adjustable supply module, 3.3 to 24 V, about 60 W |
 | `hw/switch/` | Protected battery switch module |
 | `hw/motor/` | Adjustable motor supply module, optional |

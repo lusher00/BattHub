@@ -811,11 +811,12 @@ def robot_power():
         s.C("CONN2", s.ref("J"), title, xo + 5.08, yo, {"1": out, "2": "GND"}, TB(2, "2.54")); s.W((xo, yo + 2.54), (xo - 2.54, yo + 2.54), (xo - 2.54, yo + 5.08)); s.PW("GND", xo - 2.54, yo + 5.08)
         R(u, "FAULT", "OUT_FLT_N", [("w", 5.08), ("hl", "OUT_FLT_N", "output")]); bb.gnd_bottom(s, u, ["GND"])
     s.T("NOTES\n"
-        "1. U1001: LM70880 buck, 5 V at up to 8 A from the protected bus. Worst case 5 A: four 5 V outputs at 1.04 A and the screen at 0.8 A.\n"
+        "1. U1001: LM70880 buck, 5 V at up to 8 A from the protected bus. Worst case 2.9 A: fan and lidar at 1.04 A each and the screen at 0.8 A.\n"
+        "   The part is larger than needed here, but it is the one the USB-C modules use, so the order needs one converter type less\n"
         "   Same circuit and pin numbers as the USB-C outputs, with a fixed feedback divider (4.98 V).\n"
         "   It replaces the 5 V that used to come back from the Raspberry Pi. It is off until A5_EN is high. V5RAW reaches +5V through the cutoff on the rail_cutoff sheet.\n"
         "2. U1002, U1003: current-limited switches for the fan and the lidar, about 1.0 A each. They hold that current into a short, and the controller then turns the output off.\n"
-        "3. OUT_FLT_N is shared with the other outputs. The controller tells the sources apart by switching them one at a time.\n"
+        "3. OUT_FLT_N is shared by the fan, the lidar and the cutoff. The controller tells the sources apart by switching them one at a time.\n"
         "4. CHECK: loop compensation (values are from TI's example for another voltage), fan and lidar current, footprint of U1001.", 30.48, 223.52)
     return s
 
@@ -1201,7 +1202,7 @@ def pc_link(what, i2c=False):                               # USB-C and adjustab
         + ("\n11. The pull-ups on the right belong to the output sheet's I2C and fault lines." if i2c else ""), 30.48, 279.4)
     return s
 
-# --------------------------------------------------------------------------- spare 5 V, 3.3 V, screen
+# --------------------------------------------------------------------------- screen
 mkic("LMR38020", left=[("3", "VIN"), ("2", "EN"), ("4", "RT")], right=[("7", "BOOT"), ("8", "SW"), ("5", "FB"), ("6", "PG")], bottom=[(["1", "9"], "GND")])
 mkic("CONN4S", prefix="J", left=[("1", "5V"), ("2", "FROM_SCREEN"), ("3", "TO_SCREEN"), ("4", "GND")])
 
@@ -1221,32 +1222,22 @@ def buck33(s, U, x, y0, vin, en, raw):                      # 3.37 V, up to 2 A,
     xf = m["f"][0]; yf = s.P(U, "FB")[1]; s.hang(m["f"], raw, [res("100k", "FB33"), ("w", yf - ys - 7.62)]) if yf - ys > 7.62 else None
     s.W(s.P(U, "FB"), (xf, yf)); s.hang((xf, yf), "FB33", [res("42k2", "GND"), ("g", "GND")]); bb.gnd_bottom(s, U, ["GND"])
 
-def switched_outputs():
-    s = Sheet("switched_outputs", "BattHub low-voltage module - Spare outputs and screen", base=1200, paper=("A2", 594, 420))
+def screen():
+    s = Sheet("screen", "BattHub low-voltage module - Screen", base=1200, paper=("A2", 594, 420))
     L = lambda ref, nm, net, items: s.lane(s.P(ref, nm), -1, net, items)
     R = lambda ref, nm, net, items: s.lane(s.P(ref, nm), 1, net, items)
     res = lambda val, net2, fp="r0603": ("s", "R", s.ref("R"), val, FP[fp], net2)
     cap = lambda val, net2, fp="c0603": ("s", "C", s.ref("C"), val, FP[fp], net2)
     G = [("w", 2.54), ("g", "GND")]
-    buck33(s, "U1201", 93.98, 60.96, "VBUS", "A5_EN", "V33RAW")
-    # current-limited, latching output switches
-    y = SY["TPS2553F"]; OUTS = (("U1202", "5A", "5V OUT A", "+5V", 294.64, 60.96, "24k9"), ("U1203", "5B", "5V OUT B", "+5V", 294.64, 121.92, "24k9"),
-                                ("U1204", "3A", "3V3 OUT A", "V33S", 474.98, 60.96, "24k9"), ("U1205", "3B", "3V3 OUT B", "V33S", 474.98, 121.92, "24k9"), ("U1207", "SCR", "", "+5V", 294.64, 182.88, "32k4"))
-    for u, k, title, rail, x, yy, lim in OUTS:
-        en, out, il, flt = "EN_" + k, "OUT_" + k, "IL_" + k, "FLT_33" if k[0] == "3" else "FLT_" + k
-        s.IC("TPS2553F", u, "TPS2553-1", x, yy + y.hh0, {"IN": rail, "EN": en, "ILIM": il, "OUT": out, "FAULT": flt, "GND": "GND"}, FP["sot236"])
-        end = ("u", "+5V") if rail == "+5V" else ("hl", "V33S", "input")
-        _, m = L(u, "IN", rail, [("w", 12.7), ("m", "c"), ("w", 10.16), end]); s.hang(m["c"], rail, [cap("1u", "GND"), ("g", "GND")], up=True)
-        _, m = L(u, "EN", en, [("w", 27.94), ("m", "r"), ("w", 10.16), ("hl", en, "input")]); s.hang(m["r"], en, [res("100k", "GND"), ("g", "GND")])
-        L(u, "ILIM", il, [("w", 2.54), res(lim, "GND")] + G)
-        (xo, yo), m = R(u, "OUT", out, [("w", 10.16), ("m", "c"), ("w", 20.32)] + ([] if title else [loc(out)])); s.hang(m["c"], out, [cap("22u", "GND", "c0805"), ("g", "GND")], up=True)
-        if title.startswith("3V3"):
-            jy = SY["CONN3W"]; r = s.ref("J"); s.IC("CONN3W", r, title, xo + 2.54 + jy.hw, yo + jy.hh0, {"1": out, "2": "NC", "3": "GND"}, TB(3, "2.54")); L(r, "3", "GND", G)
-        elif title: s.C("CONN2", s.ref("J"), title, xo + 5.08, yo, {"1": out, "2": "GND"}, TB(2, "2.54")); s.W((xo, yo + 2.54), (xo - 2.54, yo + 2.54), (xo - 2.54, yo + 5.08)); s.PW("GND", xo - 2.54, yo + 5.08)
-        _, m = R(u, "FAULT", flt, [("w", 5.08), ("hl", flt, "output")]); bb.gnd_bottom(s, u, ["GND"])
-    for i, f in enumerate(("FLT_5A", "FLT_5B", "FLT_33", "FLT_SCR")):
-        x0 = 243.84 + 30.48 * i
-        s.lane((x0, 259.08), -1, f, [("w", 2.54), ("hl", f, "output")]); s.hang((x0, 259.08), f, [res("100k", "+3V3P"), ("u", "+3V3P")], up=True)
+    # current-limited, latching switch for the screen
+    y = SY["TPS2553F"]; u = "U1201"; x, yy = 294.64, 60.96
+    s.IC("TPS2553F", u, "TPS2553-1", x, yy + y.hh0, {"IN": "+5V", "EN": "EN_SCR", "ILIM": "IL_SCR", "OUT": "OUT_SCR", "FAULT": "FLT_SCR", "GND": "GND"}, FP["sot236"])
+    _, m = L(u, "IN", "+5V", [("w", 12.7), ("m", "c"), ("w", 10.16), ("u", "+5V")]); s.hang(m["c"], "+5V", [cap("1u", "GND"), ("g", "GND")], up=True)
+    _, m = L(u, "EN", "EN_SCR", [("w", 27.94), ("m", "r"), ("w", 10.16), ("hl", "EN_SCR", "input")]); s.hang(m["r"], "EN_SCR", [res("100k", "GND"), ("g", "GND")])
+    L(u, "ILIM", "IL_SCR", [("w", 2.54), res("32k4", "GND")] + G)
+    _, m = R(u, "OUT", "OUT_SCR", [("w", 10.16), ("m", "c"), ("w", 20.32), loc("OUT_SCR")]); s.hang(m["c"], "OUT_SCR", [cap("22u", "GND", "c0805"), ("g", "GND")], up=True)
+    R(u, "FAULT", "FLT_SCR", [("w", 5.08), ("hl", "FLT_SCR", "output")]); bb.gnd_bottom(s, u, ["GND"])
+    s.lane((419.1, 109.22), -1, "FLT_SCR", [("w", 2.54), ("hl", "FLT_SCR", "output")]); s.hang((419.1, 109.22), "FLT_SCR", [res("100k", "+3V3P"), ("u", "+3V3P")], up=True)
     # screen connector
     y = SY["CONN4S"]; J = "J1220"; s.IC("CONN4S", J, "SCREEN", 530.86, 195.58 + y.hh0, {"5V": "OUT_SCR", "FROM_SCREEN": "SCR_C2", "TO_SCREEN": "SCR_C3", "GND": "GND"}, "Connector_Molex:Molex_PicoBlade_53048-0410_1x04_P1.25mm_Horizontal")
     L(J, "5V", "OUT_SCR", [("w", 5.08), loc("OUT_SCR")]); L(J, "GND", "GND", G)
@@ -1255,21 +1246,16 @@ def switched_outputs():
     _, m = L(J, "TO_SCREEN", "SCR_C3", [("w", 2.54), ("s", "R", s.ref("R"), "10k", FP["r1206"], "SCR_TX"), ("w", 12.7), ("m", "z"), ("w", 12.7), ("hl", "SCR_TX", "input")])
     s.hang(m["z"], "SCR_TX", [("s", "Z", s.ref("D"), "ESD 5V", "Diode_SMD:D_SOD-323", "GND"), ("g", "GND")])
     s.T("NOTES\n"
-        "1. U1201: 3.3 V at up to 2 A straight from the protected bus, on with the 5 V supply (A5_EN). Set to 3.37 V, so about 3.3 V is left after a switch at 1 A.\n"
-        "   V33RAW reaches the switches through the cutoff on the rail_cutoff sheet. It is separate from the controller's own 3.3 V, so a fault on these outputs cannot take the controller down.\n"
-        "2. U1202-U1205: about 1 A per output (24k9). U1207: about 0.8 A for the screen (32k4). They limit the current at once, and switch off and\n"
-        "   stay off after about 7.5 ms without firmware. Turning the output's switch off and on resets it.\n"
-        "3. The enables come from the switches sheet; the 100k resistors keep every output here off while the controller is in reset.\n"
-        "   The two 3.3 V outputs share one fault line: firmware turns both off and tries them one at a time.\n"
+        "1. U1201: about 0.8 A for the screen (32k4). It limits the current at once, and switches off and stays off after about 7.5 ms without firmware. Turning EN_SCR off and on resets it.\n"
+        "2. The 100k on EN_SCR keeps the screen off while the controller is in reset. The screen follows the main switch and has no switch of its own.\n"
+        "3. The spare 5 V and 3.3 V outputs were dropped to save cost and area. A second adjustable module makes either voltage if one is needed later.\n"
         "4. J1220 is for an ESP32-2432S028R screen (5 V supply, 3.3 V signals, not 5 V tolerant). Take 5 V and GND to its P1 connector, but the two signals\n"
         "   to its CN1 connector: J1220 pin 2 to IO22 (screen sends), J1220 pin 3 to IO27 (screen receives). The RX pin on P1 is also driven by the\n"
         "   screen's own USB chip. Version: the one with two USB ports has inverted colours (firmware setting). Check IO22 on the actual screen: some batches leave it open on CN1, and it is also on P3.\n"
         "5. The screen only displays and asks. Every protection and switch input works with the screen missing or crashed. Firmware keeps SCR_TX low\n"
         "   while the screen is off, and an 'on' request works only while that output's own switch is on (or its jumper on the switches sheet is bridged).\n"
         "6. The 10k resistors and clamps protect the controller if a signal wire touches pack voltage (54.6 V).\n"
-        "7. The loads are not decided (sensors, dev boards). 5 V outputs use a 2-way plug-in terminal and 3.3 V outputs a 3-way one with the middle unused,\n"
-        "   so a 3.3 V lead cannot go into a 5 V output. Both are rated 4 A and take 28 to 20 AWG wire. Print the voltage and polarity beside each on the board.\n"
-        "8. CHECK: LMR38020 output capacitance and inductor, limits of 1 A per output (assumed), screen model and its peak current.", 30.48, 320.04)
+        "7. CHECK: screen model and its peak current.", 30.48, 238.76)
     return s
 
 def rail_cutoff():
@@ -1280,14 +1266,14 @@ def rail_cutoff():
     # shared reference
     _, m = s.lane((431.8, 40.64), 1, "+3V3P", [("w", 5.08), res("4k7", "OVREF"), ("w", 12.7), ("m", "z"), ("w", 15.24), loc("OVREF")]); s.W((431.8, 40.64), (431.8, 35.56)); s.PW("+3V3P", 431.8, 35.56)
     s.hang(m["z"], "OVREF", [("s", "Z", s.ref("D"), "LM4041 1.225V", FP["sot23"], "GND"), ("g", "GND")], side="L")
-    for k, raw, out, fet, tvs, top, y0, vs, u, uc in (("5", "V5RAW", "+5V", "BSC040N10NS5", "SMDJ6.0A", "37k4 1%", 50.8, "V5RAW", "U1301", "U1302"), ("3", "V33RAW", "V33S", "BSC0805LS", "SMDJ5.0A", "20k5 1%", 193.04, "+5V", "U1303", "U1304")):
+    for k, raw, out, fet, tvs, top, y0, vs, u, uc in (("5", "V5RAW", "+5V", "BSC040N10NS5", "SMDJ6.0A", "37k4 1%", 50.8, "V5RAW", "U1301", "U1302"),):
         N = lambda n_: n_ + k
         g, ok, sn, rf, vsn, bst, pu = N("OVG"), N("OVOK"), N("OVSN"), N("OVRF"), N("OVVS"), N("OVBST"), N("OVPU"); xq = 139.7
         _, m = s.lane((50.8, y0), 1, raw, [("w", 22.86), ("m", "t"), ("w", xq - 5.08 - 73.66)]); s.HL(raw, "input", 50.8, y0, 180)
         s.hang(m["t"], raw, [("s", "DR", s.ref("D"), tvs, FP["smc"], "GND"), ("g", "GND")])
         s.C("NFET_H_DS", s.ref("Q"), fet, xq, y0, {"3": raw, "2": out, "1": g})
         s.W((xq, y0 + 5.08), (xq, y0 + 10.16)); s.lane((xq, y0 + 10.16), -1, g, [("w", 7.62), loc(g)])
-        endl = [("m", "f"), ("w", 12.7), ("u", "+5V")] if out == "+5V" else [("m", "f"), ("w", 12.7), ("hl", "V33S", "output")]
+        endl = [("m", "f"), ("w", 12.7), ("u", "+5V")]
         _, m = s.lane((xq + 5.08, y0), 1, out, [("w", 15.24), ("m", "c"), ("w", 20.32)] + endl); s.hang(m["c"], out, [cap("22u 10V", "GND", "c1206"), ("g", "GND")])
         if out == "+5V": s.PW("PWR_FLAG", *m["f"])
         # gate driver
@@ -1303,7 +1289,7 @@ def rail_cutoff():
         s.lane(P("INP"), -1, ok, [("w", 15.24), loc(ok)]); s.lane(P("EN/UVLO"), -1, ok, [("w", 15.24), loc(ok)])
         for nm in ("INP_G", "DIODE"): s.lane(P(nm), -1, "GND", G)
         for nm in ("TMR", "IWRN", "IMON"): s.lane(P(nm), 1, "GND", G)
-        o = lambda: [("u", "+5V")] if out == "+5V" else [("hl", "V33S", "output")]
+        o = lambda: [("u", "+5V")]
         s.lane(P("PU"), 1, pu, [("w", 2.54), res("10R", g), ("w", 5.08), loc(g)]); s.lane(P("PD"), 1, g, [("w", 5.08), loc(g)])
         s.lane(P("BST"), 1, bst, [("w", 2.54), cap("220n 25V", out), ("w", 12.7)] + o()); s.lane(P("SRC"), 1, out, [("w", 27.94)] + o()); bb.gnd_bottom(s, u, ["GND"])
         # comparator, latched by the diode from its reference input to its output
@@ -1317,15 +1303,15 @@ def rail_cutoff():
         _, m = s.lane(C_("OUT"), 1, ok, [("w", 12.7), ("m", "p"), ("w", 15.24), ("m", "f"), ("w", 12.7), loc(ok)]); s.hang(m["p"], ok, [res("100k", "GND"), ("g", "GND")])
         xf, yf = s.hang(m["f"], ok, [("w", 5.08), ("s", "DR", s.ref("D"), "BAT54", FP["sod123"], "OUT_FLT_N"), ("w", 2.54)]); s.lane((xf, yf), 1, "OUT_FLT_N", [("w", 7.62), ("hl", "OUT_FLT_N", "output")]); bb.gnd_bottom(s, uc, ["GND"])
     s.T("NOTES\n"
-        "1. If the 5 V or 3.3 V converter fails shorted, its output heads for pack voltage. The comparator opens the series FET within about 2 to 3 us (calculated),\n"
-        "   above 5.8 V on the 5 V rail and above 3.7 V on the 3.3 V rail. No firmware is involved.\n"
-        "2. The loads then see a short peak of about 6.5 V and 4.4 V (calculated from L, C and 54.6 V in). Measure this on the bench.\n"
+        "1. If the 5 V converter fails shorted, its output heads for pack voltage. The comparator opens the series FET within about 2 to 3 us (calculated),\n"
+        "   above 5.8 V. No firmware is involved.\n"
+        "2. The loads then see a short peak of about 6.5 V (calculated from L, C and 54.6 V in). Measure this on the bench.\n"
         "3. The cutoff latches: the BAT54 pulls the comparator's reference low. It resets only when the converter has been off and its output is near zero.\n"
         "4. The TVS holds the converter's own output near 10 V until the cell monitor or F1 cuts the pack current. So a failed converter normally turns the whole board off.\n"
         "   OUT_FLT_N stays low, and firmware must stop retrying after a few attempts. The board then needs repair.\n"
-        "5. U1301 and U1303 are used only as gate drivers: their current sensing is tied off. U1303 runs from the protected +5V because it needs at least 3.5 V.\n"
-        "6. Everything here runs from +3V3P, so it draws nothing in standby. Without it, both FETs are off.\n"
-        "7. CHECK: peak voltages, tied-off CS pins of the TPS48111 with TI, trip points against load steps, leakage of the TVS at 5.0 and 3.4 V.", 30.48, 345.44)
+        "5. U1301 is used only as a gate driver: its current sensing is tied off.\n"
+        "6. Everything here runs from +3V3P, so it draws nothing in standby. Without it, the FET is off.\n"
+        "7. CHECK: peak voltages, tied-off CS pins of the TPS48111 with TI, trip points against load steps, leakage of the TVS at 5.0 V.", 30.48, 345.44)
     return s
 
 def pack_switch(s, k, uref, jref, title, jfp, en):          # protected high-side switch for pack voltage; k = prefix of its nets
@@ -1605,7 +1591,7 @@ def root_sheet(subs, left, right, what):
     s = Sheet("root", "BattHub %s - top level" % what, base=900, paper=("A1", 841, 594) if what == "core" else ("A2", 594, 420)); xr = 411.48 if what == "core" else 350.52
     names = {"pack_monitor": "Pack input and cell monitor", "balance_relays": "Balance lead relays", "protector": "Second-level protector", "charger": "Balance charger", "usb_in": "Charge port", "controller": "Controller",
              "ext_supply": "Bench supply and switchover", "wifi": "WiFi processor header", "indicators": "Plug for lights and buzzer", "module_ports": "Module ports", "module_link": "Plug, supply and controller", "switches": "Switches", "output": "USB-C output", "pc_link": "Computer plug",
-             "robot_power": "5 V supply, fan and lidar", "rail_cutoff": "5 V and 3.3 V cutoff", "switched_outputs": "Spare outputs and screen", "adj_supply": "Converter and voltage jumpers", "input_switch": "Input switch", "claw": "Protected switch", "motor_supply": "Adjustable motor supply", "motor": "Motor output and brake"}
+             "robot_power": "5 V supply, fan and lidar", "rail_cutoff": "5 V cutoff", "screen": "Screen", "adj_supply": "Converter and voltage jumpers", "input_switch": "Input switch", "claw": "Protected switch", "motor_supply": "Adjustable motor supply", "motor": "Motor output and brake"}
     nets, sheets, page = {}, [], 2
     for side, x, lst in (("L", 25.4, left), ("R", xr, right)):
         yy, w = 22.86, 50.8
@@ -1634,9 +1620,8 @@ def root_sheet(subs, left, right, what):
 NM = lambda k: "BattHub-" + k
 USBC_USE = dict(PB6="BUS", PC13="RUN", PA0="IANA1", PA1="VMON1", PA2="SW1_N", PA3="RQ_OUT1", PA4="VSET1", PA5="TS_MOD", PB0="PC_SHDN", PB1="PC_HALTED", PB10="PC_TX", PB11="PC_RX", PB2="ADDR", PB13="SCL2", PB14="SDA2", PB15="CC2_1", PA8="CC1_1",
                 PA9="GND", PA10="GND", PA13="SWDIO", PA14="SWCLK", PA15="OUT_FLT_N", PB9="LED", NRST="NRST")
-LV_USE = dict(PB6="BUS", PC13="RUN", PA0="TS_MOD", PA1="ADDR", PA2="SCR_TX", PA3="SCR_RX", PA4="SWF_N", PA5="SWL_N", PA6="SW5A_N", PA7="SW5B_N", PB0="SW3A_N", PB1="SW3B_N", PB2="A5_EN", PB10="RQ_FAN", PB11="RQ_LID", PB12="RQ_5A", PB13="RQ_5B",
-              PB14="RQ_3A", PB15="RQ_3B", PA8="EN_SCR", PC6="FLT_5A", PC7="FLT_5B", PA15="FLT_33", PD0="FLT_SCR", PD1="OUT_FLT_N", PB9="LED", PA13="SWDIO", PA14="SWCLK", NRST="NRST")
 SMALL = dict(PB6="BUS", PA12="RUN", PC15="ADDR", PC14="LED", PA13="SWDIO", PA14="SWCLK", NRST="NRST", PA3="TS_MOD")
+LV_USE = dict(SMALL, PB7="SWF_N", PB0="SWL_N", PA11="RQ_FAN", PA1="RQ_LID", PA0="A5_EN", PA2="SCR_TX", PA3="SCR_RX", PA4="EN_SCR", PA5="TS_MOD", PA6="FLT_SCR", PA7="OUT_FLT_N")
 ADJ_USE = dict(SMALL, PB7="SWV_N", PA11="RQ_ADJ", PA4="OUT_FLT_N", PA6="V_SET", PA0="V_MON", PA1="I_MON", PA2="PC_TX", PA3="PC_RX", PA5="TS_MOD", PA7="PC_SHDN", PB0="PC_HALTED")
 SW_USE = dict(SMALL, PA2="BR_SNS", PA6="BR_RQ", PB7="SWC_N", PA11="RQ_CLAW", PA7="M_PRE", PB0="M_ON", PA4="M_FAULT", PA0="M_VMON")
 MOT_USE = dict(SMALL, PB7="SWX_N", PA11="RQ_MOT", PA6="M_SET", PA7="M_PRE", PB0="M_ON", PA4="M_FAULT", PA0="M_VMON", PA1="M_IMON", PA2="BR_SNS")
@@ -1649,12 +1634,11 @@ BOARDS = {
               output, lambda: pc_link("USB-C module", True),
               lambda: switches("USB-C module", [("USB-C", "SW1_N", "RQ_OUT1", "EN_OUT1", False)],
                 "7. As built, the switch and RUN ask a computer on J601 to shut down first, and the controller cuts the power at most 30 s later, or at once if none is plugged in.\n   Bridge JP1701 to cut at once in hardware.\n")), 2),
-    "lowvolt": ((lambda: module_link("low-voltage module", "STM32G030C8T6", LV_USE,
+    "lowvolt": ((lambda: module_link("low-voltage module", "STM32G030F6P6", LV_USE,
                 "6. SCR_TX and SCR_RX are USART2, for the screen. The screen talks to this controller, which passes its messages on over BUS.\n"
-                "7. RT1501 sits next to the 5 V converter."),
-              robot_power, rail_cutoff, switched_outputs,
-              lambda: switches("low-voltage module", [("FAN", "SWF_N", "RQ_FAN", "FAN_EN", True), ("LIDAR", "SWL_N", "RQ_LID", "LID_EN", True), ("5V A", "SW5A_N", "RQ_5A", "EN_5A", True),
-                                                      ("5V B", "SW5B_N", "RQ_5B", "EN_5B", True), ("3V3 A", "SW3A_N", "RQ_3A", "EN_3A", True), ("3V3 B", "SW3B_N", "RQ_3B", "EN_3B", True)], "")), 2),
+                "7. RT1501 sits next to the 5 V converter. Every pin of the controller is used."),
+              robot_power, rail_cutoff, screen,
+              lambda: switches("low-voltage module", [("FAN", "SWF_N", "RQ_FAN", "FAN_EN", True), ("LIDAR", "SWL_N", "RQ_LID", "LID_EN", True)], "")), 2),
     "adjustable": ((lambda: module_link("adjustable supply module", "STM32G030F6P6", ADJ_USE, "6. RT1501 sits next to L1601.\n7. V_SET is PA6 (TIM3): a PWM signal that sets the output voltage. It has to run before RQ_ADJ goes high.\n8. PC_TX and PC_RX are USART2. Every pin of the controller is used."), adj_supply, input_switch, lambda: pc_link("adjustable supply module"),
               lambda: switches("adjustable supply module", [("OUTPUT", "SWV_N", "RQ_ADJ", "ADJ_EN", False)], "7. RQ_ADJ is pulled low on the adj_supply sheet, so this output is off until the controller has set its voltage.\n8. As built, the switch and RUN ask a computer on J601 to shut down first, and the controller cuts the power at most 30 s later, or at once if none is plugged in.\n   Bridge JP1701 to cut at once in hardware.\n")), 2),
     "switch": ((lambda: module_link("switch module", "STM32G030F6P6", SW_USE, "6. The core tells this module how many cells the pack has, for the lockout in note 6 of the claw sheet.\n7. RT1501 sits next to Q801.\n8. U1501 makes 5 V here, for the brake driver, and U1502 makes 3.3 V.", five=True), claw,
