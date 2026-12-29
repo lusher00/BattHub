@@ -10,6 +10,7 @@
       "intersheets_ref_short": false,
       "intersheets_ref_prefix": "[",
       "intersheets_ref_suffix": "]"
-    }
+    },
+    "page_layout_descr_file": "../BattHub.kicad_wks"
   }
 }

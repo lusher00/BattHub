@@ -1,9 +1,0 @@
-(kicad_sch (version 20230121) (generator eeschema)
-(uuid "3338efbd-8a62-525b-8360-96441b9d62b8")
-(paper "A4")
-(title_block (title "Overcharge stop, notes") (date "2026-12-28") (rev "A0") (company "BattHub") (comment 1 "Battery core"))
-(lib_symbols
-
-)
-(text "NOTES\n1. Same circuit as BusBar, extended to 13 cells. Pin numbers, 1k / 100n input filters and 300R / 100n VDD\n     filter as there (SLUSE36).\n2. Cells 1-13 on V1-V13. V14-V16 are tied to V13 (top of stack).\n3. BQ7721606: trips at 4.275 V per cell after 1 s. COUT (active high) forces the charger off on the\n     Balance charger pages.\n4. With an adapter cable for fewer cells, the unused inputs read 0 V. Undervoltage detection ignores\n     inputs below 0.5 V." (at 19 19.5 0) (effects (font (size 2.8 2.8)) (justify left top)) (uuid "7608e819-b4c5-5105-b562-69af12577bc3"))
-)

@@ -1,9 +1,0 @@
-(kicad_sch (version 20230121) (generator eeschema)
-(uuid "227f770b-97d6-58fe-990d-00ee17d35f03")
-(paper "A4")
-(title_block (title "Input switch, notes") (date "2026-12-28") (rev "A0") (company "BattHub") (comment 1 "Adjustable module"))
-(lib_symbols
-
-)
-(text "NOTES\n1. Switches the pack voltage to the converter on the Adjustable supply pages. It sits on the input because\n     the usual output cutoff chips need 3.5 V or more, and this output can be 3.3 V.\n2. If a converter transistor fails short, AOK goes low and U1901 opens Q1901 in about 1 us, before pack\n     voltage reaches the load. No firmware is involved.\n3. Short circuit inside the converter: opens in about 1.2 us above 25 A (5k9 on ISCP). Overload: above\n     about 12 A for about 15 ms. Both stay off (100k across the timer capacitor) until the output's switch\n     is turned off and on. OUT_FLT_N goes low.\n4. Turn-on: 100k and 22n raise ADJ_IN at about 4 V per ms, so the input capacitors take less than 0.1 A.\n     The converter starts about 50 ms after ADJ_EN, when that is done. ADJ_EN low stops the converter and\n     the input switch at once.\n5. I_MON: 0.18 V per amp of input current.\n6. CHECK: Kelvin connections to R1901, charge pump load of the 100k, footprint of U1901 (19 pins, no pin\n     16), L and A suffixes of the TPS48111." (at 19 19.5 0) (effects (font (size 2.8 2.8)) (justify left top)) (uuid "fd341986-202d-5622-88a7-4f674d1b2687"))
-)

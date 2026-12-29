@@ -595,7 +595,7 @@ def finalize(s):
             if a[0] < b[2] - m and c_[0] > b[0] + m and a[1] < b[3] - m and c_[1] > b[1] + m:
                 errs.append("WIRE through %s: %s-%s" % (nme, a, c_))
     for nme, b, k, o in boxes:
-        if b[0] < 12 or b[1] < 12 or b[2] > s.paper[1] - 12 or b[3] > s.paper[2] - 12: errs.append("off sheet: " + nme)
+        if b[0] < 12 or b[1] < 12 or b[2] > s.paper[1] - 12 or b[3] > s.paper[2] - 12: errs.append("off sheet: %s %s" % (nme, tuple(round(v, 1) for v in b)))
     for a, b in segs:
         if min(a[0], b[0]) < 12 or min(a[1], b[1]) < 12 or max(a[0], b[0]) > s.paper[1] - 12 or max(a[1], b[1]) > s.paper[2] - 12: errs.append("wire off sheet %s" % (a,))
     errs += pin_rule(s, segs)

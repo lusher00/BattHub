@@ -1,9 +1,0 @@
-(kicad_sch (version 20230121) (generator eeschema)
-(uuid "646e9219-4e4a-500f-8e6e-c2242f2cf6e7")
-(paper "A4")
-(title_block (title "Plug and controller, notes") (date "2026-12-28") (rev "A0") (company "BattHub") (comment 1 "USB-C module"))
-(lib_symbols
-
-)
-(text "NOTES\n1. The same plug, bus and supply circuit is on every module. The lead has the same plug on both ends,\n     wired 1 to 1.\n2. BUS is a one-wire serial line shared by all modules, on USART1 in single-wire mode (PB6). JP1501 gives\n     a second module of the same kind its own address.\n3. RUN is high while the main switch is closed, and while the core switches the outputs off in order after\n     that. The Switches pages cuts the outputs without firmware when it is low or its wire breaks.\n4. At start the outputs stay off until the core starts the sequence. If the core goes silent later, the\n     module keeps them as they are, except where a note says otherwise. Its switches and its short-circuit\n     cutoffs do not need the bus.\n5. U1501 supplies this module's own 3.3 V, about 150 mA. It runs only while the core feeds the port, so a\n     module draws nothing in standby. Fault lines without a resistor use the controller's internal pull-\n     ups.\n6. Same chip as the core: it has the USB-C PD hardware and the DAC that sets the output voltage. The core\n     tells it the power limit, for example lower on a 4S pack.\n7. PA9 and PA10 are grounded: they switch the chip's own USB-C pull-downs, which a power source must not\n     have.\n8. RT1501 sits next to the converter.\n9. PC_TX and PC_RX are USART3." (at 19 19.5 0) (effects (font (size 2.8 2.8)) (justify left top)) (uuid "ec7daaaa-5ed9-5b07-bb0f-9bb2e3ae15c1"))
-)
