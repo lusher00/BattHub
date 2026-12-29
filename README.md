@@ -2,7 +2,7 @@
 
 A battery core and a set of small power modules for 3S to 13S LiPo packs. The core balance charges the pack from USB-C or a 12 to 28 V supply, protects it, and has six identical module ports. The modules make USB-C PD, 5 V, an adjustable 3.3 to 24 V, and switched battery power, and all of them fit on one panel. A bench supply can also run everything with or without the pack.
 
-This is a schematic draft. There is no board layout or firmware, and nothing has been built, simulated or tested.
+This is a schematic draft. There is no board layout or firmware, and nothing has been built or tested. Only the supply modules’ control loops have been simulated, with simplified models.
 
 ![BattHub block diagram](docs/block-diagram.png)
 

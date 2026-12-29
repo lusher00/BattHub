@@ -130,7 +130,7 @@ With 12 V motors, leave both open. No firmware setting can then ask for more tha
 | 300 W | 6S or more, and 20 to 30 V | About the same | up to 17 W |
 | 450 W, 15 A at 30 V | 8S or more, and a two-phase converter | About 25 cm² more | 20 to 25 W |
 
-Areas and heat are first-order estimates. The converter’s control loop still has to be simulated.
+Areas and heat are first-order estimates. The motor converter’s control loop still has to be simulated.
 
 ### Braking on the motor module
 

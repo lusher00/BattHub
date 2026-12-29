@@ -655,7 +655,7 @@ def adj_supply():
     s.IC("LM51770", U, "LM51770", 187.96, yt + 2.54 + y.ht, nn, "Package_SO:HTSSOP-38-1EP_4.4x9.7mm_P0.5mm_EP3.3x4.7mm")
     c0 = len(s.comps)
     pl, pr = stage_ns(s, U, dict(VIN="VIN", CSA="CSA", CSB="CSB", HO1="HO1", HB1="HB1", SW1="SW1", LO1="LO1", LO2="LO2", SW2="SW2", HB2="HB2", HO2="HO2", ISP="VOUT"),
-                      yt, PY, dict(rcs="4m 3W", rout="", fet="BSC0805LS", l="10u 10A", cin=["4u7 100V"] * 4, cmid=["4u7 100V"] * 3, cout=["4u7 100V"] * 2 + ["220u 35V"], ind_sense=True))
+                      yt, PY, dict(rcs="4m 3W", rout="", fet="BSC0805LS", l="10u 10A", cin=["4u7 100V"] * 4, cmid=["4u7 100V"] * 3, cout=["4u7 100V"] * 2 + ["220u 35V 20m"], ind_sense=True))
     for c in s.comps[c0:]:
         c["nets"] = {k: dict(PIN="ADJ_IN", POUT="ADJ_P", PMID="ADJ_P").get(v, v) for k, v in c["nets"].items()}
         if c["value"] == "10u 10A": c["fp"] = "Inductor_SMD:L_Bourns_SRP1245A"
@@ -725,8 +725,10 @@ def adj_supply():
         "7. The 60 W limit above 12 V is firmware: it reads V_MON and the input current and turns the output off beyond it. Hardware allows up to 5 A at 24 V until the input switch trips.\n"
         "8. An empty 3S pack (9 V) at 60 W needs about 7.2 A in, 9 A in dips to 7.5 V. The port fuse is 10 A.\n"
         "9. RT1501 sits next to L1601 and Q1601. Heat, first-order estimate: 4 to 6 W at 60 W. Needs copper on both sides.\n"
-        "10. CHECK: loop compensation, SLOPE and the current-limit loop (4k99, 100n) by simulation at every voltage, ripple current of the 220u, DTRK before and during soft start and at low duty, CFG table,\n"
-        "   height of the output blip with no jumper bridged, footprint of L1601 (SRP1265A).", 30.48, 325.12)
+        "10. CHECK: load steps with the input near the output voltage (not simulated), the current-limit loop (4k99, 100n, about 80 Hz: until it acts, R1601 limits the current), DTRK before and during soft start and at low duty, CFG table,\n"
+        "   height of the output blip with no jumper bridged, footprint of L1601 (SRP1265A).\n"
+        "11. The 220u must be a low-ESR hybrid type, 20 mohm and 2.5 A ripple (EEHZA1V221V, LCSC C454357). With an ordinary one (150 mohm) the loop is close to oscillating at 12 V from an empty 3S pack.\n"
+        "    Loop, calculated and simulated with a simplified model from 3.3 to 24 V: phase margin 60 degrees or more, 49 with 1000 uF at the load. On a full load step it dips 7 % at most and rises 10 % at most (3.3 V from a 13S pack), back in 1 to 1.5 ms.", 30.48, 325.12)
     return s
 
 def input_switch():
@@ -817,7 +819,8 @@ def robot_power():
         "   It replaces the 5 V that used to come back from the Raspberry Pi. It is off until A5_EN is high. V5RAW reaches +5V through the cutoff on the rail_cutoff sheet.\n"
         "2. U1002, U1003: current-limited switches for the fan and the lidar, about 1.0 A each. They hold that current into a short, and the controller then turns the output off.\n"
         "3. OUT_FLT_N is shared by the fan, the lidar and the cutoff. The controller tells the sources apart by switching them one at a time.\n"
-        "4. CHECK: loop compensation (values are from TI's example for another voltage), fan and lidar current, footprint of U1001.", 30.48, 223.52)
+        "4. CHECK: load step at 5 V, fan and lidar current, footprint of U1001.\n"
+        "5. Loop, calculated and simulated with a simplified model: crossover 29 to 34 kHz, phase margin 42 degrees or more, dip 0.2 V when 0.3 A jumps to 2.9 A.", 30.48, 223.52)
     return s
 
 def output():
@@ -842,10 +845,10 @@ def output():
     s.hang((m["a"][0] - 20.32, m["a"][1]), N("EN_OUT"), [res("100k", "GND"), ("g", "GND")])
     L(U1, "PFM", "GND", G)
     L(U1, "CONFIG", "CFG", [("w", 2.54), res("29k4", "GND")] + G); L(U1, "RT", "RT", [("w", 2.54), res("54k9", "GND")] + G)
-    _, m = L(U1, "EXTCOMP", "COMP", [("w", 40.64), ("m", "a"), ("w", 7.62), res("5k76", "CMP1"), ("w", 2.54), cap("6n8", "GND")] + G)
+    _, m = L(U1, "EXTCOMP", "COMP", [("w", 40.64), ("m", "a"), ("w", 7.62), res("12k", "CMP1"), ("w", 2.54), cap("4n7", "GND")] + G)
     _, mv = L(U1, "VDDA", "VDDA", [("w", 17.78), ("m", "v")]); s.hang(mv["v"], "VDDA", [cap("100n", "GND"), ("g", "GND")])
     L(U1, "VCC", "VCC", [("w", 2.54), cap("4u7", "GND", "c0805")] + G)
-    s.hang(m["a"], "COMP", [cap("47p", "GND"), ("g", "GND")])
+    s.hang(m["a"], "COMP", [cap("10p", "GND"), ("g", "GND")])
     # power path: inductor, shunt
     xs, ys = s.P(U1, "SW")
     s.lane(s.P(U1, "SW4"), 1, "SW", [("w", 15.24)]); xb = s.P(U1, "SW4")[0] + 15.24; s.W((xb, s.P(U1, "SW4")[1]), (xb, ys))
@@ -933,8 +936,10 @@ def output():
         "   It is there for a shorted high-side FET in the LM70880. The output FET is a 100 V part so that it can hold off the pack. The controller\n"
         "   then asks the core to open the pack FETs. PFM is grounded (forced PWM) so that the converter can pull its own output down when the set voltage drops.\n"
         "   Firmware must ramp VSET, not step it, and trim it with VMON: with 1 % resistors 5 V can start out 0.5 V off.\n"
-        "7. CHECK: cutoff speed on the bench, gate driver with its output pulled low, SRC / ISENSE order against ST's reference board, loop compensation (values are TI's 5 V example), 20 V from a nearly empty 7S pack,\n"
-        "   footprints of the LM70880 and TCPP02-M18.", 30.48, 340.36)
+        "7. CHECK: cutoff speed on the bench, gate driver with its output pulled low, SRC / ISENSE order against ST's reference board, load step at 5 V, 20 V from a nearly empty 7S pack,\n"
+        "   footprints of the LM70880 and TCPP02-M18.\n"
+        "8. Loop (12k, 4n7, 10p), calculated and simulated with a simplified model from 5 to 20 V: crossover 3 to 56 kHz, phase margin 46 degrees or more with up to 470 uF at the load.\n"
+        "   Worst dip at 5 V, 0.5 to 5 A at once with no capacitor at the load: 0.6 V.", 30.48, 340.36)
     return s
 
 # --------------------------------------------------------------------------- controllers. The core and the USB-C module use the same chip.
