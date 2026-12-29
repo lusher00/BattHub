@@ -195,7 +195,7 @@ A **power state** names which outputs are on, and at what voltage. Off, Charging
 | --- | --- |
 | Do | Turn an output on or off, set a voltage, or ask a computer to shut down |
 | Then wait for | A fixed time, voltage reached, no fault, or a computer reporting “ready” or “halted” |
-| Time limit | From 1 ms to 60 s |
+| Time limit | From 1 ms to 5 minutes |
 | If it takes too long | Carry on, try again, or back out to another state |
 
 - **Tight timing:** the core loads each module with its steps in advance, then starts them all with one broadcast. Fixed times should land within about 1 ms of each other. That is a design target, not a measurement. A step that waits for a voltage or a computer adds a few milliseconds.
@@ -206,14 +206,19 @@ A **power state** names which outputs are on, and at what voltage. Off, Charging
 - **Switching off in order:** when the main switch opens, the core keeps the run wire high until the off sequence is done, 60 s at most. If the core’s controller is not running, the run wire drops by itself after about 0.1 s.
 - **What each module can see:** the USB-C, adjustable, switch and motor modules measure their output voltage. The six outputs of the low-voltage module only report “no fault”.
 
-The table can be changed from a laptop on the charge port or from a computer on a data plug, and saved as a file to copy to another BattHub. This is the starting table for the first robot. The router is only needed out of WiFi range, so its own switch decides: with the switch off, the sequence skips it without waiting, and nothing depends on it. Switched on later, it starts at once.
+The table can be changed from a laptop on the charge port or from a computer on a data plug, and saved as a file to copy to another BattHub. This is the starting table for the first robot. The router is only needed out of WiFi range, so its own switch decides: with the switch off, the sequence skips it without waiting. Switched on later, it starts at once.
 
 | Order | Switching on | Switching off |
 | --- | --- | --- |
-| 1 | Pi, and the router if its switch is on | Claw, within a few milliseconds |
-| 2 | Fan and lidar, once the 5 V supply is good | Ask the Bone and the Pi to shut down |
-| 3 | Bone | Bone and Pi, each once it has halted, 30 s at most |
-| 4 | Claw, once the Bone reports “ready” | Lidar, fan, and the router if it is on |
+| 1 | Router, only if its switch is on, then wait 60 s for its WiFi | Claw, within a few milliseconds |
+| 2 | Pi | Ask the Bone and the Pi to shut down |
+| 3 | Fan and lidar, once the 5 V supply is good | Bone and Pi, each once it has halted, 30 s at most |
+| 4 | Bone | Lidar, fan, and the router if it is on |
+| 5 | Claw, once the Bone reports “ready” | |
+
+- **Why the router goes first:** the Pi and the Bone prefer its WiFi. If it is missing when they boot, they join another network and stay there until they are told to change or reboot.
+- **The 60 s is an estimate,** because the router does not report when it is ready. Measure it from power-on until its WiFi appears, and add a margin.
+- **Router switched on later:** the core tells both computers over their data plugs once the wait is over, and their service program can move them to the router’s WiFi without a reboot.
 
 ### Bench supply: charge, run, or both
 
