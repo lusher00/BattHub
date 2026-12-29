@@ -55,7 +55,6 @@ The core works alone as a balance charger and battery protector. It has six iden
 | Adjustable module | 3.3 to 24 V, about 60 W, set by a solder jumper. 12 V for the Bone. The same data plug | One |
 | Switch module | Battery voltage for the claw, with a brake resistor plug | One |
 | Motor module, optional | 3.6 to 30 V for the motors, with a brake | One |
-| Indicator board | Four charge lights and a buzzer on a plug-in lead, mounted where they can be seen | None |
 
 Every module lead has the same plug on both ends, a 4-way plug-in screw terminal with two power and two signal contacts:
 
@@ -73,7 +72,7 @@ Every module lead has the same plug on both ends, a 4-way plug-in screw terminal
 
 Rules for a module: accept 60 V in, make its own low-voltage supply, keep its loads off until the run wire is high, have at most about 100 µF at its input, protect its own outputs, and never feed energy back, except braking energy from the claw.
 
-The basic set fits on one panel of about 180 x 180 mm: the core, two USB-C, low voltage, adjustable, two switch modules and the indicator board. JLC [charges assembly setup again for each extra design](https://jlcpcb.com/help/article/pcb-assembly-price), about $51 for boards with parts on both sides, so roughly $205 more per order. The indicator board has only through-hole parts and can be soldered by hand. Later orders can hold only the modules that change.
+The basic set fits on one panel of about 180 x 175 mm: the core, two USB-C, low voltage, adjustable and two switch modules. JLC [charges assembly setup again for each extra design](https://jlcpcb.com/help/article/pcb-assembly-price), about $51 for boards with parts on both sides, so roughly $205 more per order. Later orders can hold only the modules that change.
 
 ### Connectors
 
@@ -91,7 +90,7 @@ Every wire the installer connects goes into a plug-in screw terminal (Phoenix st
 
 ### Charge lights and buzzer
 
-Four lights for the charge level and a low-battery buzzer sit off the core on a 6-wire lead, so they can go where they are seen and heard. The small indicator board carries them; four panel LEDs and a 3 V active buzzer wired to the same plug work too. The core has the resistors and the protection, and runs normally with nothing plugged in.
+Four lights for the charge level and a low-battery buzzer sit off the core on a 6-wire lead, so they can go where they are seen and heard. They are ordinary panel parts wired to the plug: four LEDs without built-in resistors and a 3 V active buzzer, 30 mA or less. No extra board is needed. The core has the resistors and the protection, and runs normally with nothing plugged in.
 
 ### Motor module: adjustable motor supply
 
@@ -438,9 +437,8 @@ BattHub is a battery core plus modules, wired together inside the robot. The lim
 | Adjustable module | About 45 x 54 mm | 22 to 26 cm² |
 | Switch module, each | About 40 x 50 mm | 18 to 21 cm² |
 | Motor module, optional | About 95 x 55 mm | 42 to 50 cm², parts on one side |
-| Indicator board | About 40 x 16 mm | 6 to 7 cm² |
 
-The core goes in end first. All sizes assume parts on both sides, except the motor module, whose back lies flat against the chassis. They are calculated from part sizes; nothing has been placed yet. The basic set adds up to about 256 cm², against 151 cm² for the earlier single board. The extra area is plugs, port fuses, and a supply and controller on every module.
+The core goes in end first. All sizes assume parts on both sides, except the motor module, whose back lies flat against the chassis. They are calculated from part sizes; nothing has been placed yet. The basic set adds up to about 250 cm², against 151 cm² for the earlier single board. The extra area is plugs, port fuses, and a supply and controller on every module.
 
 Each output makes about 2.5 to 3.2 W of heat at 60 W.
 
@@ -455,7 +453,7 @@ This board was chosen for a 4S robot that runs a Raspberry Pi and a 5 V pocket r
 | Pi 5 at 5 V, 5 A | Yes on paper, from the 5 V output; its connector needs changing | One USB-C module | An output designed for it |
 | Router at 5 V | Adjustable output set to 5.0 V, up to 3 A | The second USB-C module | Second output |
 | Charge with both connected | Yes, it has its own charge port | Yes, it has its own charge port | Only with a separate charge port |
-| Estimated board area | 184 cm² (230 x 80 mm) | About 256 cm² over eight boards, with the claw pass-through, Bone, fan and lidar outputs | 40 to 55 cm², plus the charge port |
+| Estimated board area | 184 cm² (230 x 80 mm) | About 250 cm² over seven boards, with the claw pass-through, Bone, fan and lidar outputs | 40 to 55 cm², plus the charge port |
 
 A Pi 5 [asks only for 5 V](https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-009856-WP-1-USB%20Power%20delivery%20on%20Raspberry%20Pi%205.pdf). If it is not offered 5 A, it still runs, but limits its USB ports to 600 mA in total instead of 1.6 A.
 

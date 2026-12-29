@@ -1592,7 +1592,7 @@ def indicators():                                          # core: plug for the 
     s.IC("CONN6_IND", J, "LIGHTS AND BUZZER", 320.04, 119.38 + y.hh0, nets, TB(6, "2.54"))
     for p, net in nets.items(): s.lane(s.P(J, p), -1, net, [("w", 5.08), loc(net)] if net != "GND" else [("w", 2.54), ("g", "GND")])
     s.T("NOTES\n"
-        "1. J2101 takes a 6-wire lead to the lights and buzzer, wherever they can be seen and heard. The small indicator board fits it, and so do four panel LEDs and any 3 V active buzzer.\n"
+        "1. J2101 takes a 6-wire lead to the lights and buzzer, wherever they can be seen and heard. Use four panel LEDs without built-in resistors and any 3 V active buzzer that draws 30 mA or less.\n"
         "2. LEDs: plus side to L1-L4, minus side to GND. The resistors are here on the core, about 4 mA for a red LED. Buzzer: plus to pin 5, minus to GND, at most about 30 mA.\n"
         "3. The four lights show the charge level while the core is awake, and blink while charging. They are dark in standby. Both are set by firmware.\n"
         "4. The buzzer sounds before a low battery cuts the outputs, and on a fault. BUZ_N low = on. It is off when the controller is not running.\n"
@@ -1600,26 +1600,11 @@ def indicators():                                          # core: plug for the 
         "6. A wire of this lead that touches pack voltage burns its resistor open. The clamp keeps it away from the controller for that moment.\n"
         "7. CHECK: note 6 at 54.6 V on the bench, brightness with the chosen LED colours (blue and white are dim at 3.3 V), loudness at about 2.4 V.", 30.48, 187.96)
     return s
-def indicator():                                           # the small board on the end of that lead
-    s = Sheet("indicator", "BattHub indicator - Lights and buzzer", base=2200, paper=("A4", 297, 210)); G = [("w", 2.54), ("g", "GND")]
-    y = SY["CONN6_IND"]; J = "J2201"; nets = {"L1": "LA1", "L2": "LA2", "L3": "LA3", "L4": "LA4", "BUZZER": "BUZ_O", "GND": "GND"}; LOCAL.update(set(nets.values()) - {"GND"})
-    s.IC("CONN6_IND", J, "FROM CORE", 88.9, 45.72 + y.hh0, nets, TB(6, "2.54"))
-    for p, net in nets.items(): s.lane(s.P(J, p), -1, net, [("w", 5.08), loc(net)] if net != "GND" else [("w", 2.54), ("g", "GND")])
-    for i, col in enumerate(("RED", "YELLOW", "GREEN", "GREEN")):
-        net = "LA%d" % (i + 1); x = 142.24 + 30.48 * i; s.lane((x, 45.72), -1, net, [("w", 5.08), loc(net)]); s.hang((x, 45.72), net, [("s", "D", s.ref("D"), col + " 3mm", "LED_THT:LED_D3.0mm", "GND"), ("g", "GND")])
-    x, y = 157.48, 99.06; _, m = s.lane((x, y), -1, "BUZ_O", [("w", 5.08), loc("BUZ_O")]); _, m = s.lane((x, y), 1, "BUZ_O", [("w", 5.08), ("m", "d"), ("w", 30.48)])
-    s.hang(m["d"], "BUZ_O", [("s", "DR", s.ref("D"), "1N4148", "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal", "GND"), ("g", "GND")]); s.C("CONN2", "LS2201", "TMB09A03 3V BUZZER", x + 40.64, y, {"1": "BUZ_O", "2": "GND"}, "BattHub:Buzzer_D9.0mm_TMB09A03"); s.W((x + 35.56, y + 2.54), (x + 33.02, y + 2.54), (x + 33.02, y + 5.08)); s.PW("GND", x + 33.02, y + 5.08)
-    s.T("NOTES\n"
-        "1. Breaks off the same panel, all through-hole parts, so it can be soldered by hand. Mount it where the lights can be seen. A 6-wire lead goes to J2101 on the core, 1 to 1.\n"
-        "2. The LEDs' resistors are on the core. Any 3 mm LED of about 2 V works.\n"
-        "3. LS2201 is an active buzzer: it makes its own tone from 2 to 5 V. Pin 1 is plus.\n"
-        "4. CHECK: pin spacing and polarity of LS2201 against the part that is bought.", 30.48, 152.4)
-    return s
 
 def root_sheet(subs, left, right, what):
     s = Sheet("root", "BattHub %s - top level" % what, base=900, paper=("A1", 841, 594) if what == "core" else ("A2", 594, 420)); xr = 411.48 if what == "core" else 350.52
     names = {"pack_monitor": "Pack input and cell monitor", "balance_relays": "Balance lead relays", "protector": "Second-level protector", "charger": "Balance charger", "usb_in": "Charge port", "controller": "Controller",
-             "ext_supply": "Bench supply and switchover", "wifi": "WiFi processor header", "indicators": "Plug for lights and buzzer", "indicator": "Lights and buzzer", "module_ports": "Module ports", "module_link": "Plug, supply and controller", "switches": "Switches", "output": "USB-C output", "pc_link": "Computer plug",
+             "ext_supply": "Bench supply and switchover", "wifi": "WiFi processor header", "indicators": "Plug for lights and buzzer", "module_ports": "Module ports", "module_link": "Plug, supply and controller", "switches": "Switches", "output": "USB-C output", "pc_link": "Computer plug",
              "robot_power": "5 V supply, fan and lidar", "rail_cutoff": "5 V and 3.3 V cutoff", "switched_outputs": "Spare outputs and screen", "adj_supply": "Converter and voltage jumpers", "input_switch": "Input switch", "claw": "Protected switch", "motor_supply": "Adjustable motor supply", "motor": "Motor output and brake"}
     nets, sheets, page = {}, [], 2
     for side, x, lst in (("L", 25.4, left), ("R", xr, right)):
@@ -1680,7 +1665,6 @@ BOARDS = {
                 "8. RT1501 sits next to Q1101 and L1101. Firmware lowers the power above 90 C and stops at 105 C.\n"
                 "9. Use this instead of the switch module for the claw. Do not connect the claw to both.", rail="+3V3A", five=True),
               motor_supply, motor, lambda: switches("motor module", [("MOTOR", "SWX_N", "RQ_MOT", "M_EN", True)], "", rail="+3V3A")), 2),
-    "indicator": ((indicator,), 1),
 }
 def main():
     for key, (makers, k) in BOARDS.items():

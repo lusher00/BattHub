@@ -1,4 +1,0 @@
-(sym_lib_table
-  (version 7)
-  (lib (name "BattHub-indicator")(type "KiCad")(uri "${KIPRJMOD}/BattHub-indicator.kicad_sym")(options "")(descr ""))
-)
