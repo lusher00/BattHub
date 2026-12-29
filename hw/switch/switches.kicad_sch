@@ -227,7 +227,7 @@
 (symbol (lib_id "BattHub-switch:SWCONN2") (at 546.1 213.36 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "4de5d4cd-ffc2-51a0-a845-996b73afdebf")
 (property "Reference" "J1701" (at 546.1 212.09 0) (effects (font (size 1.27 1.27))))
 (property "Value" "SWITCHES" (at 546.1 214.63 0) (effects (font (size 1.27 1.27))))
-(property "Footprint" "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical" (at 546.1 213.36 0) (effects (font (size 1.27 1.27)) hide))
+(property "Footprint" "BattHub:KF2EDGR-2.54-2P" (at 546.1 213.36 0) (effects (font (size 1.27 1.27)) hide))
 (property "Datasheet" "" (at 546.1 213.36 0) (effects (font (size 1.27 1.27)) hide))
 (pin "1" (uuid "3187f682-5718-54cc-8845-dc18bd1d71eb"))
 (pin "2" (uuid "62002f4f-27a4-54a7-b202-1c1dbfdde22a"))

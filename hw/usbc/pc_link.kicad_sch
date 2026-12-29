@@ -153,7 +153,7 @@
 (symbol (lib_id "BattHub-usbc:CONN5_PC") (at 274.32 142.24 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "d8dcde47-78fd-507b-8e9e-6f304558cb3d")
 (property "Reference" "J601" (at 274.32 140.97 0) (effects (font (size 1.27 1.27))))
 (property "Value" "COMPUTER" (at 274.32 143.51 0) (effects (font (size 1.27 1.27))))
-(property "Footprint" "Connector_JST:JST_PH_B5B-PH-K_1x05_P2.00mm_Vertical" (at 274.32 142.24 0) (effects (font (size 1.27 1.27)) hide))
+(property "Footprint" "BattHub:KF2EDGR-2.54-5P" (at 274.32 142.24 0) (effects (font (size 1.27 1.27)) hide))
 (property "Datasheet" "" (at 274.32 142.24 0) (effects (font (size 1.27 1.27)) hide))
 (pin "1" (uuid "40393083-41d0-5fe2-ad33-4f9cfded129e"))
 (pin "2" (uuid "647196d3-9c25-5acb-850f-c112d0ad6d44"))

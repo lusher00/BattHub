@@ -591,7 +591,7 @@
 (symbol (lib_id "BattHub-core:CONN2R") (at 45.72 53.34 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "b4377a88-a396-53f5-a21b-27915e38b93c")
 (property "Reference" "J1901" (at 45.72 52.07 0) (effects (font (size 1.27 1.27))))
 (property "Value" "BENCH SUPPLY 12-28V" (at 45.72 54.61 0) (effects (font (size 1.27 1.27))))
-(property "Footprint" "Connector_AMASS:AMASS_XT30PW-M_1x02_P2.50mm_Horizontal" (at 45.72 53.34 0) (effects (font (size 1.27 1.27)) hide))
+(property "Footprint" "BattHub:KF2EDGR-5.08-2P" (at 45.72 53.34 0) (effects (font (size 1.27 1.27)) hide))
 (property "Datasheet" "" (at 45.72 53.34 0) (effects (font (size 1.27 1.27)) hide))
 (pin "1" (uuid "25fa7677-6d12-5aa0-bfa2-f762df7efd2d"))
 (pin "2" (uuid "2d5e53f8-1da6-5dc4-bcde-d0aa0f6b87ce"))

@@ -977,7 +977,7 @@
 (symbol (lib_id "BattHub-adjustable:CONN2") (at 441.96 45.72 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "af458cad-3370-512b-a179-da5d0e30b8f8")
 (property "Reference" "J1601" (at 445.77 45.72 0) (effects (font (size 1.27 1.27)) (justify left)))
 (property "Value" "ADJ OUT 5A" (at 445.77 48.26 0) (effects (font (size 1.27 1.27)) (justify left)))
-(property "Footprint" "Connector_JST:JST_VH_B2P-VH_1x02_P3.96mm_Vertical" (at 441.96 45.72 0) (effects (font (size 1.27 1.27)) hide))
+(property "Footprint" "BattHub:KF2EDGR-3.5-2P" (at 441.96 45.72 0) (effects (font (size 1.27 1.27)) hide))
 (property "Datasheet" "" (at 441.96 45.72 0) (effects (font (size 1.27 1.27)) hide))
 (pin "1" (uuid "e33568fa-eb61-5c0c-8306-032ba08616be"))
 (pin "2" (uuid "866ee0d0-25bb-58b3-abf1-daf27f0ef29b"))

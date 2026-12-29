@@ -18,6 +18,7 @@ This is a schematic draft. There is no board layout or firmware, and nothing has
 | `hw/adjustable/` | Adjustable supply module, 3.3 to 24 V, about 60 W |
 | `hw/switch/` | Protected battery switch module |
 | `hw/motor/` | Adjustable motor supply module, optional |
+| `hw/indicator/` | Charge lights and buzzer on a plug-in lead |
 | `hw/tools/` | Python generator for all schematics |
 
 Each board is its own KiCad project. The generator writes them all and checks every net against the intended connections. It also checks the drawing rule: every pin gets its own wire, leaving in the direction of the pin, and no two pins touch. It overwrites edits made to the schematics in KiCad:

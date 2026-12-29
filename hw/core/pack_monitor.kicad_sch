@@ -1855,7 +1855,7 @@
 (symbol (lib_id "BattHub-core:CONN2") (at 271.78 143.51 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "d4a33ab4-7733-565d-94f3-d1ce4f6340fe")
 (property "Reference" "J3" (at 271.78 151.13 0) (effects (font (size 1.27 1.27))))
 (property "Value" "PACK NTC" (at 271.78 153.67 0) (effects (font (size 1.27 1.27))))
-(property "Footprint" "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical" (at 271.78 143.51 0) (effects (font (size 1.27 1.27)) hide))
+(property "Footprint" "BattHub:KF2EDGR-2.54-2P" (at 271.78 143.51 0) (effects (font (size 1.27 1.27)) hide))
 (property "Datasheet" "" (at 271.78 143.51 0) (effects (font (size 1.27 1.27)) hide))
 (pin "1" (uuid "aa84c033-c1d5-53c2-ab6c-71e6c5287278"))
 (pin "2" (uuid "977d5435-a606-5d3c-898e-7e1ffa31f295"))
