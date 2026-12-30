@@ -17,7 +17,7 @@ There are three versions. Each has its own folder with pictures, a diagram and t
 
 - **Balance charging.** A cell monitor watches and balances every cell, and a separate chip stops the charger if a cell goes too high.
 - **Real isolation.** The master switch physically breaks the battery path, and relays open the balance leads.
-- **Protected outputs.** Each output has its own switch input and its own hardware short-circuit protection.
+- **Protected outputs.** Each output has its own switch input and its own short-circuit protection.
 - **Bench power.** An external supply can charge the pack and run the loads, with or without a battery.
 - **Clean shutdown.** Single-board computers are asked to shut down before their power is cut.
 

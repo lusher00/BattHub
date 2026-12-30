@@ -16,10 +16,10 @@ One 120 × 110 mm board for packs from 3S to 8S, with six switched outputs.
 
 ![Block diagram of the 3S-8S board](img/block-diagram.png)
 
-- **Charging:** from USB-C at 28 V or a 12 to 28 V supply. The cell count is set in hardware.
+- **Charging:** from USB-C at 28 V or a 12 to 28 V supply. The cell count is set on the board.
 - **Isolation:** the master switch breaks the battery path, and four relays open the balance leads. A second contact on the switch opens the relays even while a charger or supply runs the board.
-- **Switches:** each output runs only if its own switch is closed and the controller asks for it. An open switch always wins, in hardware.
-- **Motor braking:** a plug for a brake resistor takes the energy when the pack can't. It acts at 30.4 V in hardware.
+- **Switches:** each output runs only if its own switch is closed and the controller asks for it. An open switch always wins.
+- **Motor braking:** a plug for a brake resistor takes the energy when the pack can't. It acts at 30.4 V.
 - **Extras:** data plugs for two single-board computers, a socket for a WiFi module, and a plug for lights and a buzzer.
 
 ## Board

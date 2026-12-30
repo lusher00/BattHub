@@ -21,7 +21,7 @@ Outputs 1 to 4 each have their own converter on the board.
 
 - **Charging:** from USB-C at 20 V or a 12 to 24 V supply, to at most 4.18 V per cell. A supply below pack voltage works too, because the charger steps it up.
 - **Isolation:** the master switch breaks the battery path, and three relays open the balance leads. A second contact on the switch opens the relays even while the board is charging.
-- **Switches:** each output runs only if its own switch is closed and the controller asks for it. An open switch always wins, in hardware.
+- **Switches:** each output runs only if its own switch is closed and the controller asks for it. An open switch always wins.
 - **Extras:** data plugs for two single-board computers, a socket for a WiFi module, and a plug for lights and a buzzer.
 
 ## Board

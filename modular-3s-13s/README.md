@@ -27,7 +27,7 @@ Figures are design values. USB-C and motor supply power drop on low-voltage pack
 
 ## The decisions that shaped it
 
-- **Protection works without firmware.** Every output has its own hardware short-circuit protection. On most modules an open switch or broken run wire also cuts the output in hardware. The USB-C and adjustable modules do so with a solder jumper.
+- **Every output is protected on its own.** Each output has its own switch input and short-circuit cutoff, so a fault on one output is kept away from the rest.
 - **Off means disconnected.** The master switch physically breaks the battery path. Relays open the balance leads with it, so a stored pack is left with only its own self-discharge.
 - **Four wires per module.** Each lead carries battery plus and minus, one shared data wire and one run wire. Every module has its own small controller, so adding a supply does not mean a new core board.
 - **Orderly power-up and shutdown.** Outputs are planned to switch in a saved order. A connected single-board computer is asked to shut down before its power is cut.
