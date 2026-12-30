@@ -4,7 +4,7 @@
 
 The compact, low-cost version: one 100 × 100 mm board that balance charges a 6S pack, isolates it, and makes the supplies a small machine needs.
 
-![Top of the 6S board](img/top.jpg)
+![6S board, connector side](img/connector-side.jpg)
 
 | Output | Supply | Limit |
 | --- | --- | --- |
@@ -26,9 +26,9 @@ Outputs 1 to 4 each have their own converter on the board.
 
 ## Board
 
-421 parts on four layers. The small parts are on top for machine assembly. The connectors, fuses, relays and large capacitors are on the bottom, where they can be soldered by hand.
+421 parts on four layers. The connectors, fuses, relays and large capacitors are on one side, where they can be soldered by hand. The chips and small parts are on the other side (below), for machine assembly.
 
-![Bottom of the 6S board](img/bottom.jpg)
+![6S board, chip side](img/chip-side.jpg)
 
 ![Copper layers of the 6S board](img/layout.jpg)
 

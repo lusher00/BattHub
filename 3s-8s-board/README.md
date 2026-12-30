@@ -4,7 +4,7 @@
 
 One 120 × 110 mm board for packs from 3S to 8S, with six switched outputs.
 
-![Top of the 3S-8S board](img/top.jpg)
+![3S-8S board, connector side](img/connector-side.jpg)
 
 | Output | Supply | Limit |
 | --- | --- | --- |
@@ -24,8 +24,8 @@ One 120 × 110 mm board for packs from 3S to 8S, with six switched outputs.
 
 ## Board
 
-537 parts. The small parts are on top for machine assembly. The connectors, fuses, relays and large capacitors are on the bottom, where they can be soldered by hand.
+537 parts. The connectors, fuses, relays and large capacitors are on one side, where they can be soldered by hand. The chips and small parts are on the other side (below), for machine assembly.
 
-![Bottom of the 3S-8S board](img/bottom.jpg)
+![3S-8S board, chip side](img/chip-side.jpg)
 
 Figures are design values. The board pictures are renders.

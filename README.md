@@ -6,7 +6,7 @@ There are three versions. Each has its own folder with pictures, a diagram and t
 
 | | [6S board](6s-board/) | [3S-8S board](3s-8s-board/) | [Modular, 3S to 13S](modular-3s-13s/) |
 | --- | --- | --- | --- |
-| | [![6S board](6s-board/img/top.jpg)](6s-board/) | [![3S-8S board](3s-8s-board/img/top.jpg)](3s-8s-board/) | [![Modular battery core](modular-3s-13s/img/core.jpg)](modular-3s-13s/) |
+| | [![6S board](6s-board/img/connector-side.jpg)](6s-board/) | [![3S-8S board](3s-8s-board/img/connector-side.jpg)](3s-8s-board/) | [![Modular battery core](modular-3s-13s/img/core.jpg)](modular-3s-13s/) |
 | **In short** | The compact, low-cost one | One board for more pack sizes | A battery core with plug-in supply modules |
 | **Pack** | 6S, 18 to 25.2 V | 3S to 8S, 9 to 33.6 V | 3S to 13S, 9 to 54.6 V |
 | **Outputs** | 5: two 5 V USB-C, 15 V, 5 V, pack voltage | 6: two 5 V USB-C, four at pack voltage | Up to 6 modules: USB-C to 60 W, 5 V, 3.3 to 24 V, pack voltage, motor supply |
